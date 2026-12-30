@@ -40,13 +40,13 @@ export function syncTerminal(api: TerminalApi, store: DeviceStore, locks: Locks,
   const { credential, terminal } = pairing;
 
   const sendNext = async () => {
-    const { queue } = await store.readTill();
+    const { copy, queue } = await store.readTill();
     const commands = queue
       .filter(waiting)
       .slice(0, BATCH)
       .map((entry) => entry.command);
     if (commands.length === 0) return false;
-    const results = await api.sync(credential, { commands });
+    const results = await api.sync(credential, { heldPriceVersion: copy?.prices.version, commands });
     await store.updateTill((till) => ({ ...till, queue: answered(till.queue, results) }));
     return true;
   };

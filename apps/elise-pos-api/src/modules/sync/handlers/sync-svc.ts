@@ -1,7 +1,14 @@
 import { Effect } from "effect";
 import { z } from "zod";
 import { isStaffActive, parseId, parseInstant } from "@repo/core";
-import { findSigningStaff, findSyncAction, insertSyncAction, lockSyncingTerminal, setStaffSetting } from "@repo/db";
+import {
+  findSigningStaff,
+  findSyncAction,
+  insertSyncAction,
+  lockSyncingTerminal,
+  setStaffSetting,
+  setSyncedPriceVersion,
+} from "@repo/db";
 
 import type { SyncBody, SyncCommand, SyncResult } from "@repo/contracts";
 import type { StaffContext, TerminalRef, Tx } from "@repo/db";
@@ -139,16 +146,20 @@ export const sendCommandsSvc = (
   deps: AppDeps,
   tx: Tx,
   terminal: TerminalRef,
-  { commands }: SyncBody,
+  { heldPriceVersion, commands }: SyncBody,
 ): Effect.Effect<SyncResult[], WriteError> =>
   Effect.gen(function* () {
     const locked = yield* dbQuery(() => lockSyncingTerminal(tx, terminal));
     if (locked === null) {
       return yield* new Refused({ status: 401, code: "UNAUTHORIZED", message: "Pair this terminal first" });
     }
+    if (heldPriceVersion !== undefined) {
+      yield* dbQuery(() => setSyncedPriceVersion(tx, terminal, heldPriceVersion));
+    }
+    const synced = heldPriceVersion ?? locked.syncedPriceVersion;
     const results: SyncResult[] = [];
     for (const command of commands) {
-      results.push(yield* sendOne(deps, tx, terminal, locked.syncedPriceVersion, command));
+      results.push(yield* sendOne(deps, tx, terminal, synced, command));
     }
     return results;
   });

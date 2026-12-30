@@ -157,7 +157,26 @@ describe("a refused command", () => {
     const open = till.openOrder(orderId);
     const old = till.line(orderId, { priceDataVersion: version - 1 });
     const current = till.line(orderId, { priceDataVersion: version });
-    expect(await till.sync(open, old, current)).toEqual([sent(open), refused(old, "PRICE_DATA_STALE"), sent(current)]);
+    const answer = await send(
+      test,
+      "POST",
+      "/terminal/sync",
+      { heldPriceVersion: version, commands: [open, old, current] },
+      till.headers,
+    );
+    expect(answer).toMatchObject({
+      body: { data: [sent(open), refused(old, "PRICE_DATA_STALE"), sent(current)] },
+    });
+  });
+
+  it("is not a line from an older copy when the newer one never reached the device", async () => {
+    const till = await newTill(test, acme);
+    const copy = await send(test, "GET", "/terminal/copy", undefined, till.headers);
+    const { version } = CopySchema.parse(copy.body).data.prices;
+    const orderId = till.id();
+    const open = till.openOrder(orderId);
+    const line = till.line(orderId, { priceDataVersion: version - 1 });
+    expect(await till.sync(open, line)).toEqual([sent(open), sent(line)]);
   });
 
   it("is an action signed by staff ended before it, while one signed before the end is sent", async () => {

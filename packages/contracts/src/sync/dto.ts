@@ -93,7 +93,14 @@ export const SyncCommandSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
-export const SyncBodySchema = z.strictObject({ commands: z.array(SyncCommandSchema).max(200) });
+// -----
+// `heldPriceVersion` is the price data version of the terminal copy the device
+// has saved, so a download that never arrived does not count.
+// -----
+export const SyncBodySchema = z.strictObject({
+  heldPriceVersion: z.int().nonnegative().optional(),
+  commands: z.array(SyncCommandSchema).max(200),
+});
 
 export const SyncResultSchema = z.object({
   commandId: z.uuid(),

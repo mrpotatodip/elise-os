@@ -86,11 +86,13 @@ export function fakeApi() {
   const network = { offline: false, noCopy: false };
   const data = { copy: fakeCopy() };
   const received: SyncCommand[] = [];
+  const heldVersions: (number | undefined)[] = [];
   const refusals = new Map<SyncCommand["type"], string>();
 
   const sync = async (request: Request) => {
     if (!isPaired(request)) return unpaired();
-    const { commands } = SyncBodySchema.parse(await request.json());
+    const { heldPriceVersion, commands } = SyncBodySchema.parse(await request.json());
+    heldVersions.push(heldPriceVersion);
     received.push(...commands);
     const results = commands.map((command) => {
       const { commandId, type } = command;
@@ -124,5 +126,5 @@ export function fakeApi() {
     return notFound();
   };
 
-  return { send, ana, ben, network, revoke, data, received, refusals };
+  return { send, ana, ben, network, revoke, data, received, heldVersions, refusals };
 }

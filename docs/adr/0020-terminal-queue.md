@@ -21,7 +21,6 @@
 
 - A terminal revoked while it holds unsent actions cannot be paired again from the app. A manager records them by hand, then the site's data is cleared on the device.
 - An action queued waits for a copy download in progress, for at most 10 seconds.
-- A download whose answer is lost leaves the server thinking the device holds newer prices, so lines sold on the old ones can be refused `PRICE_DATA_STALE`.
 - A customer's kind is not in the terminal copy, so offline a SKU that needs a person asks only for a customer.
 
 ## Options not taken

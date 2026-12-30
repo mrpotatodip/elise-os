@@ -75,6 +75,15 @@ describe("selling with the network off", () => {
   });
 });
 
+describe("sending the queue", () => {
+  it("tells the server which price data version the terminal holds", async () => {
+    const { api } = await atTheTill();
+    await openShift("500");
+    await waitFor(() => expect(api.received).toHaveLength(1));
+    expect(api.heldVersions.at(-1)).toBe(api.data.copy.prices.version);
+  });
+});
+
 describe("an order changed in another tab", () => {
   it("gives the change for what was taken, not for what the screen last showed", async () => {
     const on = device();

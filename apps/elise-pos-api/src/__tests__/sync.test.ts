@@ -266,6 +266,64 @@ describe("a queued line", () => {
   });
 });
 
+describe("a sale made before the catalogue changed", () => {
+  it.each([
+    ["archived", sql`archived = true`, "SKU_ARCHIVED"],
+    ["made an add-on only", sql`sold_alone = false`, "SKU_NOT_SOLD_ALONE"],
+    ["given a customer rule", sql`customer_rule = 'person'`, "CUSTOMER_REQUIRED"],
+  ])("stands, flagged, when the SKU was %s", async (_, change, flag) => {
+    const business = await newBusiness(test, flag.replaceAll("_", "-"));
+    const till = await newTill(test, business);
+    const orderId = till.id();
+    const [open, line] = [till.openOrder(orderId), till.line(orderId)];
+    await test.query(sql`update pos_skus set ${change} where id = ${business.skuId}`);
+    expect(await till.sync(open, line)).toEqual([sent(open), sent(line, [flag])]);
+    expect(await till.read(orderId)).toMatchObject({ total: 1000 });
+  });
+
+  it("keeps a typed price, flagged, after the SKU stopped being open price", async () => {
+    const business = await newBusiness(test, "Typed");
+    const till = await newTill(test, business);
+    const orderId = till.id();
+    const open = till.openOrder(orderId);
+    const typed = till.line(orderId, { priceRowId: null, unitPrice: 750, standardPrice: 750, note: "Odd item" });
+    expect(await till.sync(open, typed)).toEqual([sent(open), sent(typed, ["PRICE_NOT_OPEN"])]);
+    expect(await till.read(orderId)).toMatchObject({ total: 750 });
+  });
+
+  it("keeps a bundle whose part was archived, flagged", async () => {
+    const business = await newBusiness(test, "Packed");
+    const { manager, skuId, taxClassId, listId } = business;
+    const categoryId = await make(manager, "/pos/categories", { name: "Sets" });
+    const productId = await make(manager, "/pos/products", { categoryId, name: "Set" });
+    const setId = await make(manager, `/pos/products/${productId}/skus`, { code: "SET", taxClassId });
+    const priceRowId = await make(manager, `/pos/price-lists/${listId}/price-rows`, {
+      skuId: setId,
+      price: 1800,
+      effectiveFrom: "2026-01-01",
+    });
+    const parts = { components: [{ skuId, quantity: 2, pricing: "share" }], allOrNothing: false };
+    expect(await manager.call("POST", `/pos/skus/${setId}/bundle`, parts)).toMatchObject({ status: 201 });
+    const till = await newTill(test, business);
+    const orderId = till.id();
+    const part = { id: till.id(), skuId, quantity: 2, standardPrice: 1000, unitPrice: 900, priceRowId };
+    const open = till.openOrder(orderId);
+    const sold = till.command("order.sell_bundle", {
+      orderId,
+      body: {
+        id: till.id(),
+        skuId: setId,
+        quantity: 1,
+        priceDataVersion: 1_000_000,
+        lines: [{ ...part, pricing: "share", net: 1800 }],
+      },
+    });
+    await test.query(sql`update pos_skus set archived = true where id = ${skuId}`);
+    expect(await till.sync(open, sold)).toEqual([sent(open), sent(sold, ["SKU_ARCHIVED"])]);
+    expect(await till.read(orderId)).toMatchObject({ total: 1800 });
+  });
+});
+
 describe("money taken offline", () => {
   it("for an order another terminal paid is recorded in its shift and issued as store credit", async () => {
     const [first, second] = [await newTill(test, acme), await newTill(test, acme)];

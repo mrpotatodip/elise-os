@@ -12,7 +12,7 @@ import { priceRefused } from "#/lib/price-refusals";
 import { toLine } from "#/lib/order-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
-import { checkCustomer, soldSku } from "./line-checks";
+import { checkCustomer, rule, soldSku } from "./line-checks";
 import { customerOf, saleOf } from "./lines-svc";
 import { orderTakingLines } from "./linked-order";
 
@@ -34,7 +34,7 @@ export type BundleLine = {
 // Sold offline, the device's lines stand as it showed them.
 // -----
 export type BundleSale = Omit<SellBundleBody, "lineIds"> &
-  ({ readonly lineIds: readonly string[] } | { readonly lines: readonly BundleLine[] });
+  ({ readonly lineIds: readonly string[] } | { readonly lines: readonly BundleLine[]; readonly flags: string[] });
 
 const pricedLines = (
   sale: Sale,
@@ -93,7 +93,8 @@ export const sellBundleSvc = (
     const customer = yield* customerOf(tx, terminal, order);
     const sale = yield* saleOf(deps, tx, terminal, order, customer, body);
     const data = yield* dbQuery(() => loadPriceData(tx, tenantId, storeId));
-    const sku = yield* soldSku(data, sale);
+    const flags = "lines" in body ? body.flags : undefined;
+    const sku = yield* soldSku(data, sale, flags);
     const bundleLines = "lines" in body ? body.lines : yield* pricedLines(sale, data, body);
     const allOrNothing = data.bundles.get(sku.id)?.allOrNothing === true;
     const orderIdTaking = yield* orderTakingLines(deps, tx, terminal, staff, order);
@@ -117,6 +118,7 @@ export const sellBundleSvc = (
     for (const { id, skuId, pricing, ...sold } of bundleLines) {
       const part = data.skus.get(parseId<"Sku">(skuId));
       if (part === undefined) return yield* new NotFound();
+      if (part.archived && flags !== undefined) yield* rule(priceRefused("sku_archived"), flags);
       parts.push(part);
       const lineId = parseId<"OrderLine">(id);
       rows.push({
@@ -128,7 +130,7 @@ export const sellBundleSvc = (
         bundlePricing: pricing,
       });
     }
-    yield* checkCustomer([sku, ...parts], customer?.kind ?? null);
+    yield* checkCustomer([sku, ...parts], customer?.kind ?? null, flags);
     yield* writeQuery(() => insertBundleLines(tx, tenantId, rows));
     yield* dbQuery(() => addOrderVersion(tx, tenantId, orderIdTaking));
     return toOrderBundle(body.id, sku.id, allOrNothing, rows);

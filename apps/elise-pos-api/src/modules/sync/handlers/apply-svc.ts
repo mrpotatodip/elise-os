@@ -58,14 +58,15 @@ const addLine = (deps: AppDeps, tx: Tx, terminal: TerminalRef, staff: StaffConte
     const open = priceRowId === null ? { price: unitPrice } : undefined;
     const sent = { ...line, ...open, modifiers: modifiers.map(({ choiceId }) => ({ choiceId })) };
     const shown = new Map(modifiers.map(({ choiceId, ...price }) => [choiceId, price]));
-    const device = { price: { standardPrice, unitPrice, priceRowId }, modifiers: shown };
+    const device = { price: { standardPrice, unitPrice, priceRowId }, modifiers: shown, flags: new Array<string>() };
     const added = yield* addOrderLineSvc(deps, tx, terminal, staff, orderId, sent, device);
-    const flags = added.orderId === orderId ? [] : ["LINKED_ORDER"];
+    const flags = [...device.flags, ...(added.orderId === orderId ? [] : ["LINKED_ORDER"])];
     const { sale, data } = yield* currentSale(deps, tx, terminal, orderId, body);
     const differs = added.modifiers.concat(priceRowId === null ? [] : [{ ...added, choiceId: "", priceRowId }]);
     const changed = differs.some((part) => {
       const now = resolvePrice({ ...sale, skuId: parseId<"Sku">(part.skuId) }, data);
-      return "refused" in now || now.unitPrice !== part.unitPrice || now.standardPrice !== part.standardPrice;
+      if ("refused" in now) return now.refused !== "sku_archived";
+      return now.unitPrice !== part.unitPrice || now.standardPrice !== part.standardPrice;
     });
     return changed ? [...flags, "PRICE_NOT_SYNCED"] : flags;
   });
@@ -78,12 +79,15 @@ const sellBundle = (
   { orderId, body }: BundleCommand,
 ): Flags =>
   Effect.gen(function* () {
-    const sold = yield* sellBundleSvc(deps, tx, terminal, staff, orderId, body);
-    const flags = sold.lines.some((line) => line.orderId !== orderId) ? ["LINKED_ORDER"] : [];
+    const device = new Array<string>();
+    const sold = yield* sellBundleSvc(deps, tx, terminal, staff, orderId, { ...body, flags: device });
+    const linked = sold.lines.some((line) => line.orderId !== orderId) ? ["LINKED_ORDER"] : [];
+    const flags = [...new Set(device), ...linked];
     const { sale, data } = yield* currentSale(deps, tx, terminal, orderId, body);
     const now = resolveBundle(sale, data);
     const total = "refused" in now ? null : now.lines.reduce((sum, line) => sum + line.amount, 0) * body.quantity;
-    return total === sold.total ? flags : [...flags, "PRICE_NOT_SYNCED"];
+    const archived = "refused" in now && now.refused === "sku_archived";
+    return total === sold.total || archived ? flags : [...flags, "PRICE_NOT_SYNCED"];
   });
 
 // -----

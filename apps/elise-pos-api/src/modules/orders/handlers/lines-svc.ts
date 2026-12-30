@@ -19,7 +19,7 @@ import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { type LineRow, type OrderRow, toLine } from "#/lib/order-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
-import { checkCustomer, choicePrice, linePrice, pickedSkus, sellableSku } from "./line-checks";
+import { checkCustomer, choicePrice, keptPrice, linePrice, pickedSkus, sellableSku } from "./line-checks";
 import { orderTakingLines } from "./linked-order";
 
 type Customer = Awaited<ReturnType<typeof findOrderCustomer>>;
@@ -62,6 +62,7 @@ type PriceSnapshot = { readonly unitPrice: number; readonly standardPrice: numbe
 export type DevicePrices = {
   readonly price: Omit<PriceSnapshot, "priceRowId"> & { readonly priceRowId: string | null };
   readonly modifiers: ReadonlyMap<string, PriceSnapshot>;
+  readonly flags: string[];
 };
 
 const resent = (line: LineRow, orderId: string): Effect.Effect<OrderLine, Refused> =>
@@ -87,11 +88,14 @@ export const addOrderLineSvc = (
     const customer = yield* customerOf(tx, terminal, order);
     const sale = yield* saleOf(deps, tx, terminal, order, customer, body);
     const data = yield* dbQuery(() => loadPriceData(tx, tenantId, storeId));
-    const sku = yield* sellableSku(data, sale);
-    const picked = yield* pickedSkus(tx, staff, data, sku, body);
-    yield* checkCustomer([sku, ...picked.map((choice) => choice.sku)], customer?.kind ?? null);
-    const listed = device !== undefined && body.price === undefined && !sku.openPrice;
-    const price = listed ? device.price : yield* linePrice(staff, data, sale, sku, body);
+    const flags = device?.flags;
+    const sku = yield* sellableSku(data, sale, flags);
+    const picked = yield* pickedSkus(tx, staff, data, sku, body, flags);
+    yield* checkCustomer([sku, ...picked.map((choice) => choice.sku)], customer?.kind ?? null, flags);
+    const price =
+      device === undefined
+        ? yield* linePrice(staff, data, sale, sku, body)
+        : yield* keptPrice(staff, sku, body, device.price, device.flags);
     const modifiers: NewLineModifier[] = [];
     for (const choice of picked) {
       const { choiceId, sku: chosen } = choice;

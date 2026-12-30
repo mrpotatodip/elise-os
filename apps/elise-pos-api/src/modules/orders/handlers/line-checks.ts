@@ -11,23 +11,38 @@ import { priceRefused } from "#/lib/price-refusals";
 
 const refuse = (status: 403 | 409 | 422, code: string, message: string) => new Refused({ status, code, message });
 
-export const soldSku = (data: PriceData, sale: Sale): Effect.Effect<Sku, NotFound | Refused> => {
-  const sku = data.skus.get(sale.skuId);
-  if (sku === undefined) return Effect.fail(new NotFound());
-  if (sku.archived) return Effect.fail(priceRefused("sku_archived"));
-  if (!sku.soldAlone) {
-    return Effect.fail(refuse(409, "SKU_NOT_SOLD_ALONE", "This add-on is sold only as a choice on another line"));
-  }
-  return Effect.succeed(sku);
+// -----
+// A rule of the catalogue or of a permission role. Online it refuses the sale.
+// A queued line's sale is already made (ADR 0019), so `flags` takes its code.
+// -----
+export const rule = (refusal: Refused | NotFound | null, flags?: string[]): Effect.Effect<void, NotFound | Refused> => {
+  if (refusal === null) return Effect.void;
+  if (flags === undefined || refusal._tag === "NotFound") return Effect.fail(refusal);
+  return Effect.sync(() => {
+    flags.push(refusal.code);
+  });
 };
 
-export const sellableSku = (data: PriceData, sale: Sale): Effect.Effect<Sku, NotFound | Refused> =>
-  soldSku(data, sale).pipe(
-    Effect.filterOrFail(
-      (sku) => !data.bundles.has(sku.id),
-      () => refuse(409, "SKU_IS_BUNDLE", "A bundle is sold with its component lines"),
-    ),
-  );
+export const soldSku = (data: PriceData, sale: Sale, flags?: string[]): Effect.Effect<Sku, NotFound | Refused> =>
+  Effect.gen(function* () {
+    const sku = data.skus.get(sale.skuId);
+    if (sku === undefined) return yield* new NotFound();
+    if (sku.archived) yield* rule(priceRefused("sku_archived"), flags);
+    if (!sku.soldAlone) {
+      const message = "This add-on is sold only as a choice on another line";
+      yield* rule(refuse(409, "SKU_NOT_SOLD_ALONE", message), flags);
+    }
+    return sku;
+  });
+
+export const sellableSku = (data: PriceData, sale: Sale, flags?: string[]): Effect.Effect<Sku, NotFound | Refused> =>
+  Effect.gen(function* () {
+    const sku = yield* soldSku(data, sale, flags);
+    if (data.bundles.has(sku.id)) {
+      yield* rule(refuse(409, "SKU_IS_BUNDLE", "A bundle is sold with its component lines"), flags);
+    }
+    return sku;
+  });
 
 export const pickedSkus = (
   tx: Tx,
@@ -35,6 +50,7 @@ export const pickedSkus = (
   data: PriceData,
   sku: Sku,
   body: AddOrderLineBody,
+  flags?: string[],
 ): Effect.Effect<{ readonly choiceId: string; readonly sku: Sku }[], DbError | NotFound | Refused> =>
   Effect.gen(function* () {
     const picked = body.modifiers.map((modifier) => modifier.choiceId);
@@ -54,10 +70,10 @@ export const pickedSkus = (
     }
     const wrong = checkPicks(offered, picked);
     if (wrong === "not_offered") {
-      return yield* refuse(422, "MODIFIER_NOT_OFFERED", "This product does not offer that choice");
+      yield* rule(refuse(422, "MODIFIER_NOT_OFFERED", "This product does not offer that choice"), flags);
     }
     if (wrong === "wrong_count") {
-      return yield* refuse(422, "MODIFIER_PICKS", "The choices are outside a group's minimum and maximum");
+      yield* rule(refuse(422, "MODIFIER_PICKS", "The choices are outside a group's minimum and maximum"), flags);
     }
     return skus;
   });
@@ -65,10 +81,14 @@ export const pickedSkus = (
 export const checkCustomer = (
   skus: readonly Sku[],
   customerKind: "person" | "organisation" | null,
-): Effect.Effect<void, Refused> =>
-  skus.every((sku) => meetsCustomerRule(sku.customerRule, customerKind))
-    ? Effect.void
-    : Effect.fail(refuse(422, "CUSTOMER_REQUIRED", "This item needs a customer on the order"));
+  flags?: string[],
+): Effect.Effect<void, NotFound | Refused> =>
+  rule(
+    skus.every((sku) => meetsCustomerRule(sku.customerRule, customerKind))
+      ? null
+      : refuse(422, "CUSTOMER_REQUIRED", "This item needs a customer on the order"),
+    flags,
+  );
 
 type LinePrice = {
   readonly unitPrice: number;
@@ -76,13 +96,36 @@ type LinePrice = {
   readonly priceRowId: string | null;
 };
 
-const typedPrice = (staff: StaffContext, body: AddOrderLineBody): Effect.Effect<LinePrice, NotFound | Refused> => {
+const typedRefusal = (staff: StaffContext, body: AddOrderLineBody): Refused | null => {
   if (!staff.permissions.includes("price.open")) {
-    return Effect.fail(refuse(403, "FORBIDDEN", "Your permission role does not allow this"));
+    return refuse(403, "FORBIDDEN", "Your permission role does not allow this");
   }
-  if (body.note === undefined) {
-    return Effect.fail(refuse(422, "OPEN_PRICE_NEEDS_NOTE", "An open price needs a note"));
-  }
+  return body.note === undefined ? refuse(422, "OPEN_PRICE_NEEDS_NOTE", "An open price needs a note") : null;
+};
+
+// -----
+// A queued line's price stands. A typed one (no price row) is flagged when the
+// SKU or the role would no longer take it.
+// -----
+export const keptPrice = (
+  staff: StaffContext,
+  sku: Sku,
+  body: AddOrderLineBody,
+  price: LinePrice,
+  flags: string[],
+): Effect.Effect<LinePrice, NotFound | Refused> =>
+  Effect.gen(function* () {
+    if (price.priceRowId !== null) return price;
+    if (!sku.openPrice) {
+      yield* rule(refuse(422, "PRICE_NOT_OPEN", "A listed price is never changed at the sale"), flags);
+    }
+    yield* rule(typedRefusal(staff, body), flags);
+    return price;
+  });
+
+const typedPrice = (staff: StaffContext, body: AddOrderLineBody): Effect.Effect<LinePrice, NotFound | Refused> => {
+  const refusal = typedRefusal(staff, body);
+  if (refusal !== null) return Effect.fail(refusal);
   const { price } = body;
   return price === undefined
     ? Effect.fail(priceRefused("open_price_needs_amount"))

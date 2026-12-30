@@ -61,9 +61,9 @@ golf       needs pos, and may later need bookings
 
 A tenant can run with no modules, or with bookings and no POS.
 
-### Wiring (ADR 0036, not built)
+### Wiring (ADR 0036)
 
-Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them:
+Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them. Built so far: each module's setup, in `packages/db/src/module-wiring.ts`, which tenant creation runs for the modules it turns on.
 
 | Where | What a module connects |
 |---|---|

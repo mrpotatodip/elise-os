@@ -56,6 +56,23 @@ describe("GET /me", () => {
     expect(await session.call("GET", "/me")).toMatchObject({ body: { data: { modules: [] } } });
   });
 
+  it("lets the manager of a tenant without the POS use the core dashboard routes", async () => {
+    const tenant = await test.addTenant("No till", "notill@example.com", []);
+    const session = await test.signIn("notill@example.com");
+    await session.call("PUT", "/me/tenant", { tenantId: tenant.tenantId });
+    const paths = [
+      "/me",
+      "/stores",
+      "/parties",
+      "/customer-groups",
+      "/staff",
+      "/permission-roles",
+      `/terminals?storeId=${tenant.storeId}`,
+    ];
+    const answered = await Promise.all(paths.map(async (path) => [path, (await session.call("GET", path)).status]));
+    expect(answered).toEqual(paths.map((path) => [path, 200]));
+  });
+
   it("says whether the staff role reaches every store", async () => {
     const tenant = await test.addTenant("Reach", "reach@example.com");
     const session = await test.signIn("reach@example.com");

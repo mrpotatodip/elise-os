@@ -32,6 +32,8 @@ pnpm --filter elise-pos-api create-tenant \
   --module pos --manager-name "Ana Reyes" --manager-email ana@example.com
 ```
 
+Give `--module` once for each module, or not at all for a tenant with only the platform core. A set that lacks a needed module is refused, such as `golf` without `pos`, and nothing is written. Only the chosen modules are set up: without `pos` the tenant gets no price list or channel.
+
 A manager email that already has a login gets the new tenant on that login, and its password stays.
 
 ## Resetting a password

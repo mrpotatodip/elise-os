@@ -15,6 +15,7 @@ export * from "./golf-round-lines.ts";
 export * from "./golf-sku-charge-types.ts";
 export * from "./invites.ts";
 export { createLogin, type NewLogin } from "./logins.ts";
+export * from "./module-wiring.ts";
 export * from "./modules.ts";
 export * from "./orders.ts";
 export * from "./parties.ts";

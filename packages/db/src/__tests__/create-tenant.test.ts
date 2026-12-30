@@ -1,11 +1,16 @@
 import { parseInstant, parseLocalTime, parseTimeZone } from "@repo/core";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createTenant } from "../create-tenant.ts";
+import type { Tx } from "../database.ts";
+import { DB_MODULES } from "../module-wiring.ts";
 import {
   platformAccounts,
   platformLogins,
+  posChannels,
+  posPriceLists,
+  posSettings,
   tenantModules,
   tenants,
   tenantStoreHolidays,
@@ -116,20 +121,62 @@ describe("createTenant", () => {
     expect(modules).toEqual([{ module: "pos" }]);
   });
 
-  it("gives the first manager the permissions the module list declares for its modules", async () => {
-    const { tenantId } = newTenant(9);
-    const list = [
-      { name: "pos", needs: [], permissions: ["till.open"], labels: { "till.open": "Open the till" } },
-      { name: "golf", needs: ["pos"], permissions: ["tee.book"], labels: { "tee.book": "Book a tee time" } },
-    ];
-    const { loginId } = await createTenant(test.db, { ...newTenant(9), modules: ["pos"] }, list);
-    const seen: string[] = [];
-    await withStaffTenant(test.db, { tenantId, loginId, at: parseInstant(0) }, async (_tx, staff) => {
-      seen.push(...staff.permissions);
-    });
-    expect(seen).toContain("till.open");
-    expect(seen).not.toContain("tee.book");
-    expect(seen).not.toContain("price.manage");
+  it("sets up and grants only the modules it turns on, including an injected one", async () => {
+    await test.allowAnyModule();
+    const ran: string[] = [];
+    const modules = {
+      ...DB_MODULES,
+      fake: {
+        manifest: {
+          name: "fake",
+          needs: ["pos"],
+          permissions: ["tee.book"],
+          labels: { "tee.book": "Book a tee time" },
+        },
+        setup: async (_tx: Tx, tenantId: string) => {
+          ran.push(tenantId);
+        },
+      },
+    };
+    const created = async (serial: number, on: string[]) => {
+      const { tenantId } = newTenant(serial);
+      const { loginId } = await createTenant(test.db, { ...newTenant(serial), modules: on }, modules);
+      const permissions: string[] = [];
+      await withStaffTenant(test.db, { tenantId, loginId, at: parseInstant(0) }, async (_tx, staff) => {
+        permissions.push(...staff.permissions);
+      });
+      return permissions;
+    };
+
+    expect(await created(9, ["pos", "fake"])).toContain("tee.book");
+    expect(await created(12, ["pos"])).not.toContain("tee.book");
+    expect(ran).toEqual([newTenant(9).tenantId]);
+  });
+
+  it("refuses a set that lacks a needed module, names it and writes nothing", async () => {
+    const { tenantId } = newTenant(10);
+    await expect(createTenant(test.db, { ...newTenant(10), modules: ["golf"] })).rejects.toThrow(
+      "golf needs pos, which is not listed",
+    );
+    const written = await test.db.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, tenantId));
+    expect(written).toEqual([]);
+  });
+
+  it("makes no price list, channel or POS settings for a tenant without the POS", async () => {
+    const { tenantId } = newTenant(11);
+    await createTenant(test.db, newTenant(11));
+    await test.asApp();
+    const seen = await withTenant(
+      test.db,
+      { tenantId, storeIds: null, staffId: null, terminalId: null },
+      async (tx) => ({
+        priceLists: await tx.select({ id: posPriceLists.id }).from(posPriceLists),
+        channels: await tx.select({ id: posChannels.id }).from(posChannels),
+        settings: await tx.select().from(posSettings),
+      }),
+    );
+    await test.asOwner();
+    expect(seen).toEqual({ priceLists: [], channels: [], settings: [] });
   });
 
   it("is refused on an elise_app connection", async () => {

@@ -69,7 +69,12 @@ export function rowsInForce(
   return [...latest.values()];
 }
 
-const bestRow = (listId: Id<"PriceList">, sale: Sale, date: BusinessDate, rows: readonly PriceRow[]) => {
+export const bestRow = (
+  listId: Id<"PriceList">,
+  sale: Pick<Sale, "skuId" | "customerGroupId" | "channelId">,
+  date: BusinessDate,
+  rows: readonly PriceRow[],
+) => {
   const matching = rowsInForce(listId, sale.skuId, date, rows).filter((row) => rowMatches(row, sale));
   const top = Math.max(-1, ...matching.map(specificity));
   const best = matching.filter((row) => specificity(row) === top);
@@ -79,7 +84,7 @@ const bestRow = (listId: Id<"PriceList">, sale: Sale, date: BusinessDate, rows: 
   return best[0] ?? null;
 };
 
-const standardListOf = (data: PriceData) => {
+export const standardListOf = (data: PriceData) => {
   const standard = data.lists.find((list) => list.standard);
   if (standard === undefined) throw new Error("A tenant has exactly one standard price list");
   return standard;

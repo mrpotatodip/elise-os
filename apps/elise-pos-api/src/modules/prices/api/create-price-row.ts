@@ -16,7 +16,7 @@ app.post(
   zValidator("json", CreatePriceRowBodySchema),
   async (c) => {
     const row = { ...c.req.valid("json"), priceListId: c.req.valid("param").priceListId };
-    const data = await runEffect(createPriceRowSvc(c.get("tx"), c.get("staff"), c.get("deps").newId, row));
+    const data = await runEffect(createPriceRowSvc(c.get("deps"), c.get("tx"), c.get("staff"), row));
     return c.json({ data, error: null }, 201);
   },
 );

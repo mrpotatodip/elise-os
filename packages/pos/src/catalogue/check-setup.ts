@@ -1,7 +1,7 @@
 import type { BusinessDate } from "@repo/core";
 
 import type { Bundle, PriceData, PriceRow } from "./catalogue-types.ts";
-import { catchAllStandardPrice } from "./resolve-price.ts";
+import { bestRow, catchAllStandardPrice, standardListOf } from "./resolve-price.ts";
 
 type Dimensions = Pick<PriceRow, "customerGroupId" | "channelId">;
 
@@ -42,6 +42,57 @@ export function findPriceRowTie(candidate: PriceRow, rows: readonly PriceRow[]):
     return !sameSku.some((other) => sameDimensions(other, combined));
   });
   return tie ?? null;
+}
+
+const valuesOf = <Value>(values: readonly (Value | null)[]) => [...new Set([null, ...values])];
+
+// -----
+// Whether some sale on this list, on or after this date, would take the bundle
+// below its fixed parts. A SKU the list does not price keeps its standard price.
+// -----
+const sellsBelowFixedParts = (bundle: Bundle, listId: PriceRow["priceListId"], from: BusinessDate, data: PriceData) => {
+  const skus = new Set([bundle.skuId, ...bundle.components.map((component) => component.skuId)]);
+  const rows = data.rows.filter((row) => skus.has(row.skuId));
+  const dates = [from, ...rows.map((row) => row.effectiveFrom).filter((date) => date > from)];
+  const groups = valuesOf(rows.map((row) => row.customerGroupId));
+  const channels = valuesOf(rows.map((row) => row.channelId));
+  const standard = standardListOf(data).id;
+  return dates.some((date) =>
+    groups.some((customerGroupId) =>
+      channels.some((channelId) => {
+        const priceOf = (skuId: Bundle["skuId"]) => {
+          const sale = { skuId, customerGroupId, channelId };
+          return (bestRow(listId, sale, date, data.rows) ?? bestRow(standard, sale, date, data.rows))?.price ?? null;
+        };
+        const whole = priceOf(bundle.skuId);
+        const fixed = bundle.components
+          .filter((component) => component.pricing === "fixed")
+          .reduce((sum, component) => sum + (priceOf(component.skuId) ?? 0) * component.quantity, 0);
+        return whole !== null && whole < fixed;
+      }),
+    ),
+  );
+};
+
+// -----
+// The first bundle that a new price row would take below its fixed parts, where
+// the rows before it did not. A standard row is read by every list.
+// -----
+export function findBundleBrokenBy(candidate: PriceRow, data: PriceData, today: BusinessDate): Bundle | null {
+  const from = candidate.effectiveFrom > today ? candidate.effectiveFrom : today;
+  const listIds =
+    candidate.priceListId === standardListOf(data).id ? data.lists.map((list) => list.id) : [candidate.priceListId];
+  const before = { ...data, rows: data.rows.filter((row) => row.id !== candidate.id) };
+  const broken = [...data.bundles.values()].find(
+    (bundle) =>
+      (bundle.skuId === candidate.skuId ||
+        bundle.components.some((part) => part.pricing === "fixed" && part.skuId === candidate.skuId)) &&
+      listIds.some(
+        (listId) =>
+          sellsBelowFixedParts(bundle, listId, from, data) && !sellsBelowFixedParts(bundle, listId, from, before),
+      ),
+  );
+  return broken ?? null;
 }
 
 export function checkBundle(bundle: Bundle, data: PriceData, date: BusinessDate): BundleProblem[] {

@@ -101,6 +101,21 @@ describe("setting up a bundle", () => {
     expect(await setUp(outer, { components: [share(inner)] })).toMatchObject(refused(422, "BUNDLE_IN_BUNDLE"));
   });
 
+  it("refuses a later price row that puts its price below its fixed parts, and keeps the old price", async () => {
+    const [fee, caddie, pack] = [await shop.priced(30000), await shop.priced(5000), await shop.priced(32000)];
+    await setUp(pack, { components: [fixed(caddie), share(fee)] });
+    const rows = `/pos/price-lists/${shop.standardListId}/price-rows`;
+    const later = { effectiveFrom: "2027-02-01" };
+    const below = refused(409, "BUNDLE_BELOW_FIXED_PARTS");
+    expect(await manager.call("POST", rows, { ...later, skuId: pack.skuId, price: 4999 })).toMatchObject(below);
+    expect(await manager.call("POST", rows, { ...later, skuId: caddie.skuId, price: 32001 })).toMatchObject(below);
+    const allowed = [
+      await manager.call("POST", rows, { ...later, skuId: pack.skuId, price: 5000 }),
+      await manager.call("POST", rows, { ...later, skuId: caddie.skuId, price: 5000 }),
+    ];
+    expect(allowed.map((answer) => answer.status)).toEqual([201, 201]);
+  });
+
   it("refuses a SKU ID that is not a UUIDv7", async () => {
     const fee = await shop.priced(100);
     const notOurs = { skuId: "3f2b6c1e-9a4d-4f7b-8c2a-1d5e6f7a8b9c" };

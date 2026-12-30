@@ -1,13 +1,14 @@
 import { Effect } from "effect";
-import { businessDateOf, parseId, parseLocalTime, parseTimeZone } from "@repo/core";
-import { findStore, insertBundle, listStores, loadPriceData } from "@repo/db";
-import { checkBundle, type BundleProblem, type PriceData } from "@repo/pos";
+import { parseId } from "@repo/core";
+import { insertBundle } from "@repo/db";
+import { checkBundle, type BundleProblem } from "@repo/pos";
 
 import type { Bundle, CreateBundleBody } from "@repo/contracts";
 import type { StaffContext, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
-import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
+import { NotFound, Refused } from "#/lib/effect-runner";
+import { priceDataNow } from "#/lib/price-data-now";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
 // -----
@@ -27,27 +28,6 @@ const PROBLEMS: readonly (readonly [BundleProblem, { readonly code: string; read
     { code: "BUNDLE_NO_SHARE_WEIGHT", message: "No share part of this bundle has a standard price above zero" },
   ],
 ];
-
-// -----
-// Holidays are the only part of the price data that a store changes, and the
-// standard list takes every day, so any store of the tenant answers the same.
-// The business date is read on the first one's clock.
-// -----
-const priceDataNow = (
-  tx: Tx,
-  staff: StaffContext,
-  now: AppDeps["now"],
-): Effect.Effect<{ readonly data: PriceData; readonly date: ReturnType<typeof businessDateOf> }, DbError | NotFound> =>
-  Effect.gen(function* () {
-    const [first] = yield* dbQuery(() => listStores(tx, staff.tenantId, null));
-    if (first === undefined) return yield* new NotFound();
-    const storeId = parseId<"Store">(first.id);
-    const store = yield* dbQuery(() => findStore(tx, staff.tenantId, null, storeId));
-    if (store === null) return yield* new NotFound();
-    const clock = { timezone: parseTimeZone(store.timezone), dayCutoff: parseLocalTime(store.dayCutoffMinutes) };
-    const data = yield* dbQuery(() => loadPriceData(tx, staff.tenantId, storeId));
-    return { data, date: businessDateOf(now(), clock) };
-  });
 
 export const createBundleSvc = (
   tx: Tx,

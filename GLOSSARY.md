@@ -52,6 +52,10 @@ _Avoid_: user, account, person (for a login)
 The PIN a staff member signs in with at a paired terminal.
 _Avoid_: password, login (for a terminal sign-in)
 
+**Dashboard**:
+Where staff with a login set up the tenant and review its trading, apart from selling at a terminal.
+_Avoid_: admin, back office, portal
+
 **Terminal**:
 A device paired to one store, where staff sign in with their staff PIN.
 _Avoid_: device (alone), register

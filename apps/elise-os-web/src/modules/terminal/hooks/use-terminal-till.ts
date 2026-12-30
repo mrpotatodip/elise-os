@@ -1,8 +1,7 @@
 import type { PairedTerminal } from "@repo/contracts";
-import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 
-import { queueAction, type TillAction } from "../utils/terminal-actions.ts";
-import { copyLock, syncTerminal } from "../utils/terminal-sync.ts";
+import { syncTerminal } from "../utils/terminal-sync.ts";
 import { useSendOnReconnect } from "./use-send-on-reconnect.ts";
 import { useTerminalDevice } from "./use-terminal-device.ts";
 import { terminalKeys, terminalQueries } from "./use-terminal.ts";
@@ -46,21 +45,3 @@ export function useTerminalSync(pairing: PairedTerminal) {
     refetchOnWindowFocus: "always",
   });
 }
-
-export function useTerminalQueue(pairing: PairedTerminal, staffId: string) {
-  const { store, locks } = useTerminalDevice();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (action: TillAction) =>
-      locks.request(copyLock(pairing.terminal.id), () =>
-        store.updateTill(queueAction(action, { staffId, terminalCode: pairing.terminal.code }, Date.now())),
-      ),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: terminalKeys.till() });
-      void queryClient.invalidateQueries({ queryKey: terminalKeys.sync(pairing.terminal.id) });
-    },
-    onError: () => queryClient.invalidateQueries({ queryKey: terminalKeys.till() }),
-  });
-}
-
-export type TerminalQueue = ReturnType<typeof useTerminalQueue>;

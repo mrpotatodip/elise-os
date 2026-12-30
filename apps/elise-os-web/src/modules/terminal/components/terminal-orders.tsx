@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Select } from "#/components/ui/select";
 
-import type { TerminalQueue } from "../hooks/use-terminal-till.ts";
+import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { newId } from "../utils/terminal-actions.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
 import { dueOf, type TillOrder } from "../utils/terminal-view.ts";

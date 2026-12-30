@@ -1,6 +1,6 @@
 import type { TerminalCopy } from "@repo/contracts";
 
-import type { TerminalQueue } from "../hooks/use-terminal-till.ts";
+import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { cashTender, changeOf } from "../utils/terminal-actions.ts";
 import { skuName, tillItems } from "../utils/terminal-catalogue.ts";
 import { formatAmount } from "../utils/terminal-money.ts";

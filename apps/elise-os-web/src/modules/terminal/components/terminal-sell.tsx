@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
 
-import { useTerminalQueue } from "../hooks/use-terminal-till.ts";
+import { useTerminalActions, type TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 import { tillView } from "../utils/terminal-view.ts";
 import { TerminalAmountForm } from "./terminal-amount-form.tsx";
@@ -18,15 +18,19 @@ export type TerminalSellProps = {
 };
 
 export function TerminalSell({ pairing, staffId, copy, queued }: TerminalSellProps) {
-  const queue = useTerminalQueue(pairing, staffId);
+  const { queue: record } = useTerminalActions();
+  const queue: TerminalQueue = {
+    isPending: record.isPending,
+    mutate: (action, options) => record.mutate({ pairing, staffId, action }, options),
+  };
   const [closing, setClosing] = useState(false);
   const view = tillView(copy, queued);
 
   return (
     <div className="space-y-4">
-      {queue.error === null ? null : (
+      {record.error === null ? null : (
         <p role="alert" className="font-medium text-destructive">
-          {queue.error.message}
+          {record.error.message}
         </p>
       )}
       {view.shiftId === null ? (

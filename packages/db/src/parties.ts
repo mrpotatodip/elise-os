@@ -133,12 +133,31 @@ export async function findDuplicates(tx: Tx, tenantId: Id<"Tenant">, record: Par
 
 const LOOKUP_LIMIT = 50;
 
-export function searchParties(tx: Tx, tenantId: Id<"Tenant">, text: string) {
+const lookupColumns = { id: parties.id, kind: parties.kind, name: parties.displayName };
+
+const namedLike = (tenantId: Id<"Tenant">, text: string) => {
   const literal = text.replaceAll(/[%\\_]/gu, "\\$&");
+  return and(eq(parties.tenantId, tenantId), eq(parties.archived, false), ilike(parties.displayName, `%${literal}%`));
+};
+
+export function searchParties(tx: Tx, tenantId: Id<"Tenant">, text: string) {
   return tx
-    .select({ id: parties.id, kind: parties.kind, name: parties.displayName })
+    .select(lookupColumns)
     .from(parties)
-    .where(and(eq(parties.tenantId, tenantId), eq(parties.archived, false), ilike(parties.displayName, `%${literal}%`)))
+    .where(namedLike(tenantId, text))
+    .orderBy(asc(parties.displayName), asc(parties.id))
+    .limit(LOOKUP_LIMIT);
+}
+
+export function searchCustomers(tx: Tx, tenantId: Id<"Tenant">, text: string) {
+  return tx
+    .select(lookupColumns)
+    .from(parties)
+    .innerJoin(
+      partyCustomers,
+      and(eq(partyCustomers.tenantId, parties.tenantId), eq(partyCustomers.partyId, parties.id)),
+    )
+    .where(namedLike(tenantId, text))
     .orderBy(asc(parties.displayName), asc(parties.id))
     .limit(LOOKUP_LIMIT);
 }

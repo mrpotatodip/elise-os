@@ -7,6 +7,7 @@ export * from "./database.ts";
 export * from "./invites.ts";
 export { createLogin, type NewLogin } from "./logins.ts";
 export * from "./modules.ts";
+export * from "./orders.ts";
 export * from "./parties.ts";
 export * from "./price-data.ts";
 export * from "./price-lists.ts";

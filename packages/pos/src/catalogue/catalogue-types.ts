@@ -4,6 +4,8 @@ export type PriceDay = Weekday | "holiday";
 
 export const PRICE_DAYS: readonly PriceDay[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun", "holiday"];
 
+export type CustomerRule = "none" | "any" | "person";
+
 export type Sku = {
   readonly id: Id<"Sku">;
   readonly productId: Id<"Product">;
@@ -13,6 +15,7 @@ export type Sku = {
   readonly discountable: boolean;
   readonly soldAlone: boolean;
   readonly openPrice: boolean;
+  readonly customerRule: CustomerRule;
   readonly archived: boolean;
 };
 

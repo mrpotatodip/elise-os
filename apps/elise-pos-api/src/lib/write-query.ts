@@ -31,6 +31,7 @@ const REFUSALS: ReadonlyMap<string, { readonly code: string; readonly message: s
   ["parties_tenant_id_id_pk", { code: "PARTY_ID_TAKEN", message: "A party has this ID" }],
   ["party_relationships_two", { code: "RELATIONSHIP_SELF", message: "A relationship joins two different parties" }],
   ["party_relationships_dates", { code: "RELATIONSHIP_DATES", message: "A relationship cannot end before it starts" }],
+  ["pos_orders_number_per_terminal", { code: "ORDER_NUMBER_TAKEN", message: "This terminal used this number" }],
   ["pos_shifts_open_per_terminal", { code: "SHIFT_ALREADY_OPEN", message: "This terminal already has an open shift" }],
 ]);
 

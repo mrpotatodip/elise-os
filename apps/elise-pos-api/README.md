@@ -72,6 +72,12 @@ A manager email that already has a login gets the new tenant on that login, and 
 | `POST /terminal/shifts` | A device credential and `x-staff-session`, POS on | Opens the terminal's shift with a float |
 | `GET /terminal/shifts/current` | A device credential and `x-staff-session`, POS on | The open shift, without its expected cash |
 | `PATCH /terminal/shifts/:shiftId` | A device credential and `x-staff-session`, POS on | Closes it with a blind count and a reason, and answers the variance |
+| `POST /terminal/orders` | A device credential and `x-staff-session`, POS on | Opens an order under the client's ID and the terminal's number |
+| `GET /terminal/orders/:orderId` | A device credential and `x-staff-session`, POS on | One order of the store, with its lines and total |
+| `POST /terminal/orders/:orderId/lines` | A device credential and `x-staff-session`, POS on; `price.open` for a typed price | Adds a line, priced by the price lists, and keeps what it was sold at |
+| `POST /terminal/order-groups` | A device credential and `x-staff-session`, POS on | Makes a named group, with an optional organiser |
+| `GET /terminal/customers?q=` | A device credential and `x-staff-session` | Looks up customers by name |
+| `POST /terminal/customers` | A device credential and `x-staff-session` | The quick add, at the till |
 
 A device credential is sent as `Authorization: Bearer <credential>`.
 

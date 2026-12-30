@@ -1,4 +1,4 @@
-import { parseInstant, parseLocalTime, parseTimeZone } from "@repo/core";
+import { parseInstant } from "@repo/core";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -17,35 +17,11 @@ import {
   tenantStores,
 } from "../schema/index.ts";
 import { withStaffTenant, withTenant } from "../with-tenant.ts";
+import { newTenant } from "./new-tenant.ts";
 import { idFor } from "./seed.ts";
 import { openTestDb, type TestDb } from "./test-db.ts";
 
 let test: TestDb;
-
-const newTenant = (serial: number) => ({
-  tenantId: idFor<"Tenant">(serial, 0),
-  name: "Harbour Shop",
-  currency: "PHP",
-  store: {
-    id: idFor<"Store">(serial, 1),
-    name: "Main",
-    timezone: parseTimeZone("Asia/Manila"),
-    dayCutoff: parseLocalTime(240),
-  },
-  modules: [],
-  pos: { standardPriceListId: idFor<"PriceList">(serial, 6), counterChannelId: idFor<"Channel">(serial, 7) },
-  manager: {
-    partyId: idFor<"Staff">(serial, 2),
-    name: "Ana Reyes",
-    roleId: idFor<"Role">(serial, 3),
-    login: {
-      id: idFor<"Login">(serial, 4),
-      accountId: idFor<"Account">(serial, 5),
-      email: `Owner-${serial}@Example.com`,
-      passwordHash: `hash-${serial}`,
-    },
-  },
-});
 
 beforeAll(async () => {
   test = await openTestDb();

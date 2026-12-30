@@ -4,13 +4,13 @@ The POS API: Hono on Cloudflare Workers.
 
 ## Database users
 
-The migrations make the roles `elise_app`, `elise_auth`, `elise_owner` and `elise_platform`, none of which can sign in. The API and the command below connect as users that are members of one role each:
+The migrations make the roles `elise_app`, `elise_auth`, `elise_owner` and `elise_platform`, none of which can sign in. The API and the commands below connect as users that are members of one role each:
 
 | Used by | Member of | Where its connection string goes |
 |---|---|---|
 | Tenant requests | `elise_app` | The `HYPERDRIVE` binding |
 | Sign-in and sessions | `elise_auth` | The `HYPERDRIVE_AUTH` binding |
-| `create-tenant`, `reset-password` | `elise_platform` | `PLATFORM_DATABASE_URL` |
+| `create-tenant`, `switch-module`, `reset-password` | `elise_platform` | `PLATFORM_DATABASE_URL` |
 
 Keep query caching off on both Hyperdrive configs.
 
@@ -35,6 +35,19 @@ pnpm --filter elise-pos-api create-tenant \
 Give `--module` once for each module, or not at all for a tenant with only the platform core. A set that lacks a needed module is refused, such as `golf` without `pos`, and nothing is written. Only the chosen modules are set up: without `pos` the tenant gets no price list or channel.
 
 A manager email that already has a login gets the new tenant on that login, and its password stays.
+
+## Switching a module on
+
+`PLATFORM_DATABASE_URL` comes from the environment. `--tenant` is the ID that `create-tenant` printed.
+
+```bash
+pnpm --filter elise-pos-api switch-module on \
+  --tenant 0190f3a2-7c4e-7b1a-9c2d-000100000000 --module golf --role Manager
+```
+
+`--role` names the permission role that receives the module's permissions; the role keeps the ones it has. Without it, or with a role the tenant does not have, the command is refused and lists the tenant's roles. It is also refused while a needed module is off, such as `golf` without `pos`. A refusal writes nothing.
+
+The module's setup runs in the same transaction and makes only what the tenant lacks, so a module that was off before finds its old data. Repeating the command changes nothing. The switch is in the tenant's audit log.
 
 ## Resetting a password
 

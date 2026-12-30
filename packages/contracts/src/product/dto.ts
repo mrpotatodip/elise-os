@@ -11,7 +11,9 @@ export const ProductSchema = z.object({
   skus: z.array(SkuSchema),
   modifierGroupIds: z.array(z.uuid()),
 });
-export const ProductListItemSchema = ProductSchema.omit({ modifierGroupIds: true });
+export const ProductListItemSchema = ProductSchema.omit({ modifierGroupIds: true }).extend({
+  skus: z.array(SkuSchema.extend({ noStandardPrice: z.boolean() })),
+});
 export const ProductQuerySchema = z.object({
   q: z.string().trim().optional(),
   categoryId: z.uuid().optional(),

@@ -23,6 +23,7 @@ import { dashboardPriceApi } from "./dashboard-price-api.ts";
 import { dashboardRoleApi } from "./dashboard-role-api.ts";
 import { dashboardStaffApi } from "./dashboard-staff-api.ts";
 import { dashboardStoreSettingsApi } from "./dashboard-store-settings-api.ts";
+import { dashboardSyncApi } from "./dashboard-sync-api.ts";
 import { dashboardTerminalApi } from "./dashboard-terminal-api.ts";
 
 const json = (method: string, body: string): RequestInit => ({
@@ -50,6 +51,7 @@ export const dashboardApi = (send: typeof fetch) => {
     roles: dashboardRoleApi(send),
     staff: dashboardStaffApi(send),
     storeSettings: dashboardStoreSettingsApi(send),
+    syncActions: dashboardSyncApi(send),
     invites: dashboardInviteApi(send),
     terminals: dashboardTerminalApi(send),
     selectTenant,

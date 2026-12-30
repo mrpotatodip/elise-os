@@ -78,7 +78,7 @@ A forgotten password is reset by a developer command beside `create-tenant`. The
 | Terminals | List by store. Add, and show the pairing code and its expiry once. Revoke | `POST /terminals`, `PATCH /terminals/:terminalId` | `GET /terminals` |
 
 - Before a revoke, the screen says that it forces a new staff PIN for everyone who signed in there. After it, the screen lists those staff from the answer.
-- Changing a role follows ADR 0022: a manager changes no role that holds a permission they lack, and adds none they lack. This needs an ADR with the route.
+- Changing a role follows ADR 0027: a manager changes no role that holds a permission they lack, and adds none they lack.
 
 ### 4.3 Catalogue
 
@@ -118,6 +118,12 @@ Rules:
 - Prices are written in major units, such as `150.00`, and converted exactly to minor units.
 - A preview shows what will be created, changed and refused. Applying writes all rows or none, in one transaction.
 - Bundles and modifiers are not imported.
+- A file holds at most 1,000 rows.
+- A blank cell keeps what a known SKU has; a new SKU takes the default.
+- A known SKU's row renames its product and moves it to the row's category. A new SKU joins the product of that name in that category.
+
+- A price file names a price list by its name, and a customer group or channel by its key. A blank group or channel means all of them. An archived list, or a name two lists share, refuses the row.
+- A price file is judged as a whole: two rows for one sale, or a group price and a channel price with no price for both together, refuse the rows.
 
 Needs: `POST /pos/imports`, with a preview mode.
 
@@ -174,4 +180,3 @@ Not decided. None blocks slice 1.
 - Renaming or archiving a category, a modifier group, a tax class, a channel or a tender type.
 - Stopping the offer of a modifier group on a product.
 - Whether a change to a staff member or a role can leave no active staff with `staff.manage`.
-- The row limit of an import file.

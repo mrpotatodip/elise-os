@@ -1,4 +1,5 @@
 export * from "./catalogue.ts";
+export * from "./catalogue-import.ts";
 export * from "./commands.ts";
 export * from "./connect.ts";
 export * from "./create-tenant.ts";

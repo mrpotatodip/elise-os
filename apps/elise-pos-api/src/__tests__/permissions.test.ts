@@ -101,6 +101,19 @@ const storeWrites = [
   },
 ];
 
+const importWrites = [
+  {
+    route: "POST an import",
+    send: () =>
+      session.call("POST", "/pos/imports", {
+        kind: "catalogue",
+        mode: "preview",
+        effectiveFrom: "2027-01-01",
+        csv: "sku_code,category,product\nA,B,C",
+      }),
+  },
+];
+
 const forbidden = { status: 403, body: { data: null, error: { code: "FORBIDDEN" } } };
 
 describe("a role without the permission", () => {
@@ -108,9 +121,12 @@ describe("a role without the permission", () => {
     await grant("{}");
   });
 
-  it.each([...catalogueWrites, ...priceWrites, ...storeWrites])("is refused on $route", async ({ send }) => {
-    expect(await send()).toMatchObject(forbidden);
-  });
+  it.each([...catalogueWrites, ...priceWrites, ...storeWrites, ...importWrites])(
+    "is refused on $route",
+    async ({ send }) => {
+      expect(await send()).toMatchObject(forbidden);
+    },
+  );
 
   it("can still read", async () => {
     expect(await session.call("GET", `/pos/products/${ids.productId}`)).toMatchObject({ status: 200 });
@@ -123,7 +139,7 @@ describe("a role that manages only the catalogue", () => {
     await grant("{catalogue.manage}");
   });
 
-  it.each([...priceWrites, ...storeWrites])("is refused on $route", async ({ send }) => {
+  it.each([...priceWrites, ...storeWrites, ...importWrites])("is refused on $route", async ({ send }) => {
     expect(await send()).toMatchObject(forbidden);
   });
 });
@@ -133,7 +149,7 @@ describe("a role that manages only prices", () => {
     await grant("{price.manage}");
   });
 
-  it.each([...catalogueWrites, ...storeWrites])("is refused on $route", async ({ send }) => {
+  it.each([...catalogueWrites, ...storeWrites, ...importWrites])("is refused on $route", async ({ send }) => {
     expect(await send()).toMatchObject(forbidden);
   });
 });

@@ -36,18 +36,23 @@ export async function insertInvite(tx: Tx, tenantId: Id<"Tenant">, invite: NewIn
 }
 
 export function findInviteByToken<Database extends Db>(db: Database, tokenHash: string, at: Date) {
-  return withAuth(db, null, async (tx): Promise<Invite | null> => {
+  return withAuth(db, null, async (tx): Promise<Invite | "used" | "expired" | null> => {
     await tx.execute(sql`select set_config('app.invite_token_hash', ${tokenHash}, true)`);
-    const [invite] = await tx
+    const [found] = await tx
       .select({
         id: partyInvites.id,
         tenantId: partyInvites.tenantId,
         partyId: partyInvites.partyId,
         email: partyInvites.email,
+        acceptedAt: partyInvites.acceptedAt,
+        expiresAt: partyInvites.expiresAt,
       })
       .from(partyInvites)
-      .where(and(eq(partyInvites.tokenHash, tokenHash), pendingAt(at)));
-    if (invite === undefined) return null;
+      .where(eq(partyInvites.tokenHash, tokenHash));
+    if (found === undefined) return null;
+    const { acceptedAt, expiresAt, ...invite } = found;
+    if (acceptedAt !== null) return "used";
+    if (expiresAt <= at) return "expired";
     return { ...invite, id: parseId(invite.id), tenantId: parseId(invite.tenantId) };
   });
 }

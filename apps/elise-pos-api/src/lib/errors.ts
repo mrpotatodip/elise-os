@@ -9,6 +9,7 @@ export class AppError extends Error {
     message: string,
     readonly statusCode: ContentfulStatusCode = 500,
     readonly code = "INTERNAL_ERROR",
+    readonly keepsWrites = false,
   ) {
     super(message);
     this.name = "AppError";

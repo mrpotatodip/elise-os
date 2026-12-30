@@ -5,6 +5,7 @@ import {
   date,
   foreignKey,
   index,
+  integer,
   pgTable,
   primaryKey,
   text,
@@ -162,6 +163,7 @@ export const partyStaff = pgTable(
     pinVerifier: text(),
     offlinePinVerifier: text(),
     deadPinVerifier: text(),
+    pinFailures: integer().notNull().default(0),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.partyId] }),

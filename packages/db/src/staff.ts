@@ -125,8 +125,25 @@ export async function findStoreStaff(tx: Tx, tenantId: Id<"Tenant">, storeId: Id
   return staff === undefined ? null : { ...staff, id: parseId<"Staff">(staff.id) };
 }
 
+// -----
+// The row stays locked until the request's transaction ends, so tries made
+// together are each counted.
+// -----
+export async function lockPinFailures(tx: Tx, tenantId: Id<"Tenant">, staffId: string): Promise<number> {
+  const [row] = await tx
+    .select({ pinFailures: partyStaff.pinFailures })
+    .from(partyStaff)
+    .where(staffOf(tenantId, staffId))
+    .for("update");
+  return row?.pinFailures ?? 0;
+}
+
+export async function setPinFailures(tx: Tx, tenantId: Id<"Tenant">, staffId: string, pinFailures: number) {
+  await tx.update(partyStaff).set({ pinFailures }).where(staffOf(tenantId, staffId));
+}
+
 export async function updateStaffPin(tx: Tx, tenantId: Id<"Tenant">, staffId: string, pinVerifier: string) {
-  await tx.update(partyStaff).set({ pinVerifier }).where(staffOf(tenantId, staffId));
+  await tx.update(partyStaff).set({ pinVerifier, pinFailures: 0 }).where(staffOf(tenantId, staffId));
 }
 
 export async function setStaffEnded(tx: Tx, tenantId: Id<"Tenant">, staffId: string, endedAt: Date) {
@@ -147,6 +164,7 @@ export async function resetStoreStaffPins(tx: Tx, tenantId: Id<"Tenant">, storeI
       pinVerifier: null,
       offlinePinVerifier: null,
       deadPinVerifier: sql`coalesce(${partyStaff.pinVerifier}, ${partyStaff.deadPinVerifier})`,
+      pinFailures: 0,
     })
     .where(
       and(

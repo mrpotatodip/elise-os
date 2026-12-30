@@ -12,6 +12,11 @@ export function coversStores(mine: readonly Id<"Store">[] | null, theirs: readon
   return theirs !== null && theirs.every((storeId) => reached.includes(storeId));
 }
 
+// -----
+// Wrong staff PIN tries in a row that lock the staff member (ADR 0021, 0023).
+// -----
+export const PIN_TRIES = 5;
+
 export function holdsEvery(mine: readonly string[], theirs: readonly string[]): boolean {
   return theirs.every((permission) => mine.includes(permission));
 }

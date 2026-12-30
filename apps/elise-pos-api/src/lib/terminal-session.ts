@@ -2,7 +2,7 @@ import { createMiddleware } from "hono/factory";
 import { findStoreStaff, findTerminalByCredential, setStaffSetting, terminalScope, withTenant } from "@repo/db";
 
 import { dbQuery, runEffect } from "#/lib/effect-runner";
-import { UnauthorizedError } from "#/lib/errors";
+import { AppError, UnauthorizedError } from "#/lib/errors";
 import { hashSecretToken } from "#/lib/secret-token";
 import { isStaffSessionOf, readStaffSession } from "#/lib/staff-session-token";
 import { RolledBack } from "#/lib/tenant-session";
@@ -32,7 +32,8 @@ export const terminalDevice = createMiddleware<AppEnv>(async (c, next) => {
       withTenant(db, terminalScope(terminal), async (tx) => {
         c.set("tx", tx);
         await next();
-        if (c.error !== undefined) throw new RolledBack();
+        const kept = c.error instanceof AppError && c.error.keepsWrites;
+        if (c.error !== undefined && !kept) throw new RolledBack();
       }),
     );
   } catch (error) {

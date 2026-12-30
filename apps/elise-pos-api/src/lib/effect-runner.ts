@@ -10,6 +10,7 @@ export class Refused extends Data.TaggedError("Refused")<{
   status: ContentfulStatusCode;
   code: string;
   message: string;
+  keepsWrites?: boolean;
 }> {}
 
 export type AppFailure = DbError | NotFound | Refused;
@@ -49,7 +50,7 @@ function toAppError(failure: AppFailure): AppError {
     case "NotFound":
       return new NotFoundError();
     case "Refused":
-      return new AppError(failure.message, failure.status, failure.code);
+      return new AppError(failure.message, failure.status, failure.code, failure.keepsWrites);
     case "DbError":
       return new InternalError({ cause: failure.cause });
   }

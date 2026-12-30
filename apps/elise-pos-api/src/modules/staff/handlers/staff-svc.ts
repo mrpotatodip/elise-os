@@ -8,6 +8,7 @@ import {
   insertPerson,
   insertStaff,
   listStores,
+  setPinFailures,
   setStaffEnded,
   updateStaffPin,
 } from "@repo/db";
@@ -91,6 +92,18 @@ export const setStaffPinSvc = (
     }
     const pinVerifier = yield* Effect.promise(() => makePinVerifier(pin));
     yield* dbQuery(() => updateStaffPin(tx, manager.tenantId, staffId, pinVerifier));
+    return { ok: true };
+  });
+
+export const unlockStaffPinSvc = (
+  tx: Tx,
+  manager: StaffContext,
+  staffId: string,
+): Effect.Effect<Acknowledged, DbError | NotFound | Refused> =>
+  Effect.gen(function* () {
+    const { permissions } = yield* findManagedStaffSvc(tx, manager, staffId);
+    yield* requireHeld(manager, permissions);
+    yield* dbQuery(() => setPinFailures(tx, manager.tenantId, staffId, 0));
     return { ok: true };
   });
 

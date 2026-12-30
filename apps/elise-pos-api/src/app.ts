@@ -66,6 +66,7 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/terminals", terminals);
   app.use("/terminal/*", terminalDevice);
   app.on("GET", "/terminal/session", terminalStaff);
+  app.use("/terminal/staff/:staffId/pin-lock", terminalStaff);
   app.route("/terminal", terminalSessions);
   app.use("/terminal/shifts/*", terminalStaff, requireModule("pos"));
   app.route("/terminal", shifts);

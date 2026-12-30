@@ -113,6 +113,13 @@
       "when": 1798628623284,
       "tag": "0015_pin_tries",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798628773072,
+      "tag": "0016_keep_closed_orders",
+      "breakpoints": true
     }
   ]
 }

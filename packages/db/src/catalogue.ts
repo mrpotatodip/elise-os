@@ -143,7 +143,7 @@ type Changes<Row, Key extends keyof Row> = { [Field in Key]?: Row[Field] | undef
 type ProductChanges = Changes<typeof posProducts.$inferInsert, "name" | "categoryId" | "archived">;
 type SkuChanges = Changes<
   typeof posSkus.$inferInsert,
-  "variant" | "barcode" | "taxClassId" | "discountable" | "soldAlone" | "openPrice" | "archived"
+  "variant" | "barcode" | "taxClassId" | "customerRule" | "discountable" | "soldAlone" | "openPrice" | "archived"
 >;
 
 export async function updateProduct(tx: Tx, tenantId: Id<"Tenant">, productId: string, changes: ProductChanges) {

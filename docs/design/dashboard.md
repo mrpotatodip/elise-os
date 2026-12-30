@@ -118,6 +118,9 @@ Rules:
 - Prices are written in major units, such as `150.00`, and converted exactly to minor units.
 - A preview shows what will be created, changed and refused. Applying writes all rows or none, in one transaction.
 - Bundles and modifiers are not imported.
+- A file holds at most 1,000 rows.
+- A blank cell keeps what a known SKU has; a new SKU takes the default.
+- A known SKU's row renames its product and moves it to the row's category. A new SKU joins the product of that name in that category.
 
 Needs: `POST /pos/imports`, with a preview mode.
 
@@ -174,4 +177,3 @@ Not decided. None blocks slice 1.
 - Renaming or archiving a category, a modifier group, a tax class, a channel or a tender type.
 - Stopping the offer of a modifier group on a product.
 - Whether a change to a staff member or a role can leave no active staff with `staff.manage`.
-- The row limit of an import file.

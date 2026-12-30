@@ -211,6 +211,9 @@ importers:
       '@repo/core':
         specifier: workspace:*
         version: link:../core
+      '@repo/golf':
+        specifier: workspace:*
+        version: link:../golf
       '@repo/pos':
         specifier: workspace:*
         version: link:../pos

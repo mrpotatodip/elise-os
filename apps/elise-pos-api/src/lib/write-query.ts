@@ -42,6 +42,7 @@ const REFUSALS: ReadonlyMap<string, { readonly code: string; readonly message: s
   ["golf_passports_paper_serial", { code: "PAPER_SERIAL_TAKEN", message: "A passport has this paper serial" }],
   ["golf_outlets_name", { code: "OUTLET_NAME_TAKEN", message: "An outlet of this store has this name" }],
   ["golf_passports_number", { code: "PASSPORT_NUMBER_TAKEN", message: "A passport has this number" }],
+  ["golf_caddies_active_number", { code: "CADDIE_NUMBER_TAKEN", message: "An active caddie has this number" }],
 ]);
 
 // -----

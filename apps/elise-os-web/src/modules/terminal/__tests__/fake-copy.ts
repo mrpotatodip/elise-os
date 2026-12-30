@@ -119,7 +119,8 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       return { ...copy, customers: [...copy.customers, customer] };
     }
     case "golf.open_passport": {
-      const { id: orderId, number, playerId, passportNumber, paperSerial, holes, cartNumber, teeTime } = command.body;
+      const { id: orderId, number, playerId, passportNumber, paperSerial, ...chosen } = command.body;
+      const { holes, cartNumber, teeTime, caddieId } = chosen;
       const order = {
         id: orderId,
         number,
@@ -137,10 +138,19 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         paid: 0,
         lines: [],
       };
-      const round = { state: "checked_in" as const, holes, cartNumber, teeTime };
+      const round = { state: "checked_in" as const, holes, cartNumber, teeTime, caddieId };
       const passport = { orderId, number: passportNumber, paperSerial, playerId, round };
-      const golf = { passports: [...(copy.golf?.passports ?? []), passport], closedOrders: [] };
+      const passports = [...(copy.golf?.passports ?? []), passport];
+      const golf = { caddies: copy.golf?.caddies ?? [], passports, closedOrders: [] };
       return { ...copy, golf, openOrders: [...copy.openOrders, order] };
+    }
+    case "golf.set_caddie": {
+      const { orderId, body } = command;
+      if (copy.golf === null) return copy;
+      const passports = copy.golf.passports.map((passport) =>
+        passport.orderId === orderId ? { ...passport, round: { ...passport.round, ...body } } : passport,
+      );
+      return { ...copy, golf: { ...copy.golf, passports } };
     }
     case "golf.set_bag_tag": {
       const openOrders = copy.openOrders.map((order) =>

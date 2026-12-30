@@ -21,7 +21,8 @@ ALTER TABLE "golf_outlets" ADD CONSTRAINT "golf_outlets_tenant_id_tenants_id_fk"
 ALTER TABLE "golf_outlets" ADD CONSTRAINT "golf_outlets_tenant_id_store_id_tenant_stores_tenant_id_id_fk" FOREIGN KEY ("tenant_id","store_id") REFERENCES "public"."tenant_stores"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "golf_outlet_terminals_tenant_id_outlet_id_index" ON "golf_outlet_terminals" USING btree ("tenant_id","outlet_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "golf_outlets_name" ON "golf_outlets" USING btree ("tenant_id","store_id",lower("name"));--> statement-breakpoint
-ALTER TABLE "pos_order_lines" ADD CONSTRAINT "pos_order_lines_tenant_id_terminal_id_tenant_terminals_tenant_id_id_fk" FOREIGN KEY ("tenant_id","terminal_id") REFERENCES "public"."tenant_terminals"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "pos_order_lines" ADD CONSTRAINT "pos_order_lines_tenant_id_terminal_id_tenant_terminals_tenant_id_id_fk" FOREIGN KEY ("tenant_id","terminal_id") REFERENCES "public"."tenant_terminals"("tenant_id","id") ON DELETE no action ON UPDATE no action;
+--> statement-breakpoint
 DO $$
 DECLARE
   name text;

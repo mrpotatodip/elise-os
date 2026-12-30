@@ -1,5 +1,5 @@
 {
-  "id": "2ac0323f-a6c8-470d-8c2f-c8de1209972c",
+  "id": "3c720661-b64e-422e-98f3-4de7cf612bfa",
   "prevId": "4bc6c9fc-dde7-4f9f-85f6-d886cf7102ee",
   "version": "7",
   "dialect": "postgresql",
@@ -173,8 +173,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.golf_outlet_terminals": {
-      "name": "golf_outlet_terminals",
+    "public.golf_caddies": {
+      "name": "golf_caddies",
       "schema": "",
       "columns": {
         "tenant_id": {
@@ -183,133 +183,29 @@
           "primaryKey": false,
           "notNull": true
         },
-        "terminal_id": {
-          "name": "terminal_id",
+        "party_id": {
+          "name": "party_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "outlet_id": {
-          "name": "outlet_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "golf_outlet_terminals_tenant_id_outlet_id_index": {
-          "name": "golf_outlet_terminals_tenant_id_outlet_id_index",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "outlet_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "golf_outlet_terminals_tenant_id_tenants_id_fk": {
-          "name": "golf_outlet_terminals_tenant_id_tenants_id_fk",
-          "tableFrom": "golf_outlet_terminals",
-          "tableTo": "tenants",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "golf_outlet_terminals_tenant_id_terminal_id_tenant_terminals_tenant_id_id_fk": {
-          "name": "golf_outlet_terminals_tenant_id_terminal_id_tenant_terminals_tenant_id_id_fk",
-          "tableFrom": "golf_outlet_terminals",
-          "tableTo": "tenant_terminals",
-          "columnsFrom": [
-            "tenant_id",
-            "terminal_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "golf_outlet_terminals_tenant_id_outlet_id_golf_outlets_tenant_id_id_fk": {
-          "name": "golf_outlet_terminals_tenant_id_outlet_id_golf_outlets_tenant_id_id_fk",
-          "tableFrom": "golf_outlet_terminals",
-          "tableTo": "golf_outlets",
-          "columnsFrom": [
-            "tenant_id",
-            "outlet_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "golf_outlet_terminals_tenant_id_terminal_id_pk": {
-          "name": "golf_outlet_terminals_tenant_id_terminal_id_pk",
-          "columns": [
-            "tenant_id",
-            "terminal_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.golf_outlets": {
-      "name": "golf_outlets",
-      "schema": "",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "store_id": {
-          "name": "store_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
+        "number": {
+          "name": "number",
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
         }
       },
       "indexes": {
-        "golf_outlets_name": {
-          "name": "golf_outlets_name",
+        "golf_caddies_active_number": {
+          "name": "golf_caddies_active_number",
           "columns": [
             {
               "expression": "tenant_id",
@@ -318,28 +214,23 @@
               "nulls": "last"
             },
             {
-              "expression": "store_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"name\")",
+              "expression": "lower(\"number\")",
               "asc": true,
               "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
+          "where": "\"golf_caddies\".\"status\" = 'active'",
           "concurrently": false,
           "method": "btree",
           "with": {}
         }
       },
       "foreignKeys": {
-        "golf_outlets_tenant_id_tenants_id_fk": {
-          "name": "golf_outlets_tenant_id_tenants_id_fk",
-          "tableFrom": "golf_outlets",
+        "golf_caddies_tenant_id_tenants_id_fk": {
+          "name": "golf_caddies_tenant_id_tenants_id_fk",
+          "tableFrom": "golf_caddies",
           "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
@@ -350,13 +241,13 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "golf_outlets_tenant_id_store_id_tenant_stores_tenant_id_id_fk": {
-          "name": "golf_outlets_tenant_id_store_id_tenant_stores_tenant_id_id_fk",
-          "tableFrom": "golf_outlets",
-          "tableTo": "tenant_stores",
+        "golf_caddies_tenant_id_party_id_parties_tenant_id_id_fk": {
+          "name": "golf_caddies_tenant_id_party_id_parties_tenant_id_id_fk",
+          "tableFrom": "golf_caddies",
+          "tableTo": "parties",
           "columnsFrom": [
             "tenant_id",
-            "store_id"
+            "party_id"
           ],
           "columnsTo": [
             "tenant_id",
@@ -367,17 +258,22 @@
         }
       },
       "compositePrimaryKeys": {
-        "golf_outlets_tenant_id_id_pk": {
-          "name": "golf_outlets_tenant_id_id_pk",
+        "golf_caddies_tenant_id_party_id_pk": {
+          "name": "golf_caddies_tenant_id_party_id_pk",
           "columns": [
             "tenant_id",
-            "id"
+            "party_id"
           ]
         }
       },
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "golf_caddies_status": {
+          "name": "golf_caddies_status",
+          "value": "\"golf_caddies\".\"status\" in ('active', 'ended')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.golf_passports": {
@@ -525,6 +421,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "caddie_id": {
+          "name": "caddie_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -553,6 +455,21 @@
           "columnsTo": [
             "tenant_id",
             "order_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "golf_rounds_tenant_id_caddie_id_golf_caddies_tenant_id_party_id_fk": {
+          "name": "golf_rounds_tenant_id_caddie_id_golf_caddies_tenant_id_party_id_fk",
+          "tableFrom": "golf_rounds",
+          "tableTo": "golf_caddies",
+          "columnsFrom": [
+            "tenant_id",
+            "caddie_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "party_id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -3161,12 +3078,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "terminal_id": {
-          "name": "terminal_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "bundle_id": {
           "name": "bundle_id",
           "type": "uuid",
@@ -3336,21 +3247,6 @@
           "columnsTo": [
             "tenant_id",
             "party_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "pos_order_lines_tenant_id_terminal_id_tenant_terminals_tenant_id_id_fk": {
-          "name": "pos_order_lines_tenant_id_terminal_id_tenant_terminals_tenant_id_id_fk",
-          "tableFrom": "pos_order_lines",
-          "tableTo": "tenant_terminals",
-          "columnsFrom": [
-            "tenant_id",
-            "terminal_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"

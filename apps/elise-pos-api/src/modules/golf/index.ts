@@ -1,26 +1,34 @@
 import { Hono } from "hono";
 
 import {
+  createCaddieAPI,
   createOutletAPI,
   detailPassportAPI,
+  listCaddiesAPI,
   listOutletsAPI,
   openPassportAPI,
   setBagTagAPI,
+  setCaddieAPI,
   setTerminalOutletAPI,
+  updateCaddieAPI,
 } from "#/modules/golf/api";
 import type { AppEnv } from "#/types/app-env";
 
 // -----
-// What the dashboard sets up.
+// The default export serves a terminal; `golfDashboard` serves the dashboard.
 // -----
-export const golfSetup = new Hono<AppEnv>();
-golfSetup.route("/", listOutletsAPI);
-golfSetup.route("/", createOutletAPI);
-golfSetup.route("/", setTerminalOutletAPI);
-
 const app = new Hono<AppEnv>();
 app.route("/", openPassportAPI);
 app.route("/", detailPassportAPI);
 app.route("/", setBagTagAPI);
+app.route("/", setCaddieAPI);
+
+export const golfDashboard = new Hono<AppEnv>();
+golfDashboard.route("/", listCaddiesAPI);
+golfDashboard.route("/", createCaddieAPI);
+golfDashboard.route("/", updateCaddieAPI);
+golfDashboard.route("/", listOutletsAPI);
+golfDashboard.route("/", createOutletAPI);
+golfDashboard.route("/", setTerminalOutletAPI);
 
 export default app;

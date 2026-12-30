@@ -12,6 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { parties } from "./party.ts";
 import { posOrders } from "./pos.ts";
 import { tenants, tenantStores, tenantTerminals } from "./tenant.ts";
 
@@ -81,6 +82,30 @@ export const golfOutletTerminals = pgTable(
 );
 
 // -----
+// The golf party role of a caddie (ADR 0007). A number is unique among the
+// active caddies, so an ended caddie's number can be given again (ADR 0032).
+// -----
+export const golfCaddies = pgTable(
+  "golf_caddies",
+  {
+    tenantId: tenantId(),
+    partyId: uuid().notNull(),
+    number: text().notNull(),
+    status: text({ enum: ["active", "ended"] })
+      .notNull()
+      .default("active"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.partyId] }),
+    foreignKey({ columns: [table.tenantId, table.partyId], foreignColumns: [parties.tenantId, parties.id] }),
+    uniqueIndex("golf_caddies_active_number")
+      .on(table.tenantId, sql`lower(${table.number})`)
+      .where(sql`${table.status} = 'active'`),
+    check("golf_caddies_status", sql`${table.status} in ('active', 'ended')`),
+  ],
+);
+
+// -----
 // A passport has at most one round, so the round is keyed by it. A tee time is
 // minutes after midnight.
 // -----
@@ -95,12 +120,17 @@ export const golfRounds = pgTable(
     holes: integer(),
     cartNumber: text(),
     teeTime: integer(),
+    caddieId: uuid(),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.orderId] }),
     foreignKey({
       columns: [table.tenantId, table.orderId],
       foreignColumns: [golfPassports.tenantId, golfPassports.orderId],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.caddieId],
+      foreignColumns: [golfCaddies.tenantId, golfCaddies.partyId],
     }),
     check("golf_rounds_state", sql`${table.state} in ('checked_in', 'started', 'finished', 'partial', 'cancelled')`),
     check("golf_rounds_holes", sql`${table.holes} in (9, 18, 27, 36)`),

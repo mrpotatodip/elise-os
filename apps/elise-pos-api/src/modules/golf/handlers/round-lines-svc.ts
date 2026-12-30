@@ -4,6 +4,7 @@ import {
   changeOrderLine,
   copyRoundLine,
   joinRoundLines,
+  listCancelledRoundsOfLines,
   listOpenRoundLines,
   lockOrder,
   orderHasAllocation,
@@ -13,8 +14,15 @@ import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery } from "#/lib/effect-runner";
+import type { AddedLines, SplitLines } from "#/lib/line-events";
 
-import { linkedChain } from "./linked-chain";
+import { listLinkedChainSvc } from "./linked-chain";
+
+type CancelledRound = {
+  readonly terminal: TerminalRef;
+  readonly staff: StaffContext;
+  readonly roundOrderId: string;
+};
 
 // -----
 // Voids the round's lines on every order no money was taken for. The orders are
@@ -23,9 +31,7 @@ import { linkedChain } from "./linked-chain";
 export const voidRoundLinesSvc = (
   deps: AppDeps,
   tx: Tx,
-  { tenantId, storeId }: TerminalRef,
-  staff: StaffContext,
-  roundOrderId: string,
+  { terminal: { tenantId, storeId }, staff, roundOrderId }: CancelledRound,
 ): Effect.Effect<void, DbError> =>
   Effect.gen(function* () {
     const open = () => dbQuery(() => listOpenRoundLines(tx, tenantId, roundOrderId));
@@ -47,22 +53,26 @@ export const voidRoundLinesSvc = (
   });
 
 // -----
-// A fee sold on a passport's linked order is its round's too.
+// A fee sold on a passport's linked order is its round's too. One sold after the
+// round was cancelled joins it and is voided, as the cancel would have done.
 // -----
 export const joinRoundLinesSvc = (
+  deps: AppDeps,
   tx: Tx,
-  terminal: TerminalRef,
-  orderId: string,
-  lineIds: readonly string[],
+  { terminal, staff, orderId, lineIds }: AddedLines,
 ): Effect.Effect<void, DbError> =>
   Effect.gen(function* () {
-    const chain = yield* linkedChain(tx, terminal, orderId);
-    yield* dbQuery(() => joinRoundLines(tx, terminal.tenantId, chain, lineIds));
+    const { tenantId } = terminal;
+    const orderIds = yield* listLinkedChainSvc(tx, terminal, orderId);
+    yield* dbQuery(() => joinRoundLines(tx, tenantId, { orderIds, lineIds }));
+    const cancelled = yield* dbQuery(() => listCancelledRoundsOfLines(tx, tenantId, lineIds));
+    for (const round of cancelled) {
+      yield* voidRoundLinesSvc(deps, tx, { terminal, staff, roundOrderId: round.orderId });
+    }
   });
 
 export const splitRoundLineSvc = (
   tx: Tx,
   { tenantId }: TerminalRef,
-  fromLineId: string,
-  toLineId: string,
+  { fromLineId, toLineId }: SplitLines,
 ): Effect.Effect<void, DbError> => dbQuery(() => copyRoundLine(tx, tenantId, fromLineId, toLineId));

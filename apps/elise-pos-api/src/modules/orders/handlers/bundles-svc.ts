@@ -13,7 +13,7 @@ import { toLine } from "#/lib/order-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
 import { checkCustomer, rule, soldSku } from "./line-checks";
-import { linesAddedSvc } from "./line-hooks";
+import { recordAddedLinesSvc } from "./line-hooks";
 import { customerOf, saleOf } from "./lines-svc";
 import { orderTakingLines } from "./linked-order";
 
@@ -134,12 +134,9 @@ export const sellBundleSvc = (
     }
     yield* checkCustomer([sku, ...parts], customer?.kind ?? null, flags);
     yield* writeQuery(() => insertBundleLines(tx, tenantId, rows));
-    yield* linesAddedSvc(
-      tx,
-      terminal,
-      order.id,
-      rows.map((row) => row.id),
-    );
+    const lineIds = rows.map((row) => row.id);
+    yield* recordAddedLinesSvc(deps, tx, { terminal, staff, orderId: order.id, lineIds });
     yield* dbQuery(() => addOrderVersion(tx, tenantId, orderIdTaking));
-    return toOrderBundle(body.id, sku.id, allOrNothing, rows);
+    const saved = yield* dbQuery(() => listBundleLines(tx, tenantId, body.id));
+    return toOrderBundle(body.id, sku.id, allOrNothing, saved);
   });

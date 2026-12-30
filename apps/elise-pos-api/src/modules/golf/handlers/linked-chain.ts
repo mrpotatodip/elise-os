@@ -3,12 +3,13 @@ import { findOrder } from "@repo/db";
 
 import type { TerminalRef, Tx } from "@repo/db";
 
-import { dbQuery } from "#/lib/effect-runner";
+import { type DbError, dbQuery } from "#/lib/effect-runner";
 
-// -----
-// The order, then each order it is linked to, back to the first.
-// -----
-export const linkedChain = (tx: Tx, { tenantId, storeId }: TerminalRef, orderId: string) =>
+export const listLinkedChainSvc = (
+  tx: Tx,
+  { tenantId, storeId }: TerminalRef,
+  orderId: string,
+): Effect.Effect<string[], DbError> =>
   Effect.gen(function* () {
     const chain = [orderId];
     for (const id of chain) {

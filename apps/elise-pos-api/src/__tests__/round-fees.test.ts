@@ -248,6 +248,45 @@ describe("cancelling a round", () => {
   });
 });
 
+describe("a fee sold after its round was cancelled", () => {
+  const cancelled = async () => {
+    const at = await desk(acme);
+    const caddie = await feeSku(acme, `LATE-${serials}`, "caddie");
+    const id = await at.passport();
+    const cancel = () => at.call("PUT", `golf/passports/${id}/round`, { state: "cancelled" });
+    return { ...at, caddie, id, cancel };
+  };
+
+  it("joins the round and is voided at once, synced or sold online", async () => {
+    const { till, feeLine, call, read, caddie, id, cancel } = await cancelled();
+    expect(await cancel()).toMatchObject({ status: 200 });
+    const [queued, online] = [till.id(), till.id()];
+    const late = feeLine(id, caddie, queued);
+    expect(await till.sync(late, late)).toEqual([sent(late), sent(late)]);
+    const body = { id: online, skuId: caddie.skuId, quantity: 1, priceDataVersion: 1_000_000 };
+    expect(await call("POST", `orders/${id}/lines`, body)).toMatchObject({
+      status: 201,
+      body: { data: { status: "void", voidReason: "Round cancelled" } },
+    });
+    expect(statusOf(await till.read(id))).toEqual([voided(queued), voided(online)]);
+    expect((await read(id)).roundLines).toEqual([roundLine(queued, "caddie"), roundLine(online, "caddie")]);
+  });
+
+  it("leaves the paid order as it is, and is voided on the linked order", async () => {
+    const { till, shiftId, feeLine, caddie, id, cancel } = await cancelled();
+    const paid = [feeLine(id, caddie), till.sale(shiftId, id, 1000)];
+    expect(await till.sync(...paid)).toEqual(paid.map((command) => sent(command)));
+    const before = await till.read(id);
+    expect(await cancel()).toMatchObject({ status: 200 });
+    const lineId = till.id();
+    const late = feeLine(id, caddie, lineId);
+    expect(await till.sync(late)).toEqual([sent(late, ["LINKED_ORDER"])]);
+    expect(await till.read(id)).toEqual(before);
+    const orders = (await copyOf(till)).openOrders.filter((order) => order.linkedOrderId === id);
+    expect(orders.map(statusOf)).toEqual([[voided(lineId)]]);
+  });
+});
+
 describe("two players sharing a cart", () => {
   it("carry the same cart number and each pay their own cart fee", async () => {
     const { till, shiftId, passport, feeLine, read } = await desk(acme);

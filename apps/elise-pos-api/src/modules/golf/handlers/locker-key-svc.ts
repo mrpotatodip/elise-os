@@ -19,7 +19,7 @@ import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
-import { linkedChain } from "./linked-chain";
+import { listLinkedChainSvc } from "./linked-chain";
 
 const refuse = (code: string, message: string) => new Refused({ status: 409, code, message });
 
@@ -125,7 +125,7 @@ export const lockerKeyRefusalSvc = (
   Effect.gen(function* () {
     const { tenantId } = terminal;
     if (!(yield* dbQuery(() => isModuleOn(tx, tenantId, "golf")))) return null;
-    const chain = yield* linkedChain(tx, terminal, orderId);
+    const chain = yield* listLinkedChainSvc(tx, terminal, orderId);
     const [key] = yield* dbQuery(() => listLockerKeys(tx, tenantId, chain));
     return lockerKeyCheck(key === undefined ? null : { number: key.keyNumber, status: key.status });
   });

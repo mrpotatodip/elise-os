@@ -21,6 +21,13 @@ const requireRoundMark = (staff: StaffContext): Effect.Effect<void, Refused> => 
   return Effect.fail(new Refused({ status: 403, code: "FORBIDDEN", message }));
 };
 
+type RoundMark = {
+  readonly terminal: TerminalRef;
+  readonly staff: StaffContext;
+  readonly orderId: string;
+  readonly body: SetRoundBody;
+};
+
 const lockedPassport = (tx: Tx, terminal: TerminalRef, orderId: string) =>
   Effect.gen(function* () {
     yield* dbQuery(() => lockRound(tx, terminal.tenantId, orderId));
@@ -34,10 +41,7 @@ const lockedPassport = (tx: Tx, terminal: TerminalRef, orderId: string) =>
 export const setRoundSvc = (
   deps: AppDeps,
   tx: Tx,
-  terminal: TerminalRef,
-  staff: StaffContext,
-  orderId: string,
-  body: SetRoundBody,
+  { terminal, staff, orderId, body }: RoundMark,
 ): Effect.Effect<Passport, WriteError> =>
   Effect.gen(function* () {
     yield* requireRoundMark(staff);
@@ -54,7 +58,9 @@ export const setRoundSvc = (
       return yield* new Refused({ status: 409, code: "CADDIE_REQUIRED", message });
     }
     yield* writeQuery(() => setRoundState(tx, terminal.tenantId, orderId, body.state, holesPlayed));
-    if (body.state === "cancelled") yield* voidRoundLinesSvc(deps, tx, terminal, staff, orderId);
+    if (body.state === "cancelled") {
+      yield* voidRoundLinesSvc(deps, tx, { terminal, staff, roundOrderId: orderId });
+    }
     return { ...passport, round: { ...passport.round, state: body.state, holesPlayed } };
   });
 
@@ -69,12 +75,12 @@ export const extendRoundSvc = (
 ): Effect.Effect<Passport, WriteError> =>
   Effect.gen(function* () {
     const passport = yield* lockedPassport(tx, terminal, orderId);
-    const { state, holes: now } = passport.round;
-    if (now === holes) return passport;
+    const { state, holes: currentHoles } = passport.round;
+    if (currentHoles === holes) return passport;
     if (isRoundOver(state)) {
       return yield* new Refused({ status: 409, code: "ROUND_ENDED", message: "This round has ended" });
     }
-    if (now !== null && holes < now) {
+    if (currentHoles !== null && holes < currentHoles) {
       const message = "An extension adds holes";
       return yield* new Refused({ status: 409, code: "HOLES_NOT_MORE", message });
     }

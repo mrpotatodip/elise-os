@@ -2,38 +2,24 @@ import { Effect } from "effect";
 
 import type { TerminalRef, Tx } from "@repo/db";
 
+import type { AppDeps } from "#/lib/app-deps";
 import type { DbError } from "#/lib/effect-runner";
-import { joinRoundLinesSvc, splitRoundLineSvc } from "#/modules/golf/handlers/round-lines-svc";
+import type { AddedLines, SplitLines } from "#/lib/line-events";
+import { joinRoundLinesSvc, splitRoundLineSvc } from "#/modules/golf/handlers";
 
 type ModuleLineHooks = {
-  readonly added: (
-    tx: Tx,
-    terminal: TerminalRef,
-    orderId: string,
-    lineIds: readonly string[],
-  ) => Effect.Effect<void, DbError>;
-  readonly split: (tx: Tx, terminal: TerminalRef, fromLineId: string, toLineId: string) => Effect.Effect<void, DbError>;
+  readonly added: (deps: AppDeps, tx: Tx, added: AddedLines) => Effect.Effect<void, DbError>;
+  readonly split: (tx: Tx, terminal: TerminalRef, split: SplitLines) => Effect.Effect<void, DbError>;
 };
 
 // -----
 // The POS's line extension point (ADR 0037): each module that keeps records
-// about order lines adds its hooks here. `orderId` is the order the lines were
-// asked for on, which a linked order may have taken them from.
+// about order lines adds its hooks here.
 // -----
-const HOOKS: readonly ModuleLineHooks[] = [{ added: joinRoundLinesSvc, split: splitRoundLineSvc }];
+const hooks = (): readonly ModuleLineHooks[] => [{ added: joinRoundLinesSvc, split: splitRoundLineSvc }];
 
-export const linesAddedSvc = (
-  tx: Tx,
-  terminal: TerminalRef,
-  orderId: string,
-  lineIds: readonly string[],
-): Effect.Effect<void, DbError> =>
-  Effect.forEach(HOOKS, (hooks) => hooks.added(tx, terminal, orderId, lineIds), { discard: true });
+export const recordAddedLinesSvc = (deps: AppDeps, tx: Tx, added: AddedLines): Effect.Effect<void, DbError> =>
+  Effect.forEach(hooks(), (module) => module.added(deps, tx, added), { discard: true });
 
-export const lineSplitSvc = (
-  tx: Tx,
-  terminal: TerminalRef,
-  fromLineId: string,
-  toLineId: string,
-): Effect.Effect<void, DbError> =>
-  Effect.forEach(HOOKS, (hooks) => hooks.split(tx, terminal, fromLineId, toLineId), { discard: true });
+export const recordSplitLineSvc = (tx: Tx, terminal: TerminalRef, split: SplitLines): Effect.Effect<void, DbError> =>
+  Effect.forEach(hooks(), (module) => module.split(tx, terminal, split), { discard: true });

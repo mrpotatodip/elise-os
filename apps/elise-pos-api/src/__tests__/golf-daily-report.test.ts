@@ -207,6 +207,18 @@ describe("the caddie fees of a day", { timeout: 30_000 }, () => {
   });
 });
 
+describe("the caddie fees of a cancelled round", () => {
+  it("leave out a fee sold after the cancel", async () => {
+    const acme = await newBusiness(test, "Late", ["pos", "golf"]);
+    const caddieFee = await feeSku(acme, "CL", "caddie");
+    const { till, passport } = await desk(acme);
+    const { id } = await passport("C-1");
+    const cancel = till.command("golf.set_round", { orderId: id, body: { state: "cancelled" } });
+    await sendAll(till, cancel, till.line(id, caddieFee));
+    expect((await report(acme)).body).toMatchObject({ data: { caddieFees: [] } });
+  });
+});
+
 describe("the sales of a day", { timeout: 30_000 }, () => {
   it("total by the outlet of each line's posting terminal, walk-in orders too", async () => {
     const acme = await newBusiness(test, "Outlets", ["pos", "golf"]);

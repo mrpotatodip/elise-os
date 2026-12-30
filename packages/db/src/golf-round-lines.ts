@@ -6,15 +6,12 @@ import { ROUND_FEE_TYPES, type RoundFeeType } from "@repo/golf";
 import type { Tx } from "./database.ts";
 import { golfRoundLines, golfRounds, golfSkuChargeTypes, posOrderLines, posOrders } from "./schema/index.ts";
 
-// -----
-// Those of the lines that sell a round fee are joined to the round of one of the
-// orders, if it has one. A line already joined is left alone.
-// -----
+type LinesToJoin = { readonly orderIds: readonly string[]; readonly lineIds: readonly string[] };
+
 export async function joinRoundLines(
   tx: Tx,
   tenantId: Id<"Tenant">,
-  orderIds: readonly string[],
-  lineIds: readonly string[],
+  { orderIds, lineIds }: LinesToJoin,
 ): Promise<void> {
   const fees = tx
     .select({
@@ -40,9 +37,23 @@ export async function joinRoundLines(
   await tx.insert(golfRoundLines).select(fees).onConflictDoNothing();
 }
 
-// -----
-// The part split off a round's line is on the same round.
-// -----
+export function listCancelledRoundsOfLines(tx: Tx, tenantId: Id<"Tenant">, lineIds: readonly string[]) {
+  return tx
+    .selectDistinct({ orderId: golfRounds.orderId })
+    .from(golfRoundLines)
+    .innerJoin(
+      golfRounds,
+      and(eq(golfRounds.tenantId, golfRoundLines.tenantId), eq(golfRounds.orderId, golfRoundLines.orderId)),
+    )
+    .where(
+      and(
+        eq(golfRoundLines.tenantId, tenantId),
+        inArray(golfRoundLines.lineId, [...lineIds]),
+        eq(golfRounds.state, "cancelled"),
+      ),
+    );
+}
+
 export async function copyRoundLine(tx: Tx, tenantId: Id<"Tenant">, fromLineId: string, toLineId: string) {
   const [line] = await tx
     .select()
@@ -51,9 +62,6 @@ export async function copyRoundLine(tx: Tx, tenantId: Id<"Tenant">, fromLineId: 
   if (line !== undefined) await tx.insert(golfRoundLines).values({ ...line, lineId: toLineId });
 }
 
-// -----
-// The round's active lines on open orders.
-// -----
 export function listOpenRoundLines(tx: Tx, tenantId: Id<"Tenant">, roundOrderId: string) {
   return tx
     .select({ lineId: posOrderLines.id, orderId: posOrderLines.orderId })

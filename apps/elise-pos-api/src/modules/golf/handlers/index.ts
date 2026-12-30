@@ -6,5 +6,6 @@ export * from "./daily-report-svc";
 export * from "./locker-key-svc";
 export * from "./outlets-svc";
 export * from "./passport-svc";
+export * from "./round-lines-svc";
 export * from "./round-svc";
 export * from "./sync-svc";

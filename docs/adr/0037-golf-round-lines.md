@@ -8,6 +8,7 @@
 - **Round line:** a line that sells a round fee is joined to its round when it is added, with the SKU's charge type at that moment. A part split off it is joined too. A line added to a passport's linked order joins the same round.
 - **Charge types:** green, cart, user's, caddie, insurance and environmental are round fees. Several SKUs may hold each. The lost-key charge is not a round fee and is still held by one SKU.
 - **Cancelling a round** voids its round lines on every order no money was taken for, including a line moved to another player's order.
+- **A fee added to a cancelled round** is joined to it and voided at once on the same terms, so a queued or late sale is not billed and is in no caddie fee total.
 - **Extension:** its fees are sold as ordinary lines. One golf action records the round's holes, which only go up, while the round is checked in or started.
 
 ## Why

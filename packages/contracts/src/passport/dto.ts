@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { CaddieListSchema } from "../caddie/index.ts";
+
 // -----
 // The date at the store, the terminal's code and its count of the day, padded to
 // three digits and with no other leading zero.
@@ -23,6 +25,7 @@ export const OpenPassportBodySchema = z.strictObject({
   holes: HolesSchema.nullable().default(null),
   cartNumber: z.string().trim().min(1).max(16).nullable().default(null),
   teeTime: z.int().min(0).max(1439).nullable().default(null),
+  caddieId: z.uuidv7().nullable().default(null),
 });
 
 export const PassportParamSchema = z.object({ orderId: z.uuid() });
@@ -37,10 +40,17 @@ export const PassportSchema = z.object({
     holes: HolesSchema.nullable(),
     cartNumber: z.string().nullable(),
     teeTime: z.int().nullable(),
+    caddieId: z.uuid().nullable().default(null),
   }),
 });
 
-export const GolfCopySchema = z.object({ passports: z.array(PassportSchema) });
+// -----
+// Ended caddies are there too, to name the one a round already has.
+// -----
+export const GolfCopySchema = z.object({
+  passports: z.array(PassportSchema),
+  caddies: CaddieListSchema.default([]),
+});
 
 export type RoundState = z.infer<typeof RoundStateSchema>;
 export type Holes = z.infer<typeof HolesSchema>;

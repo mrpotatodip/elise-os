@@ -42,6 +42,7 @@ const passportsOf = (tx: Tx) =>
       holes: golfRounds.holes,
       cartNumber: golfRounds.cartNumber,
       teeTime: golfRounds.teeTime,
+      caddieId: golfRounds.caddieId,
     })
     .from(golfPassports)
     .innerJoin(posOrders, and(eq(posOrders.tenantId, golfPassports.tenantId), eq(posOrders.id, golfPassports.orderId)))
@@ -62,6 +63,13 @@ export function listOpenPassports(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"S
   return passportsOf(tx)
     .where(and(inStore(tenantId, storeId), eq(posOrders.status, "open")))
     .orderBy(asc(golfPassports.number));
+}
+
+export async function setRoundCaddie(tx: Tx, tenantId: Id<"Tenant">, orderId: string, caddieId: string) {
+  await tx
+    .update(golfRounds)
+    .set({ caddieId })
+    .where(and(eq(golfRounds.tenantId, tenantId), eq(golfRounds.orderId, orderId)));
 }
 
 export type PassportRow = NonNullable<Awaited<ReturnType<typeof findPassport>>>;

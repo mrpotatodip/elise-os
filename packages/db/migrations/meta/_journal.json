@@ -134,6 +134,13 @@
       "when": 1798638376782,
       "tag": "0018_golf_passports",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798640330097,
+      "tag": "0019_golf_caddies",
+      "breakpoints": true
     }
   ]
 }

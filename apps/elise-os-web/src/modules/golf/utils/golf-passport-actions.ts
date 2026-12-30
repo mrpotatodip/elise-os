@@ -1,4 +1,4 @@
-import type { Holes, SyncCommand, TerminalCopy } from "@repo/contracts";
+import type { Holes, RoundState, SyncCommand, TerminalCopy } from "@repo/contracts";
 import { businessDateOf, parseInstant, parseLocalTime, parseTimeZone } from "@repo/core";
 import { nextPassportCount, passportNumber, type PassportCount } from "@repo/golf";
 
@@ -8,25 +8,37 @@ export type PassportDetails = {
   readonly holes: Holes | null;
   readonly cartNumber: string | null;
   readonly teeTime: number | null;
+  readonly caddieId: string | null;
 };
 
-export type PassportAction = PassportDetails & { readonly type: "passport.open"; readonly orderId: string };
+export type PassportAction =
+  | (PassportDetails & { readonly type: "passport.open"; readonly orderId: string })
+  | { readonly type: "passport.set_caddie"; readonly orderId: string; readonly caddieId: string };
 
 // -----
 // What the register shows of an order's passport.
 // -----
-export type TillPassport = { readonly number: string; readonly paperSerial: string };
+export type TillPassport = {
+  readonly number: string;
+  readonly paperSerial: string;
+  readonly caddieId: string | null;
+  readonly roundState: RoundState;
+};
 
 export const NO_PASSPORTS: PassportCount = { date: "", count: 0 };
 
 export const passportIn = (copy: TerminalCopy, orderId: string): TillPassport | null => {
   const passport = copy.golf?.passports.find((each) => each.orderId === orderId);
-  return passport === undefined ? null : { number: passport.number, paperSerial: passport.paperSerial };
+  if (passport === undefined) return null;
+  const { number, paperSerial, round } = passport;
+  return { number, paperSerial, caddieId: round.caddieId, roundState: round.state };
 };
 
 export const queuedPassport = ({ body }: Extract<SyncCommand, { type: "golf.open_passport" }>): TillPassport => ({
   number: body.passportNumber,
   paperSerial: body.paperSerial,
+  caddieId: body.caddieId,
+  roundState: "checked_in",
 });
 
 // -----

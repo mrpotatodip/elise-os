@@ -8,16 +8,25 @@ import { Select } from "#/components/ui/select";
 
 import { PassportFormSchema, type PassportForm } from "../schemas/golf-passport-form.ts";
 import type { PassportDetails } from "../utils/golf-passport-actions.ts";
+import { GolfCaddieSelect, type GolfCaddieSelectProps } from "./golf-caddie-select.tsx";
 
 export type GolfPassportFormProps = {
   readonly customers: TerminalCopy["customers"];
+  readonly caddies: GolfCaddieSelectProps["caddies"];
   readonly pending: boolean;
   readonly newPlayer: (onAdded: (partyId: string) => void) => ReactNode;
   readonly onOpen: (details: PassportDetails) => void;
   readonly onClose: () => void;
 };
 
-const EMPTY: PassportForm = { playerId: "", paperSerial: "", holes: "", cartNumber: "", teeTime: "" };
+const EMPTY: PassportForm = {
+  playerId: "",
+  paperSerial: "",
+  holes: "",
+  cartNumber: "",
+  teeTime: "",
+  caddieId: "",
+};
 
 const TEXT_FIELDS = [
   { name: "paperSerial", label: "Paper serial", type: "text" },
@@ -30,15 +39,17 @@ const minutesOf = (time: string) => {
   return time === "" ? null : (hours ?? 0) * 60 + (minutes ?? 0);
 };
 
-const detailsOf = ({ playerId, paperSerial, holes, cartNumber, teeTime }: PassportForm): PassportDetails => ({
+const detailsOf = ({ playerId, paperSerial, holes, cartNumber, teeTime, caddieId }: PassportForm): PassportDetails => ({
   playerId,
+  caddieId: caddieId || null,
   paperSerial: paperSerial.trim(),
   holes: holes === "" ? null : HolesSchema.parse(Number(holes)),
   cartNumber: cartNumber.trim() || null,
   teeTime: minutesOf(teeTime),
 });
 
-export function GolfPassportForm({ customers, pending, newPlayer, onOpen, onClose }: GolfPassportFormProps) {
+export function GolfPassportForm(props: GolfPassportFormProps) {
+  const { customers, caddies, pending, newPlayer, onOpen, onClose } = props;
   const [search, setSearch] = useState("");
   const form = useForm({
     defaultValues: EMPTY,
@@ -123,6 +134,9 @@ export function GolfPassportForm({ customers, pending, newPlayer, onOpen, onClos
               </Select>
             </label>
           )}
+        </form.Field>
+        <form.Field name="caddieId">
+          {(field) => <GolfCaddieSelect caddies={caddies} value={field.state.value} onChange={field.handleChange} />}
         </form.Field>
         <div className="grid grid-cols-2 gap-2">
           <Button type="submit" disabled={pending}>

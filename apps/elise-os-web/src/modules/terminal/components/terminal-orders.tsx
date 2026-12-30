@@ -171,6 +171,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
           {openingPassport ? (
             <GolfPassportForm
               customers={copy.customers}
+              caddies={copy.golf?.caddies ?? []}
               pending={queue.isPending}
               newPlayer={(onAdded) => <TerminalNewCustomer queue={queue} onAdded={onAdded} />}
               onOpen={openPassport}

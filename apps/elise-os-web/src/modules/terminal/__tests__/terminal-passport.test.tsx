@@ -1,3 +1,4 @@
+import type { TerminalCopy } from "@repo/contracts";
 import { render, screen, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +7,10 @@ import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { fakeLocks } from "./fake-locks.ts";
 import { cleanup, connection, press, signIn, type } from "./till.ts";
+
+const CADDIE_A = "01900000-0000-7000-8000-0000000000c1";
+const CADDIE_B = "01900000-0000-7000-8000-0000000000c2";
+const CADDIE_C = "01900000-0000-7000-8000-0000000000c3";
 
 // -----
 // 10:00 at the store on 15 January 2027.
@@ -23,9 +28,9 @@ afterEach(() => {
 // -----
 // Paired, signed in, with a shift open and then the network off.
 // -----
-const offline = async (golf: boolean) => {
+const offline = async (golf: boolean, caddies: NonNullable<TerminalCopy["golf"]>["caddies"] = []) => {
   const api = fakeApi();
-  if (golf) api.data.copy = { ...api.data.copy, golf: { passports: [] } };
+  if (golf) api.data.copy = { ...api.data.copy, golf: { passports: [], caddies } };
   render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
   await type("Pairing code", PAIRING_CODE);
   await press("Pair");
@@ -76,6 +81,32 @@ describe("opening a passport at the register", () => {
     const [first] = api.received.filter((command) => command.type === "golf.open_passport");
     expect(first?.body).toMatchObject({ paperSerial: "A-0001", holes: 18, cartNumber: "7", teeTime: 390 });
     await waitFor(async () => expect(await passportShown("FD1-00002")).toContain("270115-FD1-002"));
+  });
+
+  it("chooses an active caddie when opening and changes them later, offline", async () => {
+    const api = await offline(true, [
+      { id: CADDIE_A, name: "Cai Santos", number: "12", status: "active" },
+      { id: CADDIE_B, name: "Lee Tan", number: "14", status: "active" },
+      { id: CADDIE_C, name: "Old Hand", number: "3", status: "ended" },
+    ]);
+    await press("New passport");
+    await addPlayer("Pat Cruz");
+    await type("Paper serial", "A-0001");
+    const offered = [...(await screen.findByLabelText("Caddie")).querySelectorAll("option")];
+    expect(offered.map((option) => option.textContent)).toEqual(["Not set", "12 · Cai Santos", "14 · Lee Tan"]);
+    await type("Caddie", CADDIE_A);
+    await press("Open passport");
+    expect(await passportShown("FD1-00001")).toContain("Passport 270115-FD1-001");
+    await waitFor(() => expect(screen.getByDisplayValue("12 · Cai Santos")).toBeDefined());
+
+    await type("Caddie", CADDIE_B);
+    await waitFor(() => expect(screen.getByDisplayValue("14 · Lee Tan")).toBeDefined());
+
+    connection(api.network, false);
+    await waitFor(() => expect(api.received.map((command) => command.type)).toContain("golf.set_caddie"));
+    const sent = api.received.filter((command) => command.type.startsWith("golf."));
+    expect(sent.map((command) => command.body)).toMatchObject([{ caddieId: CADDIE_A }, { caddieId: CADDIE_B }]);
+    await waitFor(() => expect(screen.getByDisplayValue("14 · Lee Tan")).toBeDefined());
   });
 
   it("is not offered while the golf module is off", async () => {

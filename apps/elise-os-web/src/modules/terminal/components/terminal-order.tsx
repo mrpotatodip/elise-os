@@ -1,4 +1,7 @@
 import type { TerminalCopy } from "@repo/contracts";
+import { mayChooseCaddie } from "@repo/golf";
+
+import { GolfCaddieSelect } from "#/modules/golf";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { cashTender, changeOf } from "../utils/terminal-actions.ts";
@@ -39,6 +42,16 @@ export function TerminalOrder({ copy, order, queue, onPaid }: TerminalOrderProps
           <p className="break-all text-sm">
             Passport {order.passport.number} · Paper serial {order.passport.paperSerial}
           </p>
+        )}
+        {order.passport === null || copy.golf === null ? null : (
+          <GolfCaddieSelect
+            caddies={copy.golf.caddies}
+            value={order.passport.caddieId ?? ""}
+            disabled={queue.isPending || !mayChooseCaddie(order.passport.roundState)}
+            onChange={(caddieId) => {
+              if (caddieId !== "") queue.mutate({ type: "passport.set_caddie", orderId: order.id, caddieId });
+            }}
+          />
         )}
         {order.externalId === null ? null : <p className="break-all text-sm">External ID {order.externalId}</p>}
       </div>

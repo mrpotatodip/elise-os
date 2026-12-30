@@ -95,6 +95,22 @@ describe("setting up a bundle", () => {
     expect(await setUp(pack, { components: [share(fee, 2)] })).toMatchObject(refused(409, "BUNDLE_EXISTS"));
   });
 
+  it("is read back in order, unchanged by a second setup", async () => {
+    const [fee, caddie, pack] = [await shop.priced(30000), await shop.priced(5000), await shop.priced(32000)];
+    const body = { allOrNothing: true, components: [share(fee), fixed(caddie, 2)] };
+    await setUp(pack, body);
+    await setUp(pack, { components: [share(fee, 3)] });
+    expect(await manager.call("GET", `/pos/skus/${pack.skuId}/bundle`)).toMatchObject({
+      status: 200,
+      body: { data: { skuId: pack.skuId, ...body }, error: null },
+    });
+  });
+
+  it("is not found when the SKU is not a bundle", async () => {
+    const tee = await shop.priced(1000);
+    expect(await manager.call("GET", `/pos/skus/${tee.skuId}/bundle`)).toMatchObject(refused(404, "NOT_FOUND"));
+  });
+
   it("is refused inside another bundle", async () => {
     const [fee, inner, outer] = [await shop.priced(100), await shop.priced(100), await shop.priced(100)];
     await setUp(inner, { components: [share(fee)] });
@@ -369,6 +385,10 @@ describe("another tenant's IDs", () => {
     const [fee, pack] = [await shop.priced(100), await shop.priced(100)];
     expect(await setUp({ skuId: theirs.fee }, { components: [share(fee)] })).toEqual(NOT_FOUND);
     expect(await setUp(pack, { components: [share({ skuId: theirs.fee })] })).toEqual(NOT_FOUND);
+  });
+
+  it("are not found when its bundle is read", async () => {
+    expect(await manager.call("GET", `/pos/skus/${theirs.pack}/bundle`)).toMatchObject(refused(404, "NOT_FOUND"));
   });
 
   it("are not found as the order or the bundle of a sale", async () => {

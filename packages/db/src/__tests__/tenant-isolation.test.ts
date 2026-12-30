@@ -164,6 +164,7 @@ describe("every platform table", () => {
       { name: "platform_accounts", tenanted: false, granted: false },
       { name: "platform_logins", tenanted: false, granted: false },
       { name: "platform_sessions", tenanted: false, granted: false },
+      { name: "platform_sign_in_tries", tenanted: false, granted: false },
     ]);
   });
 });

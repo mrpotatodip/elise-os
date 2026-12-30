@@ -1,6 +1,12 @@
-import { boolean, index, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 const moment = () => timestamp({ withTimezone: true });
+
+export const platformSignInTries = pgTable("platform_sign_in_tries", {
+  email: text().primaryKey(),
+  tries: integer().notNull(),
+  since: moment().notNull(),
+});
 
 export const platformLogins = pgTable("platform_logins", {
   id: uuid().primaryKey(),

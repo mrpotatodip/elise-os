@@ -1,5 +1,5 @@
 {
-  "id": "381eab86-20fe-4b3b-a50c-d20033a7ef8e",
+  "id": "55c3e8aa-e5d2-4b0a-a60f-edcdcd84e754",
   "prevId": "0b4193d4-6a9e-4797-8b20-ffbb8352a16e",
   "version": "7",
   "dialect": "postgresql",
@@ -1672,6 +1672,37 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.platform_sign_in_tries": {
+      "name": "platform_sign_in_tries",
+      "schema": "",
+      "columns": {
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tries": {
+          "name": "tries",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "since": {
+          "name": "since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.pos_allocations": {
       "name": "pos_allocations",
       "schema": "",
@@ -3087,12 +3118,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "external_id": {
-          "name": "external_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "voided_by": {
           "name": "voided_by",
           "type": "uuid",
@@ -3124,28 +3149,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "pos_orders_open_external_id": {
-          "name": "pos_orders_open_external_id",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"external_id\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"pos_orders\".\"status\" = 'open'",
           "concurrently": false,
           "method": "btree",
           "with": {}

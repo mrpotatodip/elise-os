@@ -29,7 +29,10 @@ Not in the first release: sales and discount reports, business days, tender batc
 - A module that is off for the tenant has no screens.
 - Money is shown in the tenant's currency and sent as integer minor units. Dates and times use the store's timezone.
 
-Layout and visual design come as mockups for approval before each slice is built, as the register did.
+The design and style are the ts-elise-lab dashboard's (`apps/elise-frontend-web`: `DESIGN.md`, `DESIGN-SCREENS.md`, `src/components/ui`, `src/modules/shell`). There are no separate mockups. Slice 1 ports the tokens, the shell and the components its screens need, and later slices reuse them.
+
+- Only its Default theme is used, with no theme switcher.
+- The terminal keeps its own look.
 
 ## 3. Permissions
 
@@ -75,7 +78,7 @@ A forgotten password is reset by a developer command beside `create-tenant`. The
 | Terminals | List by store. Add, and show the pairing code and its expiry once. Revoke | `POST /terminals`, `PATCH /terminals/:terminalId` | `GET /terminals` |
 
 - Before a revoke, the screen says that it forces a new staff PIN for everyone who signed in there. After it, the screen lists those staff from the answer.
-- Changing a role follows ADR 0022: a manager changes no role that holds a permission they lack, and adds none they lack. This needs an ADR with the route.
+- Changing a role follows ADR 0027: a manager changes no role that holds a permission they lack, and adds none they lack.
 
 ### 4.3 Catalogue
 
@@ -84,7 +87,7 @@ A forgotten password is reset by a developer command beside `create-tenant`. The
 | Products | Search, filter by category and archived. Flags a sellable SKU with no standard price | | `GET /pos/products` |
 | Product | Edit name and category. Add SKUs. Edit variant, barcode, tax class and flags. Archive and unarchive | `POST /pos/products`, `GET /pos/products/:productId`, `POST /pos/products/:productId/skus` | `PATCH /pos/products/:productId`, `PATCH /pos/skus/:skuId` |
 | Categories and tax classes | List and add | `POST /pos/categories`, `POST /pos/tax-classes` | `GET` of both |
-| Modifiers | List, add, offer a group on a product | `POST /pos/modifier-groups`, `GET /pos/modifier-groups/:groupId`, `POST /pos/products/:productId/modifier-groups/:groupId` | `GET /pos/modifier-groups` |
+| Modifiers | List, add, offer a group on a product | `POST /pos/modifier-groups`, `GET /pos/modifier-groups/:groupId`, `PUT /pos/products/:productId/modifier-groups/:groupId` | `GET /pos/modifier-groups` |
 | Bundles | Set up components; show them | `POST /pos/skus/:skuId/bundle` | `GET /pos/skus/:skuId/bundle` |
 
 A SKU code and a bundle's components never change (ADR 0009).
@@ -115,6 +118,12 @@ Rules:
 - Prices are written in major units, such as `150.00`, and converted exactly to minor units.
 - A preview shows what will be created, changed and refused. Applying writes all rows or none, in one transaction.
 - Bundles and modifiers are not imported.
+- A file holds at most 1,000 rows.
+- A blank cell keeps what a known SKU has; a new SKU takes the default.
+- A known SKU's row renames its product and moves it to the row's category. A new SKU joins the product of that name in that category.
+
+- A price file names a price list by its name, and a customer group or channel by its key. A blank group or channel means all of them. An archived list, or a name two lists share, refuses the row.
+- A price file is judged as a whole: two rows for one sale, or a group price and a channel price with no price for both together, refuse the rows.
 
 Needs: `POST /pos/imports`, with a preview mode.
 
@@ -171,4 +180,3 @@ Not decided. None blocks slice 1.
 - Renaming or archiving a category, a modifier group, a tax class, a channel or a tender type.
 - Stopping the offer of a modifier group on a product.
 - Whether a change to a staff member or a role can leave no active staff with `staff.manage`.
-- The row limit of an import file.

@@ -21,7 +21,7 @@ export const getMeSvc = (deps: AppDeps, session: Session): Effect.Effect<Me, DbE
     const tenantId = tenants.find((tenant) => tenant.id === session.tenantId)?.id;
     const access =
       tenantId === undefined
-        ? { permissions: [], modules: [] }
+        ? { permissions: [], modules: [], allStores: false }
         : yield* accessIn(deps, session, parseId<"Tenant">(tenantId));
     return { login: session.login, tenants, tenantId: tenantId ?? null, ...access };
   });

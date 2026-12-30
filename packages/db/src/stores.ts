@@ -36,6 +36,22 @@ export async function setStoreHoliday(
     });
 }
 
+export async function archiveStoreHoliday(tx: Tx, tenantId: Id<"Tenant">, storeId: string, date: string) {
+  const [holiday] = await tx
+    .update(tenantStoreHolidays)
+    .set({ archived: true })
+    .where(
+      and(
+        eq(tenantStoreHolidays.tenantId, tenantId),
+        eq(tenantStoreHolidays.storeId, storeId),
+        eq(tenantStoreHolidays.date, date),
+        eq(tenantStoreHolidays.archived, false),
+      ),
+    )
+    .returning({ date: tenantStoreHolidays.date, name: tenantStoreHolidays.name });
+  return holiday ?? null;
+}
+
 export async function findStore(
   tx: Tx,
   tenantId: Id<"Tenant">,

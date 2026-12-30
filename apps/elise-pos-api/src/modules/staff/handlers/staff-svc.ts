@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { coversStores } from "@repo/core";
+import { coversStores, PIN_TRIES } from "@repo/core";
 import {
   findParty,
   findRole,
@@ -7,13 +7,23 @@ import {
   insertInvite,
   insertPerson,
   insertStaff,
+  listStaff,
   listStores,
   setPinFailures,
   setStaffEnded,
+  updateStaffAccess,
   updateStaffPin,
 } from "@repo/db";
 
-import type { Acknowledged, CreatedInvite, CreateInviteBody, CreateStaffBody, Staff } from "@repo/contracts";
+import type {
+  Acknowledged,
+  ChangeStaffBody,
+  CreatedInvite,
+  CreateInviteBody,
+  CreateStaffBody,
+  Staff,
+  StaffListItem,
+} from "@repo/contracts";
 import type { StaffContext, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
@@ -75,6 +85,18 @@ const findManagedStaffSvc = (tx: Tx, manager: StaffContext, staffId: string) =>
       return yield* new Refused({ status: 409, code: "STAFF_ENDED", message: "This staff role has ended" });
     }
     return staff;
+  });
+
+export const listStaffSvc = (tx: Tx, manager: StaffContext): Effect.Effect<StaffListItem[], DbError> =>
+  Effect.gen(function* () {
+    const staff = yield* dbQuery(() => listStaff(tx, manager.tenantId));
+    return staff
+      .filter(({ storeIds }) => coversStores(manager.storeIds, storeIds))
+      .map(({ endedAt, pinFailures, ...item }) => ({
+        ...item,
+        endedAt: endedAt?.toISOString() ?? null,
+        pinLocked: pinFailures >= PIN_TRIES,
+      }));
   });
 
 export const setStaffPinSvc = (
@@ -143,6 +165,27 @@ export const endStaffSvc = (
     yield* dbQuery(() => setStaffEnded(tx, manager.tenantId, staffId, end));
     const { id, name, roleId, storeIds } = staff;
     return { id, name, roleId, storeIds, status: "ended", endedAt: end.toISOString() };
+  });
+
+// -----
+// The manager must hold the role the staff member has now and the one they end
+// up with: a demotion would otherwise open the way to their PIN and invite, and
+// a change of stores alone would spread permissions the manager lacks (ADR 0022).
+// -----
+export const changeStaffSvc = (
+  tx: Tx,
+  manager: StaffContext,
+  staffId: string,
+  change: ChangeStaffBody,
+): Effect.Effect<Staff, DbError | NotFound | Refused> =>
+  Effect.gen(function* () {
+    const staff = yield* findManagedStaffSvc(tx, manager, staffId);
+    yield* requireHeld(manager, staff.permissions);
+    const roleId = change.roleId ?? staff.roleId;
+    const storeIds = change.storeIds === undefined ? staff.storeIds : change.storeIds;
+    yield* checkGrantSvc(tx, manager, roleId, storeIds);
+    yield* dbQuery(() => updateStaffAccess(tx, manager.tenantId, staffId, { roleId, storeIds }));
+    return { id: staff.id, name: staff.name, roleId, storeIds, status: "active", endedAt: null };
   });
 
 export const createStaffSvc = (

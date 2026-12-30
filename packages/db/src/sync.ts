@@ -1,9 +1,10 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, isNotNull, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { Id } from "@repo/core";
 
 import type { Tx } from "./database.ts";
-import { accessRoles, partyStaff, posSyncActions, tenantTerminals } from "./schema/index.ts";
+import { accessRoles, parties, partyStaff, posSyncActions, tenantTerminals } from "./schema/index.ts";
 import type { TerminalRef } from "./terminals.ts";
 
 export type NewSyncAction = Omit<typeof posSyncActions.$inferInsert, "tenantId">;
@@ -64,19 +65,48 @@ export async function insertSyncAction(tx: Tx, tenantId: Id<"Tenant">, action: N
 // -----
 const needsStaff = sql`${posSyncActions.outcome} = 'refused' or cardinality(${posSyncActions.flags}) > 0`;
 
-export function listOpenSyncActions(tx: Tx, tenantId: Id<"Tenant">, storeId: string) {
-  return tx
-    .select()
+const signer = alias(parties, "signer");
+const resolver = alias(parties, "resolver");
+
+// -----
+// The signer's name is null when the device named nobody the tenant knows.
+// -----
+const actionRows = (tx: Tx) =>
+  tx
+    .select({
+      ...getTableColumns(posSyncActions),
+      staffName: signer.displayName,
+      terminalCode: tenantTerminals.code,
+      resolvedByName: resolver.displayName,
+    })
     .from(posSyncActions)
-    .where(
-      and(
-        eq(posSyncActions.tenantId, tenantId),
-        eq(posSyncActions.storeId, storeId),
-        isNull(posSyncActions.resolvedAt),
-        sql`(${needsStaff})`,
-      ),
+    .innerJoin(
+      tenantTerminals,
+      and(eq(tenantTerminals.tenantId, posSyncActions.tenantId), eq(tenantTerminals.id, posSyncActions.terminalId)),
     )
+    .leftJoin(signer, and(eq(signer.tenantId, posSyncActions.tenantId), eq(signer.id, posSyncActions.staffId)))
+    .leftJoin(
+      resolver,
+      and(eq(resolver.tenantId, posSyncActions.tenantId), eq(resolver.id, posSyncActions.resolvedBy)),
+    );
+
+const ofStore = (tenantId: Id<"Tenant">, storeId: string) =>
+  and(eq(posSyncActions.tenantId, tenantId), eq(posSyncActions.storeId, storeId));
+
+export function listOpenSyncActions(tx: Tx, tenantId: Id<"Tenant">, storeId: string) {
+  return actionRows(tx)
+    .where(and(ofStore(tenantId, storeId), isNull(posSyncActions.resolvedAt), sql`(${needsStaff})`))
     .orderBy(asc(posSyncActions.receivedAt), asc(posSyncActions.occurredAt), asc(posSyncActions.commandId));
+}
+
+// -----
+// Newest first, and only so many: the list of resolved ones never stops growing.
+// -----
+export function listResolvedSyncActions(tx: Tx, tenantId: Id<"Tenant">, storeId: string, limit: number) {
+  return actionRows(tx)
+    .where(and(ofStore(tenantId, storeId), isNotNull(posSyncActions.resolvedAt)))
+    .orderBy(desc(posSyncActions.resolvedAt), desc(posSyncActions.commandId))
+    .limit(limit);
 }
 
 export type Resolution = { readonly resolvedBy: string; readonly resolvedAt: Date; readonly resolutionNote: string };

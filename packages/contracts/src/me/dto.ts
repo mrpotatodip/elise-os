@@ -7,6 +7,8 @@ export const MeSchema = z.object({
   tenantId: z.uuid().nullable(),
   permissions: z.array(z.string()).optional(),
   modules: z.array(z.string()).optional(),
+  allStores: z.boolean().optional(),
+  currency: z.string().optional(),
 });
 export const SelectTenantBodySchema = z.object({ tenantId: z.uuid() });
 export const SelectedTenantSchema = z.object({ tenantId: z.uuid() });

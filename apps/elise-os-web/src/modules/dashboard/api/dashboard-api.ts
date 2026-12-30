@@ -1,21 +1,30 @@
 import {
   AcknowledgedSchema,
+  DailySummarySchema,
   MeSchema,
   SelectedTenantSchema,
   SelectTenantBodySchema,
+  ShiftReportListSchema,
+  ShiftReportSchema,
   SignInBodySchema,
   StoreListItemSchema,
+  StoreSchema,
   type Me,
   type SignInBody,
 } from "@repo/contracts";
 
-import { ApiFailure, apiClient } from "#/lib/api-client";
+import { ApiFailure, apiClient, json } from "#/lib/api-client";
 
-const json = (method: string, body: string): RequestInit => ({
-  method,
-  headers: { "content-type": "application/json" },
-  body,
-});
+import { dashboardCatalogueApi } from "./dashboard-catalogue-api.ts";
+import { dashboardCustomerApi } from "./dashboard-customer-api.ts";
+import { dashboardImportApi } from "./dashboard-import-api.ts";
+import { dashboardInviteApi } from "./dashboard-invite-api.ts";
+import { dashboardPriceApi } from "./dashboard-price-api.ts";
+import { dashboardRoleApi } from "./dashboard-role-api.ts";
+import { dashboardStaffApi } from "./dashboard-staff-api.ts";
+import { dashboardStoreSettingsApi } from "./dashboard-store-settings-api.ts";
+import { dashboardSyncApi } from "./dashboard-sync-api.ts";
+import { dashboardTerminalApi } from "./dashboard-terminal-api.ts";
 
 export type DashboardApi = ReturnType<typeof dashboardApi>;
 
@@ -29,11 +38,27 @@ export const dashboardApi = (send: typeof fetch) => {
     api(SelectedTenantSchema, "/me/tenant", json("PUT", JSON.stringify(SelectTenantBodySchema.parse({ tenantId }))));
 
   return {
+    catalogue: dashboardCatalogueApi(send),
+    customers: dashboardCustomerApi(send),
+    prices: dashboardPriceApi(send),
+    importCsv: dashboardImportApi(send),
+    roles: dashboardRoleApi(send),
+    staff: dashboardStaffApi(send),
+    storeSettings: dashboardStoreSettingsApi(send),
+    syncActions: dashboardSyncApi(send),
+    invites: dashboardInviteApi(send),
+    terminals: dashboardTerminalApi(send),
     selectTenant,
     signIn: (body: SignInBody) =>
       api(AcknowledgedSchema, "/auth/sign-in/email", json("POST", JSON.stringify(SignInBodySchema.parse(body)))),
     signOut: () => api(AcknowledgedSchema, "/auth/sign-out", { method: "POST" }),
     stores: () => api(StoreListItemSchema.array(), "/stores"),
+    store: (storeId: string) => api(StoreSchema, `/stores/${storeId}`),
+    shifts: (storeId: string, date: string) =>
+      api(ShiftReportListSchema, `/pos/stores/${storeId}/shifts?${new URLSearchParams({ date })}`),
+    shift: (shiftId: string) => api(ShiftReportSchema, `/pos/shifts/${encodeURIComponent(shiftId)}`),
+    dailySummary: (storeId: string, date: string) =>
+      api(DailySummarySchema, `/pos/stores/${storeId}/daily-summary?${new URLSearchParams({ date })}`),
     // -----
     // `null` is nobody signed in. A login with one tenant has nothing to pick,
     // so it is picked here.

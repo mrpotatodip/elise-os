@@ -124,6 +124,7 @@ describe("revoking a terminal", () => {
           status: "revoked",
           revokedAt: "2027-01-15T02:00:00.000Z",
           pinResetStaffIds: [cashier],
+          pinResetStaff: [{ id: cashier, name: "Cora" }],
         },
         error: null,
       },

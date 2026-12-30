@@ -66,6 +66,18 @@ const catalogueWrites = [
     route: "PUT a modifier group on a product",
     send: () => session.call("PUT", `/pos/products/${ids.productId}/modifier-groups/${ids.groupId}`, {}),
   },
+  {
+    route: "POST a bundle",
+    send: () =>
+      session.call("POST", `/pos/skus/${ids.skuId}/bundle`, {
+        components: [{ skuId: ids.skuId, quantity: 1, pricing: "share" }],
+      }),
+  },
+  {
+    route: "PATCH a product",
+    send: () => session.call("PATCH", `/pos/products/${ids.productId}`, { name: "Changed" }),
+  },
+  { route: "PATCH a SKU", send: () => session.call("PATCH", `/pos/skus/${ids.skuId}`, { variant: "Changed" }) },
 ];
 
 const priceWrites = [
@@ -94,6 +106,36 @@ const storeWrites = [
     route: "PUT a holiday",
     send: () => session.call("PUT", `/stores/${acme.storeId}/holidays/2027-12-25`, { name: "Christmas" }),
   },
+  {
+    route: "DELETE a holiday",
+    send: () => session.call("DELETE", `/stores/${acme.storeId}/holidays/2027-12-25`),
+  },
+  {
+    route: "POST a tender type",
+    send: () =>
+      session.call("POST", "/pos/tender-types", {
+        key: "cash",
+        name: "Cash",
+        kind: "cash",
+        opensDrawer: true,
+        needsReference: false,
+        givesChange: true,
+        takesTips: false,
+      }),
+  },
+];
+
+const importWrites = [
+  {
+    route: "POST an import",
+    send: () =>
+      session.call("POST", "/pos/imports", {
+        kind: "catalogue",
+        mode: "preview",
+        effectiveFrom: "2027-01-01",
+        csv: "sku_code,category,product\nA,B,C",
+      }),
+  },
 ];
 
 const forbidden = { status: 403, body: { data: null, error: { code: "FORBIDDEN" } } };
@@ -103,13 +145,17 @@ describe("a role without the permission", () => {
     await grant("{}");
   });
 
-  it.each([...catalogueWrites, ...priceWrites, ...storeWrites])("is refused on $route", async ({ send }) => {
-    expect(await send()).toMatchObject(forbidden);
-  });
+  it.each([...catalogueWrites, ...priceWrites, ...storeWrites, ...importWrites])(
+    "is refused on $route",
+    async ({ send }) => {
+      expect(await send()).toMatchObject(forbidden);
+    },
+  );
 
   it("can still read", async () => {
     expect(await session.call("GET", `/pos/products/${ids.productId}`)).toMatchObject({ status: 200 });
     expect(await session.call("GET", "/pos/price-lists")).toMatchObject({ status: 200 });
+    expect(await session.call("GET", "/pos/modifier-groups")).toMatchObject({ status: 200 });
   });
 });
 
@@ -118,7 +164,7 @@ describe("a role that manages only the catalogue", () => {
     await grant("{catalogue.manage}");
   });
 
-  it.each([...priceWrites, ...storeWrites])("is refused on $route", async ({ send }) => {
+  it.each([...priceWrites, ...storeWrites, ...importWrites])("is refused on $route", async ({ send }) => {
     expect(await send()).toMatchObject(forbidden);
   });
 });
@@ -128,7 +174,7 @@ describe("a role that manages only prices", () => {
     await grant("{price.manage}");
   });
 
-  it.each([...catalogueWrites, ...storeWrites])("is refused on $route", async ({ send }) => {
+  it.each([...catalogueWrites, ...storeWrites, ...importWrites])("is refused on $route", async ({ send }) => {
     expect(await send()).toMatchObject(forbidden);
   });
 });

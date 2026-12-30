@@ -14,6 +14,14 @@ export const ROLE_USES: ReadonlyMap<string, RoleUse> = new Map([
         "elise_platform: a new tenant has no tenant setting yet, so the platform inserts it, its first store and its first manager",
     },
   ],
+  [
+    "packages/db/src/reset-password.ts",
+    { uses: 2, reason: "elise_platform: a locked-out login has no session to act through (ADR 0026)" },
+  ],
+  [
+    "packages/db/src/sign-in-tries.ts",
+    { uses: 2, reason: "elise_auth: a sign-in try is counted before any tenant or login is known (ADR 0026)" },
+  ],
   ["packages/db/src/with-platform.ts", { uses: 2, reason: "Opens the elise_platform transaction the others use" }],
   ["packages/db/src/with-auth.ts", { uses: 3, reason: "Opens the elise_auth transaction the others use" }],
   [
@@ -61,5 +69,9 @@ export const ROLE_USES: ReadonlyMap<string, RoleUse> = new Map([
   [
     "apps/elise-pos-api/src/cli/create-tenant.ts",
     { uses: 2, reason: "elise_platform: the operator's create-tenant command" },
+  ],
+  [
+    "apps/elise-pos-api/src/cli/reset-password.ts",
+    { uses: 2, reason: "elise_platform: the operator's reset-password command" },
   ],
 ]);

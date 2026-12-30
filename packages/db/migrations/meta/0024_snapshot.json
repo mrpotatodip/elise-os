@@ -1,6 +1,6 @@
 {
-  "id": "58e9d13d-9399-4a25-8fbd-89c70f4a7d82",
-  "prevId": "d3382cbd-aa02-4560-8f88-60888fef2132",
+  "id": "347b0953-eb62-4e03-b73a-d8a1fe89416d",
+  "prevId": "95459c7b-7675-4c3c-bd66-17d9afa0584d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -272,190 +272,6 @@
         "golf_caddies_status": {
           "name": "golf_caddies_status",
           "value": "\"golf_caddies\".\"status\" in ('active', 'ended')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.golf_locker_keys": {
-      "name": "golf_locker_keys",
-      "schema": "",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "order_id": {
-          "name": "order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key_number": {
-          "name": "key_number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'out'"
-        },
-        "issued_by": {
-          "name": "issued_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "issued_at": {
-          "name": "issued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "closed_by": {
-          "name": "closed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closed_at": {
-          "name": "closed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "golf_locker_keys_order": {
-          "name": "golf_locker_keys_order",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "golf_locker_keys_out": {
-          "name": "golf_locker_keys_out",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"golf_locker_keys\".\"status\" = 'out'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "golf_locker_keys_tenant_id_tenants_id_fk": {
-          "name": "golf_locker_keys_tenant_id_tenants_id_fk",
-          "tableFrom": "golf_locker_keys",
-          "tableTo": "tenants",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "golf_locker_keys_tenant_id_order_id_golf_passports_tenant_id_order_id_fk": {
-          "name": "golf_locker_keys_tenant_id_order_id_golf_passports_tenant_id_order_id_fk",
-          "tableFrom": "golf_locker_keys",
-          "tableTo": "golf_passports",
-          "columnsFrom": [
-            "tenant_id",
-            "order_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "order_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "golf_locker_keys_tenant_id_issued_by_party_staff_tenant_id_party_id_fk": {
-          "name": "golf_locker_keys_tenant_id_issued_by_party_staff_tenant_id_party_id_fk",
-          "tableFrom": "golf_locker_keys",
-          "tableTo": "party_staff",
-          "columnsFrom": [
-            "tenant_id",
-            "issued_by"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "party_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "golf_locker_keys_tenant_id_closed_by_party_staff_tenant_id_party_id_fk": {
-          "name": "golf_locker_keys_tenant_id_closed_by_party_staff_tenant_id_party_id_fk",
-          "tableFrom": "golf_locker_keys",
-          "tableTo": "party_staff",
-          "columnsFrom": [
-            "tenant_id",
-            "closed_by"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "party_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "golf_locker_keys_tenant_id_id_pk": {
-          "name": "golf_locker_keys_tenant_id_id_pk",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "golf_locker_keys_status": {
-          "name": "golf_locker_keys_status",
-          "value": "\"golf_locker_keys\".\"status\" in ('out', 'returned', 'lost')"
         }
       },
       "isRLSEnabled": false
@@ -818,18 +634,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
-        },
-        "holes_played": {
-          "name": "holes_played",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rating": {
-          "name": "rating",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
@@ -901,104 +705,6 @@
         "golf_rounds_tee_time": {
           "name": "golf_rounds_tee_time",
           "value": "\"golf_rounds\".\"tee_time\" between 0 and 1439"
-        },
-        "golf_rounds_holes_played": {
-          "name": "golf_rounds_holes_played",
-          "value": "\"golf_rounds\".\"holes_played\" between 1 and 35"
-        },
-        "golf_rounds_rating": {
-          "name": "golf_rounds_rating",
-          "value": "\"golf_rounds\".\"rating\" in ('poor', 'fair', 'good', 'excellent')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.golf_sku_charge_types": {
-      "name": "golf_sku_charge_types",
-      "schema": "",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sku_id": {
-          "name": "sku_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "charge_type": {
-          "name": "charge_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "golf_sku_charge_types_lost_key": {
-          "name": "golf_sku_charge_types_lost_key",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"golf_sku_charge_types\".\"charge_type\" = 'lost_key'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "golf_sku_charge_types_tenant_id_tenants_id_fk": {
-          "name": "golf_sku_charge_types_tenant_id_tenants_id_fk",
-          "tableFrom": "golf_sku_charge_types",
-          "tableTo": "tenants",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "golf_sku_charge_types_tenant_id_sku_id_pos_skus_tenant_id_id_fk": {
-          "name": "golf_sku_charge_types_tenant_id_sku_id_pos_skus_tenant_id_id_fk",
-          "tableFrom": "golf_sku_charge_types",
-          "tableTo": "pos_skus",
-          "columnsFrom": [
-            "tenant_id",
-            "sku_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "golf_sku_charge_types_tenant_id_sku_id_pk": {
-          "name": "golf_sku_charge_types_tenant_id_sku_id_pk",
-          "columns": [
-            "tenant_id",
-            "sku_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "golf_sku_charge_types_type": {
-          "name": "golf_sku_charge_types_type",
-          "value": "\"golf_sku_charge_types\".\"charge_type\" in ('lost_key')"
         }
       },
       "isRLSEnabled": false
@@ -2498,6 +2204,37 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.platform_sign_in_tries": {
+      "name": "platform_sign_in_tries",
+      "schema": "",
+      "columns": {
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tries": {
+          "name": "tries",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "since": {
+          "name": "since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

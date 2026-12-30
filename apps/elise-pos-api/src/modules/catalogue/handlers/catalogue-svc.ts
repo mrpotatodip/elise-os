@@ -8,7 +8,15 @@ import {
   insertSku,
   insertTaxClass,
   offerModifierGroup,
+  listCategories,
+  listModifierGroups,
+  listProducts,
+  listTaxClasses,
+  updateProduct,
+  updateSku,
 } from "@repo/db";
+import { parseId } from "@repo/core";
+import { catchAllStandardPrice } from "@repo/pos";
 
 import type {
   Category,
@@ -22,11 +30,16 @@ import type {
   ProductModifierGroup,
   Sku,
   TaxClass,
+  ProductListItem,
+  ProductQuery,
+  UpdateProductBody,
+  UpdateSkuBody,
 } from "@repo/contracts";
 import type { StaffContext, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound } from "#/lib/effect-runner";
+import { priceDataNow } from "#/lib/price-data-now";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
 export const createCategorySvc = (
@@ -56,7 +69,7 @@ export const createProductSvc = (
   body: CreateProductBody,
 ): Effect.Effect<Product, WriteError> => {
   const product = { id: newId<"Product">(), ...body };
-  const created = { ...product, skus: [], modifierGroupIds: [] };
+  const created = { ...product, archived: false, skus: [], modifierGroupIds: [] };
   return writeQuery(() => insertProduct(tx, staff.tenantId, product)).pipe(Effect.as(created));
 };
 
@@ -81,6 +94,9 @@ export const getModifierGroupSvc = (
     return group ?? (yield* new NotFound());
   });
 
+export const listModifierGroupsSvc = (tx: Tx, staff: StaffContext): Effect.Effect<ModifierGroup[], DbError> =>
+  dbQuery(() => listModifierGroups(tx, staff.tenantId));
+
 export const offerModifierGroupSvc = (
   tx: Tx,
   staff: StaffContext,
@@ -97,6 +113,63 @@ export const createSkuSvc = (
   const created = { id: newId<"Sku">(), ...sku, archived: false };
   return writeQuery(() => insertSku(tx, staff.tenantId, created)).pipe(Effect.as(created));
 };
+
+// -----
+// A SKU that can be sold needs a standard price with no customer group or
+// channel on today's business date (ADR 0009). An open-price SKU takes the price
+// typed at the sale, and an archived SKU or product is not sold.
+// -----
+export const listProductsSvc = (
+  tx: Tx,
+  staff: StaffContext,
+  now: AppDeps["now"],
+  query: ProductQuery,
+): Effect.Effect<ProductListItem[], DbError | NotFound> =>
+  Effect.gen(function* () {
+    const filter = { ...query, archived: query.archived === "true" };
+    const products = yield* dbQuery(() => listProducts(tx, staff.tenantId, filter));
+    const { data, date } = yield* priceDataNow(tx, staff, now);
+    return products.map((product) => ({
+      ...product,
+      skus: product.skus.map((sku) => ({
+        ...sku,
+        noStandardPrice:
+          !product.archived &&
+          !sku.archived &&
+          !sku.openPrice &&
+          catchAllStandardPrice(parseId<"Sku">(sku.id), date, data) === null,
+      })),
+    }));
+  });
+
+export const listCategoriesSvc = (tx: Tx, staff: StaffContext): Effect.Effect<Category[], DbError> =>
+  dbQuery(() => listCategories(tx, staff.tenantId));
+
+export const listTaxClassesSvc = (tx: Tx, staff: StaffContext): Effect.Effect<TaxClass[], DbError> =>
+  dbQuery(() => listTaxClasses(tx, staff.tenantId));
+
+export const updateProductSvc = (
+  tx: Tx,
+  staff: StaffContext,
+  productId: string,
+  changes: UpdateProductBody,
+): Effect.Effect<Product, WriteError> =>
+  Effect.gen(function* () {
+    const found = yield* writeQuery(() => updateProduct(tx, staff.tenantId, productId, changes));
+    if (!found) return yield* new NotFound();
+    return yield* getProductSvc(tx, staff, productId);
+  });
+
+export const updateSkuSvc = (
+  tx: Tx,
+  staff: StaffContext,
+  skuId: string,
+  changes: UpdateSkuBody,
+): Effect.Effect<Sku, WriteError> =>
+  Effect.gen(function* () {
+    const sku = yield* writeQuery(() => updateSku(tx, staff.tenantId, skuId, changes));
+    return sku ?? (yield* new NotFound());
+  });
 
 export const getProductSvc = (
   tx: Tx,

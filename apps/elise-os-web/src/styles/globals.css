@@ -15,6 +15,7 @@
   --destructive: oklch(0.52 0.19 27);
   --warning: oklch(0.4 0.1 70);
   --border: oklch(0 0 0 / 0.09);
+  --overlay: oklch(0 0 0 / 0.3);
   --ring: oklch(0.4 0.015 258 / 0.5);
   --raised: 0 18px 38px -16px oklch(0 0 0 / 0.28);
 
@@ -88,6 +89,7 @@
   --color-destructive: var(--destructive);
   --color-warning: var(--warning);
   --color-border: var(--border);
+  --color-overlay: var(--overlay);
   --color-ring: var(--ring);
   --shadow-raised: var(--raised);
   --color-sidebar: var(--sidebar);

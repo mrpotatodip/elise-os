@@ -4,6 +4,8 @@ export * from "./category/index.ts";
 export * from "./channel/index.ts";
 export * from "./customer/index.ts";
 export * from "./customer-group/index.ts";
+export * from "./daily-summary/index.ts";
+export * from "./import/index.ts";
 export * from "./invite/index.ts";
 export * from "./me/index.ts";
 export * from "./modifier-group/index.ts";

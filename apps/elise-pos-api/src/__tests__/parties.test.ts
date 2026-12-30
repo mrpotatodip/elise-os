@@ -12,7 +12,7 @@ type Body = Parameters<Session["call"]>[2];
 const PartyAnswerSchema = z.object({ data: PartySchema });
 const CreatedAnswerSchema = z.object({ data: CreatedPartySchema });
 const IdAnswerSchema = z.object({ data: z.object({ id: z.uuid() }) });
-const ListAnswerSchema = z.object({ data: PartyListItemSchema.array() });
+const ListAnswerSchema = z.object({ data: z.object({ items: PartyListItemSchema.array(), total: z.number() }) });
 
 let test: TestApp;
 let acme: Tenant;
@@ -208,10 +208,12 @@ describe("a likely duplicate party", () => {
   });
 });
 
-const names = async (query: string) => {
+const pageOf = async (query: string) => {
   const answer = await session.call("GET", `/parties${query}`);
-  return ListAnswerSchema.parse(answer.body).data.map((party) => party.name);
+  return ListAnswerSchema.parse(answer.body).data;
 };
+
+const names = async (query: string) => (await pageOf(query)).items.map((party) => party.name);
 
 describe("looking up parties", () => {
   it("finds them by part of a name, whatever the case", async () => {
@@ -237,6 +239,23 @@ describe("looking up parties", () => {
     const made = await addParty({ kind: "person", name: "Mara" });
     expect(await session.call("DELETE", `/parties/${made.id}`)).toMatchObject(refused(404, "NOT_FOUND"));
     expect(await names("?q=Mara")).toEqual(["Mara"]);
+  });
+
+  it("lists only the customers when asked for them", async () => {
+    await addParty({ kind: "person", name: "Filter Buyer", customer: true });
+    await addParty({ kind: "person", name: "Filter Other" });
+    expect(await names("?q=Filter&role=customer")).toEqual(["Filter Buyer"]);
+  });
+
+  it("pages the list 50 at a time, and counts every match", async () => {
+    for (let number = 1; number <= 51; number += 1) {
+      await addParty({ kind: "person", name: `Paged ${String(number).padStart(2, "0")}`, customer: true });
+    }
+    const first = await pageOf("?q=Paged&role=customer");
+    expect(first.total).toBe(51);
+    expect(first.items).toHaveLength(50);
+    const second = await pageOf("?q=Paged&role=customer&page=2");
+    expect(second).toMatchObject({ total: 51, items: [{ name: "Paged 51" }] });
   });
 
   it("lists only the signed-in tenant's parties", async () => {

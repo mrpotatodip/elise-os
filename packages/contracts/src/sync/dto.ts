@@ -14,6 +14,8 @@ import { CreatePaymentBodySchema } from "../payment/index.ts";
 import { OpenShiftBodySchema } from "../shift/index.ts";
 import { syncEnvelope } from "./envelope.ts";
 
+export const RESOLVED_SYNC_ACTIONS_LIMIT = 50;
+
 const amount = () => z.int().nonnegative();
 
 // -----
@@ -117,7 +119,10 @@ export const SyncAnswerSchema = z.array(SyncResultSchema);
 export const SyncActionSchema = SyncResultSchema.extend({
   type: z.string(),
   staffId: z.uuid(),
+  staffName: z.string().nullable(),
   terminalId: z.uuid(),
+  terminalCode: z.string(),
+  resolution: z.object({ note: z.string(), resolvedByName: z.string(), resolvedAt: z.iso.datetime() }).nullable(),
   occurredAt: z.iso.datetime(),
   receivedAt: z.iso.datetime(),
   command: z.record(z.string(), z.json()),
@@ -125,6 +130,7 @@ export const SyncActionSchema = SyncResultSchema.extend({
 export const SyncActionListSchema = z.array(SyncActionSchema);
 
 export const SyncStoreParamSchema = z.object({ storeId: z.uuid() });
+export const SyncActionQuerySchema = z.object({ status: z.enum(["open", "resolved"]).default("open") });
 export const SyncActionParamSchema = z.object({ commandId: z.uuid() });
 export const ResolveSyncActionBodySchema = z.strictObject({
   status: z.literal("resolved"),
@@ -148,3 +154,4 @@ export type SyncAnswer = z.infer<typeof SyncAnswerSchema>;
 export type SyncActionList = z.infer<typeof SyncActionListSchema>;
 export type SyncStoreParam = z.infer<typeof SyncStoreParamSchema>;
 export type SyncActionParam = z.infer<typeof SyncActionParamSchema>;
+export type SyncActionQuery = z.infer<typeof SyncActionQuerySchema>;

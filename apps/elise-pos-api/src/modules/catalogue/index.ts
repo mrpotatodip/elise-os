@@ -7,9 +7,16 @@ import {
   createProductAPI,
   createSkuAPI,
   createTaxClassAPI,
+  detailBundleAPI,
   detailModifierGroupAPI,
   detailProductAPI,
   offerModifierGroupAPI,
+  listCategoriesAPI,
+  listModifierGroupsAPI,
+  listProductsAPI,
+  listTaxClassesAPI,
+  updateProductAPI,
+  updateSkuAPI,
 } from "#/modules/catalogue/api";
 import type { AppEnv } from "#/types/app-env";
 
@@ -20,8 +27,15 @@ app.route("/", createProductAPI);
 app.route("/", detailProductAPI);
 app.route("/", createSkuAPI);
 app.route("/", createBundleAPI);
+app.route("/", detailBundleAPI);
 app.route("/", createModifierGroupAPI);
+app.route("/", listModifierGroupsAPI);
 app.route("/", detailModifierGroupAPI);
 app.route("/", offerModifierGroupAPI);
+app.route("/", listCategoriesAPI);
+app.route("/", listTaxClassesAPI);
+app.route("/", listProductsAPI);
+app.route("/", updateProductAPI);
+app.route("/", updateSkuAPI);
 
 export default app;

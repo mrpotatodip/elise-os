@@ -76,3 +76,4 @@ export const PaymentSchema = z.object({
 export type PaymentKind = z.infer<typeof PaymentKindSchema>;
 export type CreatePaymentBody = z.infer<typeof CreatePaymentBodySchema>;
 export type Payment = z.infer<typeof PaymentSchema>;
+export type AllocationKind = z.infer<typeof AllocationKindSchema>;

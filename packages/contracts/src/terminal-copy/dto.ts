@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { BundlePricingSchema } from "../bundle/index.ts";
 import { CategorySchema } from "../category/index.ts";
 import { ChannelSchema } from "../channel/index.ts";
 import { CustomerGroupSchema } from "../customer-group/index.ts";
@@ -18,7 +19,7 @@ import { TenderTypeSchema } from "../tender-type/index.ts";
 const BundleSchema = z.object({
   skuId: z.uuid(),
   allOrNothing: z.boolean(),
-  components: z.array(z.object({ skuId: z.uuid(), quantity: z.int(), pricing: z.enum(["fixed", "share"]) })),
+  components: z.array(z.object({ skuId: z.uuid(), quantity: z.int(), pricing: BundlePricingSchema })),
 });
 
 const CatalogueSchema = z.object({

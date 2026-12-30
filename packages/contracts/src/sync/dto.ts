@@ -140,3 +140,7 @@ export type SyncResult = z.infer<typeof SyncResultSchema>;
 export type SyncAction = z.infer<typeof SyncActionSchema>;
 export type ResolveSyncActionBody = z.infer<typeof ResolveSyncActionBodySchema>;
 export type ResolvedSyncAction = z.infer<typeof ResolvedSyncActionSchema>;
+export type SyncAnswer = z.infer<typeof SyncAnswerSchema>;
+export type SyncActionList = z.infer<typeof SyncActionListSchema>;
+export type SyncStoreParam = z.infer<typeof SyncStoreParamSchema>;
+export type SyncActionParam = z.infer<typeof SyncActionParamSchema>;

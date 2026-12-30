@@ -64,3 +64,6 @@ export const PriceListParamSchema = z.object({ priceListId: z.uuidv7() });
 export type PriceList = z.infer<typeof PriceListSchema>;
 export type UpdatePriceListBody = z.infer<typeof UpdatePriceListBodySchema>;
 export type CreatePriceListBody = z.infer<typeof CreatePriceListBodySchema>;
+export type PriceDay = z.infer<typeof PriceDaySchema>;
+export type TimeWindow = z.infer<typeof TimeWindowSchema>;
+export type PriceListParam = z.infer<typeof PriceListParamSchema>;

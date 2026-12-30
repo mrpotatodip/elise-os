@@ -21,3 +21,5 @@ export const BundleSchema = z.object({
 
 export type CreateBundleBody = z.infer<typeof CreateBundleBodySchema>;
 export type Bundle = z.infer<typeof BundleSchema>;
+export type BundlePricing = z.infer<typeof BundlePricingSchema>;
+export type SkuParam = z.infer<typeof SkuParamSchema>;

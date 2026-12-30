@@ -14,3 +14,5 @@ export type StoreParam = z.infer<typeof StoreParamSchema>;
 export type StoreListItem = z.infer<typeof StoreListItemSchema>;
 export type Store = z.infer<typeof StoreSchema>;
 export type Holiday = z.infer<typeof HolidaySchema>;
+export type HolidayParam = z.infer<typeof HolidayParamSchema>;
+export type SetHolidayBody = z.infer<typeof SetHolidayBodySchema>;

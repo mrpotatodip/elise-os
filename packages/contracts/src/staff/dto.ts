@@ -29,3 +29,4 @@ export type StaffParam = z.infer<typeof StaffParamSchema>;
 export type SetStaffPinBody = z.infer<typeof SetStaffPinBodySchema>;
 export type UpdateStaffBody = z.infer<typeof UpdateStaffBodySchema>;
 export type Staff = z.infer<typeof StaffSchema>;
+export type StaffPin = z.infer<typeof StaffPinSchema>;

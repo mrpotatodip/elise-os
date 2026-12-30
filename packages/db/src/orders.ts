@@ -70,6 +70,18 @@ export async function addOrderVersion(tx: Tx, tenantId: Id<"Tenant">, orderId: s
     .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
 }
 
+export async function advanceOrder(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  orderId: string,
+  status: "open" | "paid",
+): Promise<void> {
+  await tx
+    .update(posOrders)
+    .set({ status, version: sql`${posOrders.version} + 1` })
+    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
+}
+
 export type NewOrderLine = Omit<Owned<typeof posOrderLines>, "status" | "voidReason" | "voidedBy" | "voidedAt">;
 
 type LineChange = Partial<
@@ -101,24 +113,13 @@ export async function setOrderVoid(
     .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
 }
 
-// -----
-// The database answers, so the migration that adds allocations changes the
-// answer for every caller.
-// -----
-export async function hasAllocation(tx: Tx, tenantId: Id<"Tenant">, orderId: string): Promise<boolean> {
-  const [found] = await tx
-    .select({ allocated: sql<boolean>`pos_order_has_allocation(${tenantId}, ${orderId})` })
-    .from(posOrders)
-    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
-  return found?.allocated ?? false;
-}
-
 export async function findLinkedOrders(tx: Tx, tenantId: Id<"Tenant">, orderId: string) {
   return tx
     .select({ id: posOrders.id, status: posOrders.status })
     .from(posOrders)
     .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.linkedOrderId, orderId)));
 }
+
 export type NewLineModifier = Omit<Owned<typeof posOrderLineModifiers>, "lineId" | "position">;
 
 export async function insertOrderLine(
@@ -133,7 +134,7 @@ export async function insertOrderLine(
   await tx.insert(posOrderLineModifiers).values(rows);
 }
 
-async function withModifiers(tx: Tx, tenantId: Id<"Tenant">, lines: (typeof posOrderLines.$inferSelect)[]) {
+export async function withModifiers(tx: Tx, tenantId: Id<"Tenant">, lines: (typeof posOrderLines.$inferSelect)[]) {
   if (lines.length === 0) return [];
   const modifiers = await tx
     .select()

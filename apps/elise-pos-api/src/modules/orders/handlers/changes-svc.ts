@@ -24,12 +24,12 @@ import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { dbQuery, Refused } from "#/lib/effect-runner";
+import type { LineRow, OrderRow } from "#/lib/order-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
 import { checkCustomer } from "./line-checks";
 import { customerOf } from "./lines-svc";
 import { activeLine, changeOrder, lockOwnOrder, refuseChange, requireOpen } from "./order-change";
-import type { LineRow, OrderRow } from "./order-reads";
 import { getOrderSvc } from "./orders-svc";
 
 const freeLineId = (tx: Tx, terminal: TerminalRef, lineId: string) =>

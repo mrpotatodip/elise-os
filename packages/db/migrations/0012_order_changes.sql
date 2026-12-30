@@ -22,10 +22,6 @@ CREATE INDEX "pos_orders_tenant_id_linked_order_id_index" ON "pos_orders" USING 
 ALTER TABLE "pos_order_lines" ADD CONSTRAINT "pos_order_lines_status" CHECK ("pos_order_lines"."status" in ('active', 'void'));--> statement-breakpoint
 ALTER TABLE "pos_order_lines" ADD CONSTRAINT "pos_order_lines_void" CHECK (num_nulls("pos_order_lines"."void_reason", "pos_order_lines"."voided_by", "pos_order_lines"."voided_at") = case "pos_order_lines"."status" when 'void' then 0 else 3 end);--> statement-breakpoint
 ALTER TABLE "pos_order_lines" ADD CONSTRAINT "pos_order_lines_quantity" CHECK ("pos_order_lines"."quantity" > 0 or ("pos_order_lines"."quantity" = 0 and "pos_order_lines"."split_from_line_id" is not null));--> statement-breakpoint
--- No payment exists yet. The migration that adds allocations replaces this
--- function, so that an order with any allocation answers true.
-CREATE FUNCTION pos_order_has_allocation(tenant uuid, order_id uuid) RETURNS boolean
-  LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$ SELECT false $$;--> statement-breakpoint
 CREATE FUNCTION pos_keep_closed_order_lines() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 BEGIN
   IF EXISTS (

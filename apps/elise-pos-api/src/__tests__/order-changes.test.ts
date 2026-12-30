@@ -258,22 +258,35 @@ describe("a state change from an old version of the order", () => {
     const till = await newTill();
     const order = await till.open();
     const line = await addLine(till, order, 2);
-    expect(await attempt(till, order, line.id)).toMatchObject(refused(409, "ORDER_STALE"));
+    expect(await attempt(till, order, line.id)).toMatchObject(refused(409, "ORDER_VERSION_STALE"));
     expect(await orderOf(till, order)).toMatchObject({ version: 2, total: 2000, status: "open" });
   });
 });
 
 // -----
-// No allocation exists until payments are built, so this stands in the table
-// that the database function will read, and the row is made directly.
+// The payment and its allocation are made directly, so these cases hold
+// whatever the payment routes allow.
 // -----
 const allocate = async (order: string) => {
-  await test.query(sql`create table if not exists test_allocations (order_id uuid not null)`);
-  await test.query(sql`grant select on test_allocations to elise_app`);
+  const paymentId = test.deps.newId<"Payment">();
+  const shiftId = test.deps.newId<"Shift">();
+  const tenderId = test.deps.newId<"TenderType">();
   await test.query(sql`
-    create or replace function pos_order_has_allocation(tenant uuid, order_id uuid) returns boolean
-    language sql stable as 'select exists (select 1 from test_allocations a where a.order_id = $2)'`);
-  await test.query(sql`insert into test_allocations (order_id) values (${order})`);
+    insert into pos_tender_types
+      (tenant_id, id, key, name, kind, opens_drawer, needs_reference, gives_change, takes_tips)
+    values (${acme.tenantId}, ${tenderId}, ${tenderId}, 'Direct', 'custom', false, false, false, false)`);
+  await test.query(sql`
+    insert into pos_shifts (tenant_id, id, store_id, terminal_id, opened_by, opening_float, opened_at)
+    select tenant_id, ${shiftId}, store_id, terminal_id, opened_by, 0, opened_at from pos_orders where id = ${order}`);
+  await test.query(sql`
+    insert into pos_payments
+      (tenant_id, id, store_id, terminal_id, shift_id, kind, tender_type_id, amount, tendered, change,
+       entered_by, occurred_at)
+    select tenant_id, ${paymentId}, store_id, terminal_id, ${shiftId}, 'sale', ${tenderId}, 1, 1, 0,
+      opened_by, opened_at from pos_orders where id = ${order}`);
+  await test.query(sql`
+    insert into pos_allocations (tenant_id, payment_id, order_id, kind, amount)
+    values (${acme.tenantId}, ${paymentId}, ${order}, 'charge', 1)`);
 };
 
 describe("an order with an allocation", () => {

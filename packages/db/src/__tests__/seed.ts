@@ -16,6 +16,7 @@ import {
   partyStaff,
   partyTaxIds,
   platformLogins,
+  posAllocations,
   posBundleComponents,
   posBundles,
   posCategories,
@@ -26,6 +27,7 @@ import {
   posOrderLineModifiers,
   posOrderLines,
   posOrders,
+  posPayments,
   posPriceLists,
   posPriceRows,
   posProductModifierGroups,
@@ -33,6 +35,7 @@ import {
   posShifts,
   posSkus,
   posTaxClasses,
+  posTenderTypes,
   tenantCommands,
   tenantModules,
   tenantStoreHolidays,
@@ -255,7 +258,42 @@ export async function seedTenant(test: TestDb, tenant: number): Promise<SeededTe
     },
   ]);
   await seedOrder(test, tenant, ids);
+  await seedPayment(test, tenant, ids);
   return ids;
+}
+
+async function seedPayment({ db }: TestDb, tenant: number, ids: SeededTenant) {
+  const { tenantId, storeId, staffId } = ids;
+  const tenderTypeId = idFor<"TenderType">(tenant, 33);
+  const paymentId = idFor<"Payment">(tenant, 34);
+  await db.insert(posTenderTypes).values({
+    tenantId,
+    id: tenderTypeId,
+    key: "cash",
+    name: "Cash",
+    kind: "cash",
+    opensDrawer: true,
+    needsReference: false,
+    givesChange: true,
+    takesTips: true,
+  });
+  await db.insert(posPayments).values({
+    tenantId,
+    id: paymentId,
+    storeId,
+    terminalId: idFor<"Terminal">(tenant, 24),
+    shiftId: ids.closedShiftId,
+    kind: "sale",
+    tenderTypeId,
+    amount: 100000,
+    tendered: 100000,
+    change: 0,
+    enteredBy: staffId,
+    occurredAt: new Date("2027-01-14T02:00:00Z"),
+  });
+  await db
+    .insert(posAllocations)
+    .values({ tenantId, paymentId, orderId: idFor<"Order">(tenant, 31), kind: "charge", amount: 100000 });
 }
 
 async function seedOrder({ db }: TestDb, tenant: number, ids: SeededTenant) {

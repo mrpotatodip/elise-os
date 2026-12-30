@@ -102,6 +102,19 @@ export async function findOpenShift(tx: Tx, tenantId: Id<"Tenant">, terminalId: 
   return row === undefined ? null : toShift(row);
 }
 
+// -----
+// Locked until the request's transaction ends, as in `findShift`, so no close
+// runs while a payment joins the shift.
+// -----
+export async function lockOpenShift(tx: Tx, tenantId: Id<"Tenant">, terminalId: Id<"Terminal">) {
+  const [row] = await tx
+    .select({ id: posShifts.id })
+    .from(posShifts)
+    .where(and(onTerminal(tenantId, terminalId), isNull(posShifts.closedAt)))
+    .for("update");
+  return row?.id ?? null;
+}
+
 export async function setShiftClosed(tx: Tx, tenantId: Id<"Tenant">, shiftId: string, close: ShiftClose) {
   const { commandId, reason, ...rest } = close;
   await tx

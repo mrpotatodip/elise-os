@@ -6,9 +6,8 @@ import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { dbQuery } from "#/lib/effect-runner";
+import type { OrderRow } from "#/lib/order-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
-
-import type { OrderRow } from "./order-reads";
 
 // -----
 // The order that takes a line for `order`: itself while it is open, else its

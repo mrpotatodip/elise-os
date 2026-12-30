@@ -1,14 +1,13 @@
 import { Effect } from "effect";
 import type { z } from "zod";
 import { parseId } from "@repo/core";
-import { addOrderVersion, claimCommand, findCommand, findOrderLine, hasAllocation, lockOrder } from "@repo/db";
+import { addOrderVersion, claimCommand, findCommand, findOrderLine, lockOrder, orderHasAllocation } from "@repo/db";
 
 import type { CommandAnswer, TerminalRef, Tx } from "@repo/db";
 
 import { dbQuery, NotFound, Refused } from "#/lib/effect-runner";
+import type { LineRow, OrderRow } from "#/lib/order-reads";
 import type { WriteError } from "#/lib/write-query";
-
-import type { LineRow, OrderRow } from "./order-reads";
 
 type Change = { readonly commandId: string; readonly version: number };
 
@@ -50,9 +49,9 @@ export const changeOrder = <Answer extends CommandAnswer>(
     }
     yield* requireOpen(order);
     if (order.version !== change.version) {
-      return yield* refuseChange("ORDER_STALE", "This order changed since it was read");
+      return yield* refuseChange("ORDER_VERSION_STALE", "This order changed since the device read it");
     }
-    if (yield* dbQuery(() => hasAllocation(tx, tenantId, order.id))) {
+    if (yield* dbQuery(() => orderHasAllocation(tx, tenantId, order.id))) {
       return yield* refuseChange("ORDER_HAS_ALLOCATIONS", "Money has been taken for this order");
     }
     yield* dbQuery(() => addOrderVersion(tx, tenantId, order.id));

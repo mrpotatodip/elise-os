@@ -332,7 +332,7 @@ describe("changing a bundle's lines", () => {
     const till = await newTill();
     const { pack } = await newPackage();
     const order = await openOrder(till);
-    const voided = { status: "void", ...command(1) };
+    const voided = { status: "void", reason: "Guest left", ...command(1) };
     expect(await send(test, "PATCH", `/terminal/orders/${order}`, voided, till.headers)).toMatchObject({ status: 200 });
     const sent = saleOf(pack, 3);
     const sold = await sell(till, order, sent);

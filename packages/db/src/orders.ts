@@ -19,7 +19,10 @@ import {
 
 type Owned<Table extends { $inferInsert: object }> = Omit<Table["$inferInsert"], "tenantId">;
 
-export type NewOrder = Omit<Owned<typeof posOrders>, "status" | "version" | "voidedBy" | "voidedAt" | "externalIdHeld">;
+export type NewOrder = Omit<
+  Owned<typeof posOrders>,
+  "status" | "version" | "voidReason" | "voidedBy" | "voidedAt" | "externalIdHeld"
+>;
 
 export async function findCounterChannel(tx: Tx, tenantId: Id<"Tenant">) {
   const [channel] = await tx
@@ -128,12 +131,11 @@ export async function setOrderVoid(
   tx: Tx,
   tenantId: Id<"Tenant">,
   orderId: string,
-  voidedBy: Id<"Staff">,
-  voidedAt: Date,
+  voided: { readonly voidReason: string; readonly voidedBy: Id<"Staff">; readonly voidedAt: Date },
 ): Promise<void> {
   await tx
     .update(posOrders)
-    .set({ status: "void", voidedBy, voidedAt })
+    .set({ status: "void", ...voided })
     .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
 }
 

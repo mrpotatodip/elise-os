@@ -144,7 +144,7 @@ describe("a refused command", () => {
     const till = await newTill(test, acme);
     const orderId = till.id();
     await till.sync(till.openOrder(orderId), till.line(orderId));
-    const voided = till.command("order.void", { orderId, body: { version: 1 } });
+    const voided = till.command("order.void", { orderId, body: { version: 1, reason: "Left" } });
     expect(await till.sync(voided)).toEqual([refused(voided, "ORDER_VERSION_STALE")]);
     expect((await till.read(orderId)).status).toBe("open");
   });
@@ -200,7 +200,7 @@ describe("a refused command", () => {
       test,
       "PATCH",
       `/terminal/orders/${orderId}`,
-      { commandId: till.id(), version: 1, status: "void" },
+      { commandId: till.id(), version: 1, status: "void", reason: "Left" },
       await till.signedInHeaders(),
     );
     expect(voided).toMatchObject({ status: 200 });

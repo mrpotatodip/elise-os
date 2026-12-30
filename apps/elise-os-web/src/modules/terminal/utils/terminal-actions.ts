@@ -38,6 +38,8 @@ export type TillAction =
       readonly note: string;
     }
   | { readonly type: "cash.pay"; readonly orderId: string; readonly tendered: number }
+  | { readonly type: "line.void"; readonly orderId: string; readonly lineId: string; readonly reason: string }
+  | { readonly type: "order.void"; readonly orderId: string; readonly reason: string }
   | PassportAction
   | BagTagAction;
 
@@ -139,6 +141,35 @@ const payCash = (copy: TerminalCopy, view: TillView, order: TillOrder, tendered:
   };
 };
 
+const unpaidOrderIn = (view: TillView, orderId: string) => {
+  const order = orderIn(view, orderId);
+  if (order.paid > 0) throw new TillRefusal("Money has been taken for this order");
+  return order;
+};
+
+const voidLine = (copy: TerminalCopy, view: TillView, action: Extract<TillAction, { type: "line.void" }>) => {
+  const order = unpaidOrderIn(view, action.orderId);
+  const line = order.lines.find((each) => each.id === action.lineId && each.status === "active");
+  if (line === undefined) throw new TillRefusal("That line is no longer on the order");
+  return {
+    label: `Void ${skuName(copy, line.skuId)} on ${order.number}`,
+    type: "order.void_line" as const,
+    orderId: order.id,
+    lineId: line.id,
+    body: { version: order.version, reason: action.reason },
+  };
+};
+
+const voidOrder = (view: TillView, action: Extract<TillAction, { type: "order.void" }>) => {
+  const order = unpaidOrderIn(view, action.orderId);
+  return {
+    label: `Void order ${order.number}`,
+    type: "order.void" as const,
+    orderId: order.id,
+    body: { version: order.version, reason: action.reason },
+  };
+};
+
 // -----
 // Only the orders this terminal knows of. The server refuses one that another
 // terminal took since the last copy.
@@ -219,6 +250,10 @@ const draft = (copy: TerminalCopy, view: TillView, action: TillAction, next: Nex
       return addItem(copy, orderIn(view, action.orderId), action, at);
     case "cash.pay":
       return payCash(copy, view, orderIn(view, action.orderId), action.tendered);
+    case "line.void":
+      return voidLine(copy, view, action);
+    case "order.void":
+      return voidOrder(view, action);
   }
 };
 

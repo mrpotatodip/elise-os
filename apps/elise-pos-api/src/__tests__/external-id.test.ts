@@ -50,7 +50,7 @@ describe("an order's external ID", () => {
     const close =
       end === "paid"
         ? [till.openShift(shiftId), till.line(orderId), till.sale(shiftId, orderId, 1000, {})]
-        : [till.command("order.void", { orderId, body: { version: 1 } })];
+        : [till.command("order.void", { orderId, body: { version: 1, reason: "Left" } })];
     const again = till.openOrder(till.id(), {}, { externalId });
     const commands = [open, ...close, again];
     expect(await till.sync(...commands)).toEqual(commands.map((command) => sent(command)));

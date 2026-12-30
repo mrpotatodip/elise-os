@@ -27,7 +27,7 @@
 
 ## 2. Core and modules: The boundary
 
-**2.1 `[Lint]` A package imports only the `@repo` packages its `package.json` lists** (`no-restricted-imports`, built per package in `oxlint.config.ts`). The core lists none, so it imports no module. The POS lists the core. Golf will list the core and the POS. A package imports its own files by relative path, never by its own name. To depend on another module, add it to `dependencies`; a reviewer checks that the direction makes sense (4.2).
+**2.1 `[Lint]` A package imports only the `@repo` packages its `package.json` lists** (`no-restricted-imports`, built per package in `oxlint.config.ts`). The core lists none, so it imports no module. The POS lists the core. Golf lists the core and the POS. A package imports its own files by relative path, never by its own name. To depend on another module, add it to `dependencies`; a reviewer checks that the direction makes sense (4.2).
 
 **2.2 `[Lint]` Import a package from its name only,** never a file inside it (`@repo/core`, not `@repo/core/src/money.ts`). What a package does not export, others cannot use.
 

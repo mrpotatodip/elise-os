@@ -1,10 +1,9 @@
 import { eq } from "drizzle-orm";
 
-import { CORE_PERMISSIONS, parseId } from "@repo/core";
-import { GOLF_PERMISSIONS } from "@repo/golf";
-import { POS_PERMISSIONS } from "@repo/pos";
+import { parseId } from "@repo/core";
+import { grantablePermissions, MODULES } from "@repo/modules";
 
-import type { Id, LocalTime, TimeZone } from "@repo/core";
+import type { Id, LocalTime, ModuleManifest, TimeZone } from "@repo/core";
 
 import type { Db, Tx } from "./database.ts";
 import { insertLogin } from "./logins.ts";
@@ -60,7 +59,11 @@ async function findOrCreateLogin(tx: Tx, { name, login }: NewManager): Promise<I
   return parseId<"Login">(existing.id);
 }
 
-export function createTenant<Database extends Db>(db: Database, tenant: NewTenant) {
+export function createTenant<Database extends Db>(
+  db: Database,
+  tenant: NewTenant,
+  registry: readonly ModuleManifest[] = MODULES,
+) {
   const { tenantId, name, currency, store, modules, pos, manager } = tenant;
   return withPlatform(db, async (tx) => {
     await tx.insert(tenants).values({ id: tenantId, name, currency });
@@ -79,11 +82,7 @@ export function createTenant<Database extends Db>(db: Database, tenant: NewTenan
     const { partyId, roleId } = manager;
     await tx.insert(parties).values({ tenantId, id: partyId, kind: "person", displayName: manager.name });
     await tx.insert(partyPersons).values({ tenantId, partyId, loginId });
-    const permissions = [
-      ...CORE_PERMISSIONS,
-      ...(modules.includes("pos") ? POS_PERMISSIONS : []),
-      ...(modules.includes("golf") ? GOLF_PERMISSIONS : []),
-    ];
+    const permissions = [...grantablePermissions(modules, registry)];
     await tx.insert(accessRoles).values({ tenantId, id: roleId, name: "Manager", permissions });
     await tx.insert(partyStaff).values({ tenantId, partyId, roleId });
     return { loginId };

@@ -41,7 +41,9 @@ export function DashboardRoles() {
               {roles.data.map((role) => (
                 <TableRow key={role.id}>
                   <TableCell className="font-medium">{role.name}</TableCell>
-                  <TableCell>{role.permissions.map(permissionLabel).join(", ") || "None"}</TableCell>
+                  <TableCell>
+                    {role.permissions.map((permission) => permissionLabel(permission)).join(", ") || "None"}
+                  </TableCell>
                   <TableCell className="text-right">
                     {role.permissions.every((permission) => held.includes(permission)) ? (
                       <Button size="compact" variant="ghost" onClick={() => setOpen(role)}>

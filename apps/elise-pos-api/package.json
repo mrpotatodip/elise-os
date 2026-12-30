@@ -16,6 +16,7 @@
     "@repo/core": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/golf": "workspace:*",
+    "@repo/modules": "workspace:*",
     "@repo/pos": "workspace:*",
     "better-auth": "^1.6.35",
     "drizzle-orm": "0.45.2",

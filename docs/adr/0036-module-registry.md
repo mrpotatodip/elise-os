@@ -1,6 +1,6 @@
 # 0036: One module registry, and shared code that names no module
 
-**Status:** accepted, 2026-12-31. Not built. It starts after the golf module's first release merges.
+**Status:** accepted, 2026-12-31. The manifest and the list (`@repo/modules`) are built; wiring and switching are not.
 
 ## Decision
 

@@ -1,8 +1,10 @@
+import type { ModuleName } from "@repo/modules";
+
 type Screen = {
   readonly path: string;
   readonly title: string;
   readonly group: "Selling" | "Trading" | "People" | "Store";
-  readonly module?: "pos" | "golf";
+  readonly module?: ModuleName;
   readonly needs: readonly string[];
 };
 

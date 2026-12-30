@@ -16,6 +16,7 @@
     "@repo/contracts": "workspace:*",
     "@repo/core": "workspace:*",
     "@repo/golf": "workspace:*",
+    "@repo/modules": "workspace:*",
     "@repo/pos": "workspace:*",
     "@tanstack/react-form": "^1.33.5",
     "@tanstack/react-query": "^5.107.1",

@@ -1,3 +1,4 @@
+import { MODULE_NAMES } from "@repo/modules";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -44,12 +45,12 @@ export const tenantModules = pgTable(
     tenantId: uuid()
       .notNull()
       .references(() => tenants.id),
-    module: text({ enum: ["pos", "golf"] }).notNull(),
+    module: text({ enum: MODULE_NAMES }).notNull(),
     enabled: boolean().notNull().default(true),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.module] }),
-    check("tenant_modules_module", sql`${table.module} in ('pos', 'golf')`),
+    check("tenant_modules_module", sql`${table.module} in (${sql.raw(MODULE_NAMES.map((n) => `'${n}'`).join(", "))})`),
   ],
 );
 

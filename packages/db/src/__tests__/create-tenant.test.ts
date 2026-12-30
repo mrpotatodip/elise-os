@@ -116,6 +116,22 @@ describe("createTenant", () => {
     expect(modules).toEqual([{ module: "pos" }]);
   });
 
+  it("gives the first manager the permissions the module list declares for its modules", async () => {
+    const { tenantId } = newTenant(9);
+    const list = [
+      { name: "pos", needs: [], permissions: ["till.open"], labels: { "till.open": "Open the till" } },
+      { name: "golf", needs: ["pos"], permissions: ["tee.book"], labels: { "tee.book": "Book a tee time" } },
+    ];
+    const { loginId } = await createTenant(test.db, { ...newTenant(9), modules: ["pos"] }, list);
+    const seen: string[] = [];
+    await withStaffTenant(test.db, { tenantId, loginId, at: parseInstant(0) }, async (_tx, staff) => {
+      seen.push(...staff.permissions);
+    });
+    expect(seen).toContain("till.open");
+    expect(seen).not.toContain("tee.book");
+    expect(seen).not.toContain("price.manage");
+  });
+
   it("is refused on an elise_app connection", async () => {
     await test.db.execute(sql`set session authorization elise_app`);
     const refused = await createTenant(test.db, newTenant(4)).then(

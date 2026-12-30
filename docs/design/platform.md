@@ -30,7 +30,7 @@ The stack is ts-elise-lab's (ADR 0004). A package depends only on packages below
 | Access | `login` (a dashboard sign-in, platform-wide, not a party; a person party links to at most one), `role` (a set of permissions; each module adds its own permissions) |
 | Audit | the append-only `audit_log` (who, when, before and after), written by the database |
 | Money | `MinorUnits`, `splitByWeights()`, one currency per tenant (ADR 0006) |
-| Modules | the shape of a module's manifest: its name, the modules it needs and its permissions (ADR 0036, not built) |
+| Modules | the shape of a module's manifest: its name, the modules it needs and its permissions (ADR 0036); the list is `@repo/modules` |
 | Time and IDs | types for the time and IDs the app passes in |
 
 ## 3. Modules

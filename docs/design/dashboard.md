@@ -78,7 +78,7 @@ A forgotten password is reset by a developer command beside `create-tenant`. The
 | Terminals | List by store. Add, and show the pairing code and its expiry once. Revoke | `POST /terminals`, `PATCH /terminals/:terminalId` | `GET /terminals` |
 
 - Before a revoke, the screen says that it forces a new staff PIN for everyone who signed in there. After it, the screen lists those staff from the answer.
-- Changing a role follows ADR 0022: a manager changes no role that holds a permission they lack, and adds none they lack. This needs an ADR with the route.
+- Changing a role follows ADR 0027: a manager changes no role that holds a permission they lack, and adds none they lack.
 
 ### 4.3 Catalogue
 

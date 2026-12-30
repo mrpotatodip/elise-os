@@ -42,6 +42,21 @@ export function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props
   return <DialogPrimitive.Title className={cn("text-lg font-semibold tracking-tight", className)} {...props} />;
 }
 
+export function DialogDescription({ className, ...props }: DialogPrimitive.Description.Props) {
+  return (
+    <DialogPrimitive.Description
+      className={cn("text-sm leading-relaxed text-muted-foreground", className)}
+      {...props}
+    />
+  );
+}
+
+export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div className={cn("flex items-center justify-end gap-3 border-t bg-muted/40 px-6 py-4", className)} {...props} />
+  );
+}
+
 export function DialogBody({ className, ...props }: ComponentProps<"div">) {
   return (
     <div

@@ -232,6 +232,28 @@ describe("a queue that is not empty", () => {
   });
 });
 
+describe("a refused action", () => {
+  it("stays marked until a signed-in cashier says they have seen it", async () => {
+    const { api, on, view } = await atTheTill();
+    api.refusals.set("shift.open", "SHIFT_ALREADY_OPEN");
+    await type("Opening float", "0");
+    await press("Open shift");
+    await waitFor(() => expect(actions()[0]).toContain("refused"));
+    await press("Sign out");
+    expect(screen.queryByRole("button", { name: "Seen" })).toBeNull();
+
+    await signIn();
+    await press("Seen");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Seen" })).toBeNull());
+    view.unmount();
+    open(api, on);
+    await signIn();
+    await screen.findByRole("heading", { name: "Ana Reyes is signed in" });
+    await waitFor(() => expect(actions()).toEqual(["Open shift · refused: a shift was already open"]));
+    expect(screen.queryByRole("button", { name: "Seen" })).toBeNull();
+  });
+});
+
 describe("order numbers", () => {
   it("counts up from the terminal code with no connection, and keeps counting after a reload", async () => {
     const { api, on, view } = await atTheTill();

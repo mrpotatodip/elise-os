@@ -24,11 +24,16 @@ const answered = (queue: readonly QueueEntry[], results: readonly SyncResult[]) 
   });
 };
 
+const unseenRefusal = (entry: QueueEntry) => entry.status === "refused" && !entry.seen;
+
 // -----
 // Every answered action is in the copy just downloaded. Only the latest are
-// kept for the screen.
+// kept for the screen, and every refusal nobody has seen yet.
 // -----
-const held = (queue: readonly QueueEntry[]) => queue.slice(-SETTLED_KEPT).map((entry) => ({ ...entry, inCopy: true }));
+const held = (queue: readonly QueueEntry[]) =>
+  queue
+    .filter((entry, index) => index >= queue.length - SETTLED_KEPT || unseenRefusal(entry))
+    .map((entry) => ({ ...entry, inCopy: true }));
 
 // -----
 // Sends the queue in order, then downloads a new terminal copy: an older queued

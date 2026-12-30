@@ -36,4 +36,4 @@ export const signIn = async (name: RegExp = /Ana Reyes/u, pin = "4821") => {
 export const actions = () =>
   within(screen.getByRole("region", { name: "Actions" }))
     .queryAllByRole("listitem")
-    .map((item) => item.textContent);
+    .map((item) => item.querySelector("span")?.textContent);

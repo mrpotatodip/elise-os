@@ -1,10 +1,15 @@
-import type { QueueEntry } from "../schemas/terminal-queue.ts";
-import { actionWords } from "../utils/terminal-action-words.ts";
+import { Button } from "#/components/ui/button";
 import { cn } from "#/lib/cn";
 
-export type TerminalActionsProps = { readonly queue: readonly QueueEntry[] };
+import type { QueueEntry } from "../schemas/terminal-queue.ts";
+import { actionWords } from "../utils/terminal-action-words.ts";
 
-export function TerminalActions({ queue }: TerminalActionsProps) {
+export type TerminalActionsProps = {
+  readonly queue: readonly QueueEntry[];
+  readonly onSeen: ((commandId: string) => void) | null;
+};
+
+export function TerminalActions({ queue, onSeen }: TerminalActionsProps) {
   const unsent = queue.filter((entry) => entry.status === "waiting").length;
   return (
     <section aria-label="Actions" className="space-y-2 border-t border-border pt-4">
@@ -15,7 +20,12 @@ export function TerminalActions({ queue }: TerminalActionsProps) {
             key={entry.command.commandId}
             className={cn("text-muted-foreground", entry.status === "refused" && "font-medium text-destructive")}
           >
-            {actionWords(entry)}
+            <span>{actionWords(entry)}</span>
+            {onSeen === null || entry.status !== "refused" || entry.seen ? null : (
+              <Button variant="ghost" onClick={() => onSeen(entry.command.commandId)}>
+                Seen
+              </Button>
+            )}
           </li>
         ))}
       </ul>

@@ -158,6 +158,7 @@ export const queueAction =
       code: null,
       flags: [],
       inCopy: false,
+      seen: false,
     };
     return { copy, queue: [...queue, entry], counter };
   };

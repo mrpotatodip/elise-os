@@ -39,5 +39,13 @@ export function useTerminalActions() {
     mutationFn: store.forgetPairing,
     onSuccess: () => queryClient.setQueryData(terminalKeys.pairing(), null),
   });
-  return { pair, signIn, unlock, forget };
+  const markSeen = useMutation({
+    mutationFn: (commandId: string) =>
+      store.updateTill((till) => ({
+        ...till,
+        queue: till.queue.map((entry) => (entry.command.commandId === commandId ? { ...entry, seen: true } : entry)),
+      })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: terminalKeys.till() }),
+  });
+  return { pair, signIn, unlock, forget, markSeen };
 }

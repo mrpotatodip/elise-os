@@ -1,6 +1,7 @@
 import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
 import { useState } from "react";
 
+import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
 import { useTerminalSync, useTerminalTill } from "../hooks/use-terminal-till.ts";
 import { codeOf } from "../utils/terminal-problems.ts";
 import { TerminalActions } from "./terminal-actions.tsx";
@@ -14,6 +15,7 @@ export type TerminalPairedProps = { readonly pairing: PairedTerminal };
 export function TerminalPaired({ pairing }: TerminalPairedProps) {
   const [staff, setStaff] = useState<TerminalStaffListItem | null>(null);
   const sync = useTerminalSync(pairing);
+  const { markSeen } = useTerminalActions();
   const queue = useTerminalTill().data?.queue ?? [];
   const unsent = queue.filter((entry) => entry.status === "waiting").length;
   const revoked = sync.error !== null && codeOf(sync.error) === "UNAUTHORIZED";
@@ -34,7 +36,9 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
       ) : (
         <TerminalSignedIn pairing={pairing} staff={staff} onSignOut={() => setStaff(null)} />
       )}
-      {queue.length === 0 ? null : <TerminalActions queue={queue} />}
+      {queue.length === 0 ? null : (
+        <TerminalActions queue={queue} onSeen={staff === null || revoked ? null : markSeen.mutate} />
+      )}
     </section>
   );
 }

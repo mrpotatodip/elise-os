@@ -8,6 +8,7 @@
     "build": "pnpm --recursive --if-present build",
     "check": "node scripts/check.mjs",
     "lint": "oxlint apps packages",
+    "env:check": "node scripts/env-schema.mjs check",
     "typecheck": "pnpm --recursive --if-present typecheck",
     "test": "pnpm --recursive --if-present test",
     "format": "oxfmt --write \"**/*.{ts,tsx,js,mjs,css}\"",

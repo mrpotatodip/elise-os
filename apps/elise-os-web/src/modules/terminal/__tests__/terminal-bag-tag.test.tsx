@@ -1,0 +1,107 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { IDBFactory } from "fake-indexeddb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { TerminalMain } from "../components/terminal-main.tsx";
+import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
+import { fakeLocks } from "./fake-locks.ts";
+import { cleanup, connection, press, signIn, type } from "./till.ts";
+
+// -----
+// 10:00 at the store on 15 January 2027.
+// -----
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-01-15T02:00:00Z"));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+// -----
+// Paired, signed in, with a shift open and then the network off.
+// -----
+const offline = async () => {
+  const api = fakeApi();
+  api.data.copy = { ...api.data.copy, golf: { passports: [], caddies: [], closedOrders: [], lostKeySkuId: null } };
+  render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
+  await type("Pairing code", PAIRING_CODE);
+  await press("Pair");
+  await signIn();
+  await screen.findByRole("button", { name: "Open shift" });
+  connection(api.network, true);
+  await type("Opening float", "0");
+  await press("Open shift");
+  await screen.findByRole("button", { name: "New order" });
+  return api;
+};
+
+const openPassport = async (player: string, paperSerial: string, orderNumber: string) => {
+  await press("New passport");
+  await press("New customer");
+  await type("Customer name", player);
+  await press("Add customer");
+  await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
+  await type("Paper serial", paperSerial);
+  await press("Open passport");
+  await screen.findByRole("heading", { name: `Order ${orderNumber}` });
+};
+
+const panel = (orderNumber: string) =>
+  screen.getByRole("heading", { name: `Order ${orderNumber}` }).closest("aside")?.textContent;
+
+const tagIt = async (bagTag: string) => {
+  await type("Bag tag", bagTag);
+  await press("Save bag tag");
+};
+
+const listed = () =>
+  within(screen.getByRole("region", { name: "Open orders" }))
+    .queryAllByRole("button", { name: / · / })
+    .map((each) => each.getAttribute("aria-label")?.split(" · ")[0]);
+
+describe("the bag tag at the register", () => {
+  it("is typed on a passport offline, refused while another holds it, and finds the passport", async () => {
+    const api = await offline();
+    await openPassport("Pat Cruz", "A-0001", "FD1-00001");
+    await tagIt(" BT-12 ");
+    await waitFor(() => expect(panel("FD1-00001")).toContain("Bag tag BT-12"));
+
+    await openPassport("Sam Reyes", "A-0002", "FD1-00002");
+    await tagIt("bt-12");
+    expect((await screen.findByRole("alert")).textContent).toBe("Passport 270115-FD1-001 already has this bag tag");
+
+    await type("Find order", "bt-12");
+    expect(listed()).toEqual(["FD1-00001"]);
+    await type("Find order", "270115-fd1-002");
+    expect(listed()).toEqual(["FD1-00002"]);
+
+    connection(api.network, false);
+    await waitFor(() => expect(api.received.map((command) => command.type)).toContain("golf.set_bag_tag"));
+    const [sent] = api.received.filter((command) => command.type === "golf.set_bag_tag");
+    expect(sent?.body).toEqual({ bagTag: "BT-12" });
+  });
+
+  it("keeps a paid passport found while its round has not ended, offline, and takes more items", async () => {
+    const api = await offline();
+    await openPassport("Pat Cruz", "A-0001", "FD1-00001");
+    await tagIt("BT-12");
+    await waitFor(() => expect(panel("FD1-00001")).toContain("Bag tag BT-12"));
+    await press(/^Ball/u);
+    await waitFor(() => expect(panel("FD1-00001")).toContain("Total 250.50"));
+    await type("Cash received", "250.50");
+    await press("Pay");
+    await waitFor(() => expect(listed()).toEqual(["FD1-00001"]));
+
+    await press("FD1-00001 · 0.00");
+    await press(/^Ball/u);
+    await waitFor(() => expect(panel("FD1-00001")).toContain("Paid 250.50, due 250.50"));
+    expect(screen.queryByLabelText("Cash received")).toBeNull();
+    expect(panel("FD1-00001")).toContain("go on a linked order");
+
+    connection(api.network, false);
+    await waitFor(() => expect(api.received.map((command) => command.type)).toContain("payment.record"));
+  });
+});

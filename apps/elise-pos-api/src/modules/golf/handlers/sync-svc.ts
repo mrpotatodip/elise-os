@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { findLostKeySku, isModuleOn } from "@repo/db";
+import { findCaddie, findLostKeySku, isModuleOn } from "@repo/db";
 
 import type { LostKeyLineBody, SyncCommand } from "@repo/contracts";
 import type { StaffContext, TerminalRef, Tx } from "@repo/db";
@@ -8,8 +8,9 @@ import type { AppDeps } from "#/lib/app-deps";
 import { dbQuery, Refused } from "#/lib/effect-runner";
 import type { WriteError } from "#/lib/write-query";
 
+import { setBagTagSvc } from "./bag-tag-svc";
 import { lendLockerKeySvc, loseLockerKeySvc, returnLockerKeySvc } from "./locker-key-svc";
-import { openPassportSvc } from "./passport-svc";
+import { openPassportSvc, setCaddieSvc } from "./passport-svc";
 
 export type GolfCommand = Extract<SyncCommand, { type: `golf.${string}` }>;
 
@@ -52,8 +53,23 @@ export const applyGolfCommandSvc = (
       return yield* new Refused({ status: 403, code: "MODULE_OFF", message });
     }
     switch (command.type) {
-      case "golf.open_passport":
-        yield* openPassportSvc(deps, tx, terminal, staff, command.body);
+      // -----
+      // A caddie ended since the terminal's last copy is left off, so the passport
+      // and the lines queued after it are kept (ADR 0032).
+      // -----
+      case "golf.open_passport": {
+        const { caddieId } = command.body;
+        const caddie = caddieId === null ? null : yield* dbQuery(() => findCaddie(tx, terminal.tenantId, caddieId));
+        const ended = caddie?.status === "ended";
+        const body = ended ? { ...command.body, caddieId: null } : command.body;
+        yield* openPassportSvc(deps, tx, terminal, staff, body);
+        return ended ? ["CADDIE_NOT_ACTIVE"] : [];
+      }
+      case "golf.set_caddie":
+        yield* setCaddieSvc(tx, terminal, command.orderId, command.body.caddieId);
+        return [];
+      case "golf.set_bag_tag":
+        yield* setBagTagSvc(tx, terminal, command.orderId, command.body);
         return [];
       case "golf.lend_locker_key":
         yield* lendLockerKeySvc(deps, tx, terminal, staff, command.orderId, command.body);

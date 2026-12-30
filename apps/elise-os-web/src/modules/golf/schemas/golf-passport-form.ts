@@ -9,6 +9,9 @@ export const PassportFormSchema = z.object({
   holes: z.string(),
   cartNumber: z.string().trim().max(16, "At most 16 characters"),
   teeTime: z.string(),
+  caddieId: z.string(),
 });
 
 export type PassportForm = z.infer<typeof PassportFormSchema>;
+
+export const BagTagFormSchema = z.object({ bagTag: z.string().trim().min(1, "Type the bag tag") });

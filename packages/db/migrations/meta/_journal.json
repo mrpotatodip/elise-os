@@ -138,8 +138,36 @@
     {
       "idx": 19,
       "version": "7",
-      "when": 1798641949865,
-      "tag": "0019_golf_locker_keys",
+      "when": 1798640291787,
+      "tag": "0019_sour_kate_bishop",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798642269978,
+      "tag": "0020_golf_caddies",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798659787999,
+      "tag": "0021_void_reason",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798660084064,
+      "tag": "0022_handy_killmonger",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798661191288,
+      "tag": "0023_golf_locker_keys",
       "breakpoints": true
     }
   ]

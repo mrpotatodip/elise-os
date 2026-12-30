@@ -35,12 +35,14 @@ const REFUSALS: ReadonlyMap<string, { readonly code: string; readonly message: s
   ["party_relationships_two", { code: "RELATIONSHIP_SELF", message: "A relationship joins two different parties" }],
   ["party_relationships_dates", { code: "RELATIONSHIP_DATES", message: "A relationship cannot end before it starts" }],
   ["pos_orders_number_per_terminal", { code: "ORDER_NUMBER_TAKEN", message: "This terminal used this number" }],
-  ["pos_orders_open_external_id", { code: "EXTERNAL_ID_TAKEN", message: "An open order has this external ID" }],
+  ["pos_orders_open_external_id", { code: "EXTERNAL_ID_TAKEN", message: "Another order holds this external ID" }],
   ["pos_shifts_open_per_terminal", { code: "SHIFT_ALREADY_OPEN", message: "This terminal already has an open shift" }],
   ["pos_tender_types_tenantId_key_unique", { code: "TENDER_TYPE_KEY_TAKEN", message: "A tender type has this key" }],
   ["pos_payments_tenant_id_id_pk", { code: "PAYMENT_ID_TAKEN", message: "A payment has this ID" }],
   ["golf_passports_paper_serial", { code: "PAPER_SERIAL_TAKEN", message: "A passport has this paper serial" }],
+  ["golf_outlets_name", { code: "OUTLET_NAME_TAKEN", message: "An outlet of this store has this name" }],
   ["golf_passports_number", { code: "PASSPORT_NUMBER_TAKEN", message: "A passport has this number" }],
+  ["golf_caddies_active_number", { code: "CADDIE_NUMBER_TAKEN", message: "An active caddie has this number" }],
   ["golf_locker_keys_out", { code: "LOCKER_KEY_ALREADY_OUT", message: "This passport has a locker key out" }],
 ]);
 

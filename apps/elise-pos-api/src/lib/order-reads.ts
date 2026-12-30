@@ -41,6 +41,7 @@ export const toLine = (row: LineFields): OrderLine => ({
   serviceTime: row.serviceTime?.toISOString() ?? null,
   postedBy: row.postedBy,
   postedAt: row.postedAt.toISOString(),
+  terminalId: row.terminalId,
   bundle: bundleOf(row),
 });
 

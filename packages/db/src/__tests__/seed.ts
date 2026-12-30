@@ -4,7 +4,10 @@ import type { Id } from "@repo/core";
 
 import {
   accessRoles,
+  golfCaddies,
   golfLockerKeys,
+  golfOutlets,
+  golfOutletTerminals,
   golfPassports,
   golfRounds,
   golfSkuChargeTypes,
@@ -381,11 +384,15 @@ async function seedOrder({ db }: TestDb, tenant: number, ids: SeededTenant) {
     priceRowId: ids.standardExtraRice,
   });
   await db.insert(golfPassports).values({ tenantId, orderId, number: "270114-FD1-001", paperSerial: "A-0001" });
-  await db.insert(golfRounds).values({ tenantId, orderId });
+  await db.insert(golfCaddies).values({ tenantId, partyId: staffId, number: "7" });
+  await db.insert(golfRounds).values({ tenantId, orderId, caddieId: staffId });
   const loanId = idFor<"Command">(tenant, 60);
   const issuedAt = new Date("2027-01-14T01:00:00Z");
   await db
     .insert(golfLockerKeys)
     .values({ tenantId, id: loanId, orderId, keyNumber: "12", issuedBy: staffId, issuedAt });
   await db.insert(golfSkuChargeTypes).values({ tenantId, skuId: ids.greenFee18, chargeType: "lost_key" });
+  const outletId = idFor<"Command">(tenant, 33);
+  await db.insert(golfOutlets).values({ tenantId, id: outletId, storeId, name: "Tee house" });
+  await db.insert(golfOutletTerminals).values({ tenantId, terminalId: idFor<"Terminal">(tenant, 24), outletId });
 }

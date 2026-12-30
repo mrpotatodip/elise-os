@@ -56,6 +56,8 @@ describe("the web app's way to the API", () => {
     ["GET", "/api/permission-roles"],
     ["POST", "/api/terminals"],
     ["GET", "/api/pos/price-lists"],
+    ["GET", "/api/golf/outlets?storeId=s1"],
+    ["PUT", "/api/golf/outlets/terminals/t1"],
   ])(
     "forwards the dashboard's %s %s with the session cookie and origin, and no device credential",
     async (method, path) => {

@@ -18,7 +18,7 @@ const KEY_OUT = "Locker key 12 is out: take it back or mark it lost";
 // -----
 const checkedIn = async () => {
   const api = fakeApi();
-  api.data.copy = { ...api.data.copy, golf: { passports: [], lostKeySkuId: IDS.ball } };
+  api.data.copy = { ...api.data.copy, golf: { passports: [], caddies: [], closedOrders: [], lostKeySkuId: IDS.ball } };
   render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
   await type("Pairing code", PAIRING_CODE);
   await press("Pair");

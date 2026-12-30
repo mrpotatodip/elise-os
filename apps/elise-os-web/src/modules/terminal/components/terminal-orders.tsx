@@ -45,7 +45,9 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
     copy.customers.find((customer) => customer.id === each.customerId)?.name ?? "Walk-in";
   const wanted = search.trim().toLowerCase();
   const found = orders.filter((each) =>
-    `${each.number} ${nameOf(each)} ${each.externalId ?? ""}`.toLowerCase().includes(wanted),
+    `${each.number} ${nameOf(each)} ${each.externalId ?? ""} ${each.passport?.number ?? ""}`
+      .toLowerCase()
+      .includes(wanted),
   );
   const choose = (orderId: string | null) => {
     setChange(null);
@@ -171,6 +173,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
           {openingPassport ? (
             <GolfPassportForm
               customers={copy.customers}
+              caddies={copy.golf?.caddies ?? []}
               pending={queue.isPending}
               newPlayer={(onAdded) => <TerminalNewCustomer queue={queue} onAdded={onAdded} />}
               onOpen={openPassport}
@@ -186,7 +189,10 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
               names={(skuId) => skuName(copy, skuId)}
               sold={(skuId) => unitsOf(order, skuId)}
               pending={queue.isPending}
-              onAdd={(skuId, choiceIds) => queue.mutate({ type: "item.add", orderId: order.id, skuId, choiceIds })}
+              noteLabel={order.passport === null ? null : "Slip number"}
+              onAdd={(skuId, choiceIds, note) =>
+                queue.mutate({ type: "item.add", orderId: order.id, skuId, choiceIds, note })
+              }
             />
           )}
         </section>
@@ -208,6 +214,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
                 setChosen(null);
                 setChange(given);
               }}
+              onVoided={() => choose(null)}
             />
           )}
         </aside>

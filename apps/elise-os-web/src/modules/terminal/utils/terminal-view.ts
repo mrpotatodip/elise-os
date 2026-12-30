@@ -1,7 +1,14 @@
 import type { TerminalCopy } from "@repo/contracts";
 import { lineNet, orderTotal } from "@repo/pos";
 
-import { type LockerKeyCommand, passportIn, queuedLockerKey, queuedPassport, type TillPassport } from "#/modules/golf";
+import {
+  type LockerKeyCommand,
+  paidPassportOrders,
+  passportIn,
+  queuedLockerKey,
+  queuedPassport,
+  type TillPassport,
+} from "#/modules/golf";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 
@@ -12,6 +19,7 @@ export type TillLine = {
   readonly net: number;
   readonly status: "active" | "void";
   readonly modifierSkuIds: readonly string[];
+  readonly note: string | null;
 };
 
 export type TillOrder = {
@@ -24,6 +32,10 @@ export type TillOrder = {
   readonly paid: number;
   readonly lines: readonly TillLine[];
   readonly passport: TillPassport | null;
+  // -----
+  // Paid, and kept at the register: what is added goes on a linked order.
+  // -----
+  readonly closed: boolean;
 };
 
 export type TillView = {
@@ -44,7 +56,8 @@ const choiceSkus = (copy: TerminalCopy) =>
 const fromCopy = (copy: TerminalCopy): TillView => ({
   shiftId: copy.openShift?.id ?? null,
   customers: copy.customers,
-  orders: copy.openOrders.map((order) => ({
+  orders: [...copy.openOrders, ...paidPassportOrders(copy)].map((order) => ({
+    closed: order.status !== "open",
     id: order.id,
     number: order.number,
     customerId: order.customerId,
@@ -53,12 +66,13 @@ const fromCopy = (copy: TerminalCopy): TillView => ({
     version: order.version,
     paid: order.paid,
     passport: passportIn(copy, order.id),
-    lines: order.lines.map(({ id, skuId, quantity, net, status, modifiers }) => ({
+    lines: order.lines.map(({ id, skuId, quantity, net, status, note, modifiers }) => ({
       id,
       skuId,
       quantity,
       net,
       status,
+      note,
       modifierSkuIds: modifiers.map((modifier) => modifier.skuId),
     })),
   })),
@@ -100,16 +114,24 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
       return { ...view, shiftId: command.body.id };
     case "shift.close":
       return view.shiftId === command.shiftId ? { ...view, shiftId: null } : view;
+    case "order.void":
+      return { ...view, orders: view.orders.filter((order) => order.id !== command.orderId) };
+    case "order.void_line":
+      return onOrder(view, command.orderId, (order) => ({
+        ...order,
+        version: order.version + 1,
+        lines: order.lines.map((line) => (line.id === command.lineId ? { ...line, status: "void" } : line)),
+      }));
     case "order.open": {
       const { id, number, customerId, externalId, channelId = counterChannel(copy) } = command.body;
       const order = { id, number, customerId, externalId, channelId, version: 1, paid: 0, lines: [], passport: null };
-      return { ...view, orders: [...view.orders, order] };
+      return { ...view, orders: [...view.orders, { ...order, closed: false }] };
     }
     case "golf.open_passport": {
       const { id, number, playerId: customerId } = command.body;
       const passport = queuedPassport(command);
       const opened = { id, number, customerId, externalId: null, channelId: counterChannel(copy), passport };
-      return { ...view, orders: [...view.orders, { ...opened, version: 1, paid: 0, lines: [] }] };
+      return { ...view, orders: [...view.orders, { ...opened, version: 1, paid: 0, lines: [], closed: false }] };
     }
     case "golf.lend_locker_key":
     case "golf.return_locker_key":
@@ -117,11 +139,20 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
     case "golf.lose_locker_key": {
       const { id, skuId, unitPrice } = command.body;
       const net = lineNet(unitPrice, [], 1);
-      const line = { id, skuId, quantity: 1, net, status: "active" as const, modifierSkuIds: [] };
+      const line = { id, skuId, quantity: 1, net, status: "active" as const, modifierSkuIds: [], note: null };
       return withLines(withLockerKey(view, command), command.orderId, [line]);
     }
+    case "golf.set_caddie": {
+      const { caddieId } = command.body;
+      return onOrder(view, command.orderId, (order) => ({
+        ...order,
+        passport: order.passport === null ? null : { ...order.passport, caddieId },
+      }));
+    }
+    case "golf.set_bag_tag":
+      return onOrder(view, command.orderId, (order) => ({ ...order, externalId: command.body.bagTag }));
     case "order.add_line": {
-      const { id, skuId, quantity, unitPrice, modifiers } = command.body;
+      const { id, skuId, quantity, unitPrice, modifiers, note = null } = command.body;
       const skus = choiceSkus(copy);
       const net = lineNet(
         unitPrice,
@@ -129,14 +160,16 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         quantity,
       );
       const modifierSkuIds = modifiers.map((modifier) => skus.get(modifier.choiceId) ?? "");
-      return withLines(view, command.orderId, [{ id, skuId, quantity, net, status: "active", modifierSkuIds }]);
+      return withLines(view, command.orderId, [{ id, skuId, quantity, net, status: "active", modifierSkuIds, note }]);
     }
     case "order.sell_bundle": {
+      const { note = null } = command.body;
       const lines = command.body.lines.map(({ id, skuId, quantity, net }) => ({
         id,
         skuId,
         quantity,
         net,
+        note,
         status: "active" as const,
         modifierSkuIds: [],
       }));
@@ -155,7 +188,14 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         }));
       }
       const paid = new Set(body.allocations.map((allocation) => allocation.orderId));
-      return { ...paying, orders: paying.orders.filter((order) => !paid.has(order.id) || dueOf(order) > 0) };
+      // -----
+      // A passport whose round has not ended stays once paid.
+      // -----
+      const orders = paying.orders.flatMap((order) => {
+        if (!paid.has(order.id) || dueOf(order) > 0) return [order];
+        return order.passport === null || order.passport.roundOver ? [] : [{ ...order, closed: true }];
+      });
+      return { ...paying, orders };
     }
     default:
       return view;

@@ -16,6 +16,7 @@ describe("the dashboard's navigation", () => {
     ],
     ["staff.manage", ["staff.manage"], [], ["customers", "staff", "roles", "holidays"]],
     ["terminal.manage", ["terminal.manage"], [], ["customers", "terminals", "holidays"]],
+    ["terminal.manage with golf on", ["terminal.manage"], ["golf"], ["customers", "terminals", "outlets", "holidays"]],
     ["report.view with POS off", ["report.view"], [], ["customers", "holidays"]],
   ])("with %s shows only what that reaches", (_, permissions, modules, expected) => {
     expect(paths(permissions, modules)).toEqual(expected);

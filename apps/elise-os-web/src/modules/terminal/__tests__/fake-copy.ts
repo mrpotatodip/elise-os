@@ -34,6 +34,7 @@ export const partPaidShare = (): TerminalCopy["openOrders"][number] => {
     serviceTime: null,
     postedBy: id("0a"),
     postedAt: "2026-12-30T01:00:00.000Z",
+    terminalId: null,
     bundle: null,
   };
   return {
@@ -134,7 +135,8 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       return { ...copy, customers: [...copy.customers, customer] };
     }
     case "golf.open_passport": {
-      const { id: orderId, number, playerId, passportNumber, paperSerial, holes, cartNumber, teeTime } = command.body;
+      const { id: orderId, number, playerId, passportNumber, paperSerial, ...chosen } = command.body;
+      const { holes, cartNumber, teeTime, caddieId } = chosen;
       const order = {
         id: orderId,
         number,
@@ -152,13 +154,29 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         paid: 0,
         lines: [],
       };
-      const round = { state: "checked_in" as const, holes, cartNumber, teeTime };
+      const round = { state: "checked_in" as const, holes, cartNumber, teeTime, caddieId };
       const passport = { orderId, number: passportNumber, paperSerial, playerId, round, lockerKey: null };
       const golf = {
-        lostKeySkuId: copy.golf?.lostKeySkuId ?? null,
+        caddies: copy.golf?.caddies ?? [],
         passports: [...(copy.golf?.passports ?? []), passport],
+        closedOrders: [],
+        lostKeySkuId: copy.golf?.lostKeySkuId ?? null,
       };
       return { ...copy, golf, openOrders: [...copy.openOrders, order] };
+    }
+    case "golf.set_caddie": {
+      const { orderId, body } = command;
+      if (copy.golf === null) return copy;
+      const passports = copy.golf.passports.map((passport) =>
+        passport.orderId === orderId ? { ...passport, round: { ...passport.round, ...body } } : passport,
+      );
+      return { ...copy, golf: { ...copy.golf, passports } };
+    }
+    case "golf.set_bag_tag": {
+      const openOrders = copy.openOrders.map((order) =>
+        order.id === command.orderId ? { ...order, externalId: command.body.bagTag } : order,
+      );
+      return { ...copy, openOrders };
     }
     case "golf.lend_locker_key": {
       const { id: loanId, keyNumber: number } = command.body;
@@ -238,6 +256,7 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         serviceTime: null,
         postedBy: staffId,
         postedAt: at,
+        terminalId: null,
         bundle: null,
       };
       const openOrders = copy.openOrders.map((order) =>
@@ -245,6 +264,20 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
           ? { ...order, version: order.version + 1, total: order.total + line.net, lines: [...order.lines, line] }
           : order,
       );
+      return { ...copy, openOrders };
+    }
+    case "order.void":
+      return { ...copy, openOrders: copy.openOrders.filter((order) => order.id !== command.orderId) };
+    case "order.void_line": {
+      const { orderId, lineId, body } = command;
+      const openOrders = copy.openOrders.map((order) => {
+        if (order.id !== orderId) return order;
+        const lines = order.lines.map((line) =>
+          line.id === lineId ? { ...line, status: "void" as const, voidReason: body.reason } : line,
+        );
+        const total = lines.reduce((sum, line) => (line.status === "void" ? sum : sum + line.net), 0);
+        return { ...order, version: order.version + 1, total, lines };
+      });
       return { ...copy, openOrders };
     }
     default:

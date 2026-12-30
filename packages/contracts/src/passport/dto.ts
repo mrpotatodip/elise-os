@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { CaddieListSchema } from "../caddie/index.ts";
+import { OrderSchema } from "../order/index.ts";
 import { LockerKeySchema } from "./locker-key.ts";
 
 // -----
@@ -25,9 +27,15 @@ export const OpenPassportBodySchema = z.strictObject({
   holes: HolesSchema.nullable().default(null),
   cartNumber: z.string().trim().min(1).max(16).nullable().default(null),
   teeTime: z.int().min(0).max(1439).nullable().default(null),
+  caddieId: z.uuidv7().nullable().default(null),
 });
 
 export const PassportParamSchema = z.object({ orderId: z.uuid() });
+
+// -----
+// The bag tag is the order's external ID (ADR 0026), so it has the same limit.
+// -----
+export const SetBagTagBodySchema = z.strictObject({ bagTag: z.string().trim().min(1).max(64) });
 
 export const PassportSchema = z.object({
   orderId: z.uuid(),
@@ -39,6 +47,7 @@ export const PassportSchema = z.object({
     holes: HolesSchema.nullable(),
     cartNumber: z.string().nullable(),
     teeTime: z.int().nullable(),
+    caddieId: z.uuid().nullable().default(null),
   }),
   // -----
   // The key that is out, else the last one lent.
@@ -46,8 +55,14 @@ export const PassportSchema = z.object({
   lockerKey: LockerKeySchema.nullable().default(null),
 });
 
+// -----
+// `closedOrders` are the paid orders of passports whose round has not ended.
+// Ended caddies are there too, to name the one a round already has.
+// -----
 export const GolfCopySchema = z.object({
   passports: z.array(PassportSchema),
+  caddies: CaddieListSchema.default([]),
+  closedOrders: z.array(OrderSchema.extend({ paid: z.int() })).default([]),
   lostKeySkuId: z.uuid().nullable().default(null),
 });
 
@@ -55,5 +70,6 @@ export type RoundState = z.infer<typeof RoundStateSchema>;
 export type Holes = z.infer<typeof HolesSchema>;
 export type OpenPassportBody = z.infer<typeof OpenPassportBodySchema>;
 export type PassportParam = z.infer<typeof PassportParamSchema>;
+export type SetBagTagBody = z.infer<typeof SetBagTagBodySchema>;
 export type Passport = z.infer<typeof PassportSchema>;
 export type GolfCopy = z.infer<typeof GolfCopySchema>;

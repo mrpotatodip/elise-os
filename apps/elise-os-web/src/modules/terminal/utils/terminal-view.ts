@@ -223,6 +223,8 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
       const marked = onPassport(view, command.orderId, { state: body.state, holesPlayed });
       return body.state === "cancelled" ? voidRoundLines(marked, command.orderId) : marked;
     }
+    case "golf.extend_round":
+      return onPassport(view, command.orderId, { holes: command.body.holes });
     case "golf.set_rating":
       return onPassport(view, command.orderId, { rating: command.body.rating });
     case "golf.set_caddie":

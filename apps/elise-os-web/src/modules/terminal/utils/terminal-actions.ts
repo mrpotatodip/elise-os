@@ -269,6 +269,7 @@ const draft = (copy: TerminalCopy, view: TillView, action: TillAction, next: Nex
       return setBagTag(view, action);
     case "passport.set_round":
     case "passport.set_rating":
+    case "passport.extend_round":
       return markRound(orderIn(view, action.orderId), action);
     case "shift.open":
       return {

@@ -216,7 +216,8 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       return { ...copy, golf: { ...copy.golf, passports } };
     }
     case "golf.set_round":
-    case "golf.set_rating": {
+    case "golf.set_rating":
+    case "golf.extend_round": {
       if (copy.golf === null) return copy;
       const marked = command.body;
       const passports = copy.golf.passports.map((passport) =>

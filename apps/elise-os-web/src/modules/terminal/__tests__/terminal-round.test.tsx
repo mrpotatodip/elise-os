@@ -44,7 +44,7 @@ const offline = async (permissions = ["round.mark"], feeSkuIds: string[] = []) =
   return api;
 };
 
-const openPassport = async (caddieId = CADDIE) => {
+const openPassport = async (caddieId = CADDIE, holes = "") => {
   await press("New passport");
   await press("New customer");
   await type("Customer name", "Pat Cruz");
@@ -52,6 +52,7 @@ const openPassport = async (caddieId = CADDIE) => {
   await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
   await type("Paper serial", "A-0001");
   await type("Caddie", caddieId);
+  if (holes !== "") await type("Holes", holes);
   await press("Open passport");
   await screen.findByRole("heading", { name: "Order FD1-00001" });
 };
@@ -168,6 +169,28 @@ describe("the round of a passport at the register", () => {
     await screen.findByText(/^Add Ball.* to FD1-00001/u);
     await shows("Total 0.00");
     expect(listed()).toHaveLength(1);
+  });
+
+  it("is extended from 9 to 18 holes offline, and the holes are sent", async () => {
+    const api = await offline([]);
+    await openPassport(CADDIE, "9");
+    await shows("Round: Checked in, 9 holes");
+    expect(screen.queryByRole("button", { name: "Extend to 9 holes" })).toBeNull();
+    await press("Extend to 18 holes");
+    await shows("Round: Checked in, 18 holes");
+    expect(screen.queryByRole("button", { name: "Extend to 18 holes" })).toBeNull();
+
+    connection(api.network, false);
+    await waitFor(() => expect(api.received.at(-1)).toMatchObject({ type: "golf.extend_round", body: { holes: 18 } }));
+    await shows("Round: Checked in, 18 holes");
+  });
+
+  it("is not extended once it ends", async () => {
+    await offline();
+    await openPassport(CADDIE, "9");
+    await press("Cancel round");
+    await shows("Round: Cancelled");
+    expect(screen.queryByRole("button", { name: /^Extend/u })).toBeNull();
   });
 
   it("is not marked by staff without the round permission", async () => {

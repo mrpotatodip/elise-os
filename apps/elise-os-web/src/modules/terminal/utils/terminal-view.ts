@@ -25,6 +25,7 @@ export type TillOrder = {
 export type TillView = {
   readonly shiftId: string | null;
   readonly orders: readonly TillOrder[];
+  readonly customers: TerminalCopy["customers"];
 };
 
 export const totalOf = (order: TillOrder) => orderTotal(order.lines);
@@ -38,6 +39,7 @@ const choiceSkus = (copy: TerminalCopy) =>
 
 const fromCopy = (copy: TerminalCopy): TillView => ({
   shiftId: copy.openShift?.id ?? null,
+  customers: copy.customers,
   orders: copy.openOrders.map((order) => ({
     id: order.id,
     number: order.number,
@@ -64,8 +66,23 @@ const onOrder = (view: TillView, orderId: string, change: (order: TillOrder) => 
 const withLines = (view: TillView, orderId: string, lines: readonly TillLine[]) =>
   onOrder(view, orderId, (order) => ({ ...order, version: order.version + 1, lines: [...order.lines, ...lines] }));
 
+// -----
+// A customer added at the counter has no group of their own, so the tenant
+// default prices them (ADR 0014).
+// -----
+const addedCustomer = (copy: TerminalCopy, id: string, name: string): TerminalCopy["customers"][number] => ({
+  id,
+  name,
+  kind: "person",
+  customerGroupId: copy.customerGroups.find((group) => group.isDefault)?.id ?? null,
+});
+
 const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): TillView => {
   switch (command.type) {
+    case "customer.add": {
+      const { partyId, name } = command.body;
+      return { ...view, customers: [...view.customers, addedCustomer(copy, partyId, name)] };
+    }
     case "shift.open":
       return { ...view, shiftId: command.body.id };
     case "shift.close":

@@ -2,6 +2,7 @@ import type { QueueEntry } from "../schemas/terminal-queue.ts";
 
 const REASONS = new Map([
   ["NOT_FOUND", "the server does not have the order or item"],
+  ["COMMAND_FAILED", "the server could not record it"],
   ["STAFF_NOT_ALLOWED", "this staff member cannot work at this store"],
   ["STAFF_ENDED", "this staff member's role had ended"],
   ["PRICE_DATA_STALE", "the prices were older than this terminal's last download"],

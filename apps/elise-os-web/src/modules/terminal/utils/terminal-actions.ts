@@ -21,6 +21,7 @@ export const newId = () => idAt<"Command">(parseInstant(Date.now()), crypto.getR
 export type TillAction =
   | { readonly type: "shift.open"; readonly openingFloat: number }
   | { readonly type: "shift.close"; readonly countedCash: number; readonly reason: string }
+  | { readonly type: "customer.add"; readonly partyId: string; readonly name: string }
   | { readonly type: "order.open"; readonly orderId: string; readonly customerId: string | null }
   | { readonly type: "item.add"; readonly orderId: string; readonly skuId: string; readonly choiceIds: string[] }
   | { readonly type: "cash.pay"; readonly orderId: string; readonly tendered: number };
@@ -135,6 +136,10 @@ const draft = (copy: TerminalCopy, view: TillView, action: TillAction, number: s
       const body = { countedCash, reason };
       return { label: "Close shift", type: "shift.close" as const, shiftId: openShiftOf(view), body };
     }
+    case "customer.add": {
+      const body = { partyId: action.partyId, name: action.name };
+      return { label: `Add customer ${action.name}`, type: "customer.add" as const, body };
+    }
     case "order.open": {
       const body = { id: action.orderId, number, customerId: action.customerId };
       return { label: `Open order ${number}`, type: "order.open" as const, body };
@@ -168,7 +173,9 @@ export const queueAction =
     if (copy === null) throw new TillRefusal("This terminal has no terminal copy yet");
     const opening = action.type === "order.open";
     const counter = opening ? till.counter + 1 : till.counter;
-    const { label, ...sent } = draft(copy, tillView(copy, queue), action, orderNumber(terminalCode, counter), at);
+    const view = tillView(copy, queue);
+    const known = { ...copy, customers: view.customers };
+    const { label, ...sent } = draft(known, view, action, orderNumber(terminalCode, counter), at);
     const envelope = { commandId: newId(), staffId, at: new Date(at).toISOString() };
     const entry: QueueEntry = {
       command: SyncCommandSchema.parse({ ...envelope, ...sent }),

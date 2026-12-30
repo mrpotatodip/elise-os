@@ -13,6 +13,7 @@ import { skuName, tillItems } from "../utils/terminal-catalogue.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
 import { dueOf, type TillOrder } from "../utils/terminal-view.ts";
 import { TerminalItems } from "./terminal-items.tsx";
+import { TerminalNewCustomer } from "./terminal-new-customer.tsx";
 import { TerminalOrder } from "./terminal-order.tsx";
 import { TerminalScreen } from "./terminal-screen.tsx";
 
@@ -36,6 +37,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
   const [search, setSearch] = useState("");
   const [change, setChange] = useState<number | null>(null);
   const order = orders.find((each) => each.id === chosen);
+  const picked = copy.customers.find((each) => each.id === customerId);
   const nameOf = (each: TillOrder) =>
     copy.customers.find((customer) => customer.id === each.customerId)?.name ?? "Walk-in";
   const wanted = search.trim().toLowerCase();
@@ -46,7 +48,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
   };
   const openOrder = () => {
     const orderId = newId();
-    const action = { type: "order.open" as const, orderId, customerId: customerId === "" ? null : customerId };
+    const action = { type: "order.open" as const, orderId, customerId: picked?.id ?? null };
     setSearch("");
     queue.mutate(action, { onSuccess: () => choose(orderId) });
   };
@@ -78,7 +80,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
           {copy.customers.length === 0 ? null : (
             <label className="block space-y-1">
               <span className="block text-sm font-medium">Customer</span>
-              <Select value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
+              <Select value={picked?.id ?? ""} onChange={(event) => setCustomerId(event.target.value)}>
                 <option value="">No customer</option>
                 {copy.customers.map((customer) => (
                   <option key={customer.id} value={customer.id}>
@@ -88,6 +90,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
               </Select>
             </label>
           )}
+          <TerminalNewCustomer queue={queue} onAdded={setCustomerId} />
           <ul className="-mx-6 grid min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-y-auto px-6 pt-1 pb-8">
             {found.map((each) => (
               <li key={each.id}>

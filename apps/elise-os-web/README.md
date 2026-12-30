@@ -1,6 +1,6 @@
 # elise-os-web
 
-The web app: TanStack Start on Cloudflare Workers. Today it is the terminal: it installs on a tablet, pairs with a pairing code and signs staff in with their staff PIN, with or without a connection; five wrong tries lock a staff member until a manager unlocks them online (ADR 0021). A signed-in cashier opens a shift and orders, takes cash and closes the shift with or without a connection: actions queue on the device and are sent when it returns (ADR 0020).
+The web app: TanStack Start on Cloudflare Workers. Today it is the terminal: it installs on a tablet, pairs with a pairing code and signs staff in with their staff PIN, with or without a connection; five wrong tries lock a staff member until a manager unlocks them online (ADR 0021). A signed-in cashier opens a shift and orders, adds a customer by name, takes cash and closes the shift with or without a connection: actions queue on the device and are sent when it returns (ADR 0020).
 
 ## Local development
 

@@ -1,0 +1,93 @@
+import type { PairedTerminal, StaffSession, TerminalStaffListItem } from "@repo/contracts";
+import { useState } from "react";
+
+import { Button } from "#/components/ui/button";
+
+import { useTerminalStaff } from "../hooks/use-terminal.ts";
+import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
+import { initialsOf } from "../utils/terminal-initials.ts";
+import { codeOf, signInProblem } from "../utils/terminal-problems.ts";
+import { TerminalNewPin } from "./terminal-new-pin.tsx";
+import { TerminalPinPad } from "./terminal-pin-pad.tsx";
+import { TerminalUnpaired } from "./terminal-unpaired.tsx";
+
+export type TerminalSignInProps = {
+  readonly pairing: PairedTerminal;
+  readonly onSignedIn: (session: StaffSession) => void;
+};
+
+export function TerminalSignIn({ pairing, onSignedIn }: TerminalSignInProps) {
+  const staff = useTerminalStaff(pairing);
+  const [chosen, setChosen] = useState<TerminalStaffListItem | null>(null);
+  const { signIn } = useTerminalActions();
+  const leave = () => {
+    signIn.reset();
+    setChosen(null);
+  };
+
+  const revoked = [staff.error, signIn.error].some((error) => error !== null && codeOf(error) === "UNAUTHORIZED");
+  if (revoked) return <TerminalUnpaired />;
+
+  if (chosen === null) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-3xl font-bold">Who is signing in?</h1>
+        {staff.isPending ? <p role="status">Loading staff…</p> : null}
+        {staff.error === null ? null : (
+          <div className="space-y-3">
+            <p role="alert" className="text-destructive">
+              {staff.error.message}
+            </p>
+            <Button variant="secondary" disabled={staff.isFetching} onClick={() => void staff.refetch()}>
+              Try again
+            </Button>
+          </div>
+        )}
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {staff.data?.map((member) => (
+            <li key={member.id}>
+              <Button variant="secondary" size="tile" className="w-full" onClick={() => setChosen(member)}>
+                <span aria-hidden className="text-2xl text-primary">
+                  {initialsOf(member.name)}
+                </span>
+                {member.name}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  if (signIn.error !== null && codeOf(signIn.error) === "PIN_NOT_SET") {
+    return (
+      <div className="space-y-5 text-center">
+        <TerminalNewPin name={chosen.name} message={signIn.error.message} onDone={signIn.reset} />
+        <Button variant="ghost" onClick={leave}>
+          Someone else
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5 text-center">
+      <h1 className="text-3xl font-bold">{chosen.name}</h1>
+      <p className="text-muted-foreground">Enter your staff PIN.</p>
+      {signIn.error === null ? null : (
+        <p role="alert" className="font-medium text-destructive">
+          {signInProblem(signIn.error, chosen.name)}
+        </p>
+      )}
+      <TerminalPinPad
+        pending={signIn.isPending}
+        onSubmit={(pin) =>
+          signIn.mutate({ credential: pairing.credential, staffId: chosen.id, pin }, { onSuccess: onSignedIn })
+        }
+      />
+      <Button variant="ghost" onClick={leave}>
+        Someone else
+      </Button>
+    </div>
+  );
+}

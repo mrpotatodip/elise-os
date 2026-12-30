@@ -10,6 +10,7 @@
     ".skills-store/**",
     ".agents/**",
     "pnpm-lock.yaml",
-    "**/*.gen.ts"
+    "**/*.gen.ts",
+    "**/worker-configuration.d.ts"
   ]
 }

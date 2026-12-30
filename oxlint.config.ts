@@ -48,8 +48,47 @@ const domainOverride = (folder: string): OxlintOverride => {
   };
 };
 
+// -----
+// The web app (React 8.1). An effect hook is refused at the import; a file that
+// really syncs with something outside React gets an override here with the reason.
+// -----
+const WEB_APP_OVERRIDES: OxlintOverride[] = [
+  {
+    files: ["apps/elise-os-web/src/**"],
+    plugins: ["typescript", "unicorn", "oxc", "vitest", "promise", "node", "import", "react", "jsx-a11y"],
+    rules: {
+      "react/react-in-jsx-scope": "off",
+      "import/no-default-export": "error",
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "hono/client", message: "No Hono RPC client: call the API through `apiClient` (React 3.1)." },
+            {
+              name: "react",
+              importNames: ["useEffect", "useLayoutEffect", "useInsertionEffect"],
+              message: "No effect hooks (React 6.1).",
+            },
+          ],
+          patterns: [FORBID_DEEP_IMPORT],
+        },
+      ],
+    },
+  },
+  // -----
+  // `interface Register` is how TanStack Router's types are extended.
+  // -----
+  { files: ["apps/elise-os-web/src/router.tsx"], rules: { "typescript/consistent-type-definitions": "off" } },
+];
+
 export default defineConfig({
-  ignorePatterns: ["packages/oxlint-*/**", "**/node_modules/**", "**/dist/**"],
+  ignorePatterns: [
+    "packages/oxlint-*/**",
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/*.gen.ts",
+    "**/worker-configuration.d.ts",
+  ],
   plugins: ["typescript", "unicorn", "oxc", "vitest", "promise", "node"],
   categories: {
     correctness: "error",
@@ -96,6 +135,7 @@ export default defineConfig({
   },
   overrides: [
     ...DOMAIN_PACKAGES.map(domainOverride),
+    ...WEB_APP_OVERRIDES,
     // -----
     // A module's handlers and queries return effects and never run one
     // (Effect 4).

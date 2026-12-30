@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #f5f3ee;
+  --color-foreground: #17211f;
+  --color-card: #ffffff;
+  --color-muted: #e9e6de;
+  --color-muted-foreground: #56635f;
+  --color-border: #cfcabd;
+  --color-primary: #0f5f63;
+  --color-primary-foreground: #ffffff;
+  --color-destructive: #a8261c;
+  --color-ring: #0f5f63;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    overflow-wrap: anywhere;
+  }
+}

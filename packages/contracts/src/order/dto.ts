@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { BundlePricingSchema } from "../bundle/index.ts";
+
 // -----
 // The terminal's code, then the device's counter, padded to five digits and
 // with no other leading zero, so one counter value has one number.
@@ -52,6 +54,27 @@ export const OrderLineSchema = z.object({
   serviceTime: z.iso.datetime().nullable(),
   postedBy: z.uuid(),
   postedAt: z.iso.datetime(),
+  bundle: z
+    .object({ id: z.uuid(), skuId: z.uuid(), allOrNothing: z.boolean(), pricing: BundlePricingSchema })
+    .nullable(),
+});
+
+export const SellBundleBodySchema = z.strictObject({
+  id: z.uuidv7(),
+  skuId: z.uuidv7(),
+  quantity: z.int32().positive(),
+  priceDataVersion: z.int().nonnegative(),
+  serviceTime: z.iso.datetime({ offset: true }).optional(),
+  note: z.string().trim().min(1).max(500).optional(),
+  lineIds: z.array(z.uuidv7()).min(1),
+});
+
+export const OrderBundleSchema = z.object({
+  id: z.uuid(),
+  skuId: z.uuid(),
+  allOrNothing: z.boolean(),
+  total: z.int(),
+  lines: z.array(OrderLineSchema),
 });
 
 export const OrderSchema = z.object({
@@ -82,3 +105,5 @@ export type OpenOrderBody = z.infer<typeof OpenOrderBodySchema>;
 export type AddOrderLineBody = z.infer<typeof AddOrderLineBodySchema>;
 export type OrderLine = z.infer<typeof OrderLineSchema>;
 export type Order = z.infer<typeof OrderSchema>;
+export type SellBundleBody = z.infer<typeof SellBundleBodySchema>;
+export type OrderBundle = z.infer<typeof OrderBundleSchema>;

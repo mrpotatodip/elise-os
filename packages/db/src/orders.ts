@@ -85,6 +85,21 @@ export async function insertOrderLine(
   await tx.insert(posOrderLineModifiers).values(rows);
 }
 
+export async function insertBundleLines(tx: Tx, tenantId: Id<"Tenant">, lines: readonly NewOrderLine[]): Promise<void> {
+  await tx.insert(posOrderLines).values(lines.map((line) => ({ tenantId, ...line })));
+}
+
+// -----
+// A bundle line has no modifier choices.
+// -----
+export function listBundleLines(tx: Tx, tenantId: Id<"Tenant">, bundleId: string) {
+  return tx
+    .select()
+    .from(posOrderLines)
+    .where(and(eq(posOrderLines.tenantId, tenantId), eq(posOrderLines.bundleId, bundleId)))
+    .orderBy(asc(posOrderLines.id));
+}
+
 async function withModifiers(tx: Tx, tenantId: Id<"Tenant">, lines: (typeof posOrderLines.$inferSelect)[]) {
   if (lines.length === 0) return [];
   const modifiers = await tx

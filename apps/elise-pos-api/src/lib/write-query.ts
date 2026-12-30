@@ -24,6 +24,8 @@ const REFUSALS: ReadonlyMap<string, { readonly code: string; readonly message: s
     { code: "PRICE_ROW_EXISTS", message: "This list already has this price row from that date" },
   ],
   ["pos_channels_tenantId_key_unique", { code: "CHANNEL_KEY_TAKEN", message: "A channel has this key" }],
+  ["pos_bundles_tenant_id_sku_id_pk", { code: "BUNDLE_EXISTS", message: "This SKU is already a bundle" }],
+  ["pos_order_lines_tenant_id_id_pk", { code: "ORDER_LINE_ID_TAKEN", message: "An order line has this ID" }],
   [
     "party_customer_groups_tenantId_key_unique",
     { code: "CUSTOMER_GROUP_KEY_TAKEN", message: "A customer group has this key" },

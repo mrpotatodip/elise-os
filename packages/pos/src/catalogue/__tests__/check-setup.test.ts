@@ -8,6 +8,7 @@ import {
   golfBundles,
   golfData,
   greenFee18,
+  greenFee9,
   id,
   member,
   newCap,
@@ -79,6 +80,17 @@ describe("checkBundle", () => {
     { problem: "missing_standard_price", bundle: bundleOf([{ skuId: newCap, quantity: 1, pricing: "share" }]) },
   ])("refuses a bundle with $problem", ({ problem, bundle }) => {
     expect(checkBundle(bundle, golfData(), today)).toContain(problem);
+  });
+
+  it.each<{ when: string; bundle: Bundle }>([
+    { when: "it contains itself", bundle: bundleOf([{ skuId: package18, quantity: 1, pricing: "share" }]) },
+    {
+      when: "it is a part of another bundle",
+      bundle: { skuId: greenFee9, allOrNothing: false, components: [{ skuId: towel, quantity: 1, pricing: "share" }] },
+    },
+  ])("refuses a bundle inside a bundle, when $when", ({ bundle }) => {
+    const data = { ...golfData(), bundles: new Map([...golfBundles].filter(([skuId]) => skuId === round27)) };
+    expect(checkBundle(bundle, data, today)).toContain("contains_a_bundle");
   });
 
   it("refuses a bundle whose share weights are all zero", () => {

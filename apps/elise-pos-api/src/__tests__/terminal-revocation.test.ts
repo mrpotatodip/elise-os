@@ -79,6 +79,7 @@ describe("revoking a terminal", () => {
       "POST /terminal/customers",
       "POST /terminal/order-groups",
       "POST /terminal/orders",
+      "POST /terminal/orders/:orderId/bundles",
       "POST /terminal/orders/:orderId/lines",
       "POST /terminal/session",
       "POST /terminal/shifts",

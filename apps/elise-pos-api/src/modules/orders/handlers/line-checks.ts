@@ -11,16 +11,23 @@ import { priceRefused } from "#/lib/price-refusals";
 
 const refuse = (status: 403 | 409 | 422, code: string, message: string) => new Refused({ status, code, message });
 
-export const sellableSku = (data: PriceData, sale: Sale): Effect.Effect<Sku, NotFound | Refused> => {
+export const soldSku = (data: PriceData, sale: Sale): Effect.Effect<Sku, NotFound | Refused> => {
   const sku = data.skus.get(sale.skuId);
   if (sku === undefined) return Effect.fail(new NotFound());
   if (sku.archived) return Effect.fail(priceRefused("sku_archived"));
   if (!sku.soldAlone) {
     return Effect.fail(refuse(409, "SKU_NOT_SOLD_ALONE", "This add-on is sold only as a choice on another line"));
   }
-  if (data.bundles.has(sku.id)) return Effect.fail(refuse(409, "BUNDLE_NOT_SOLD_YET", "A bundle cannot be sold yet"));
   return Effect.succeed(sku);
 };
+
+export const sellableSku = (data: PriceData, sale: Sale): Effect.Effect<Sku, NotFound | Refused> =>
+  soldSku(data, sale).pipe(
+    Effect.filterOrFail(
+      (sku) => !data.bundles.has(sku.id),
+      () => refuse(409, "SKU_IS_BUNDLE", "A bundle is sold with its component lines"),
+    ),
+  );
 
 export const pickedSkus = (
   tx: Tx,

@@ -16,6 +16,7 @@ export function resolveBundle(sale: Sale, data: PriceData): ResolvedBundle | Bun
   const shareStandards: number[] = [];
 
   for (const [index, component] of bundle.components.entries()) {
+    if (data.skus.get(component.skuId)?.archived === true) return { refused: "sku_archived", skuId: component.skuId };
     if (component.pricing === "fixed") {
       const price = resolvePrice({ ...sale, skuId: component.skuId }, data);
       if ("refused" in price) return price;
@@ -25,6 +26,8 @@ export function resolveBundle(sale: Sale, data: PriceData): ResolvedBundle | Bun
         pricing: "fixed",
         amount: price.unitPrice * component.quantity,
         standardPrice: price.standardPrice,
+        unitPrice: price.unitPrice,
+        priceRowId: price.priceRowId,
       });
       continue;
     }
@@ -44,12 +47,15 @@ export function resolveBundle(sale: Sale, data: PriceData): ResolvedBundle | Bun
     const fixedLine = fixed.get(index);
     if (fixedLine !== undefined) return fixedLine;
     const position = shareIndexes.indexOf(index);
+    const amount = shares[position] ?? 0;
     return {
       skuId: component.skuId,
       quantity: component.quantity,
       pricing: "share",
-      amount: shares[position] ?? 0,
+      amount,
       standardPrice: shareStandards[position] ?? 0,
+      unitPrice: Math.trunc(amount / component.quantity),
+      priceRowId: head.priceRowId,
     };
   });
   return { bundle: head, lines };

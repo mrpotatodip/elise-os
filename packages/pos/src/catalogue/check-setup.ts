@@ -46,7 +46,13 @@ export function findPriceRowTie(candidate: PriceRow, rows: readonly PriceRow[]):
 
 export function checkBundle(bundle: Bundle, data: PriceData, date: BusinessDate): BundleProblem[] {
   const problems = new Set<BundleProblem>();
-  if (bundle.components.some((component) => data.bundles.has(component.skuId))) problems.add("contains_a_bundle");
+  const holdsBundle = bundle.components.some(
+    (component) => component.skuId === bundle.skuId || data.bundles.has(component.skuId),
+  );
+  const heldByBundle = [...data.bundles.values()].some((other) =>
+    other.components.some((component) => component.skuId === bundle.skuId),
+  );
+  if (holdsBundle || heldByBundle) problems.add("contains_a_bundle");
   const shares = bundle.components.filter((component) => component.pricing === "share");
   if (shares.length === 0) problems.add("no_share_component");
 

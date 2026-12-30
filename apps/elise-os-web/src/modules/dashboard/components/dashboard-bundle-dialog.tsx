@@ -3,7 +3,8 @@ import type { Bundle, Sku } from "@repo/contracts";
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "#/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 
-import { useDashboardBundle, useDashboardMayEditCatalogue } from "../hooks/use-dashboard-catalogue.ts";
+import { useDashboardBundle } from "../hooks/use-dashboard-catalogue.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { useDashboardSkuNames } from "../hooks/use-dashboard-sku-names.ts";
 import { DashboardBundleForm } from "./dashboard-bundle-form.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
@@ -12,7 +13,7 @@ export type DashboardBundleDialogProps = { readonly sku: Sku; readonly onClose: 
 
 export function DashboardBundleDialog({ sku, onClose }: DashboardBundleDialogProps) {
   const bundle = useDashboardBundle(sku.id);
-  const mayEdit = useDashboardMayEditCatalogue();
+  const mayEdit = useDashboardMay("catalogue.manage");
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent>

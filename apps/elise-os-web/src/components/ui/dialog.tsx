@@ -13,7 +13,7 @@ export function DialogContent({ className, children, ...props }: DialogPrimitive
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
         forceRender
-        className="fixed inset-0 z-50 bg-black/30 backdrop-blur-md transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
+        className="fixed inset-0 z-50 bg-overlay backdrop-blur-md transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
       />
       <DialogPrimitive.Popup
         className={cn(

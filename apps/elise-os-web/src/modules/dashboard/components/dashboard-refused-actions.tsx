@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { SyncAction, SyncActionQuery } from "@repo/contracts";
+import { RESOLVED_SYNC_ACTIONS_LIMIT, type SyncAction, type SyncActionQuery } from "@repo/contracts";
 
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -9,6 +9,7 @@ import { Card } from "#/components/ui/card";
 import { useDashboardStoreDetail } from "../hooks/use-dashboard-shifts.ts";
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
 import { useDashboardSyncActions } from "../hooks/use-dashboard-sync-actions.ts";
+import { codeWords } from "../utils/dashboard-code-words.ts";
 import { formatMoment } from "../utils/dashboard-moments.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
@@ -25,15 +26,6 @@ const STATUSES = [
   ["open", "To resolve"],
   ["resolved", "Resolved"],
 ] as const;
-
-// -----
-// `order.add_line` reads "Order add line", `SHIFT_MISSING` reads "Shift
-// missing": a code added later still reads as words.
-// -----
-const words = (code: string) => {
-  const text = code.replaceAll(/[._]/g, " ").toLowerCase();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
 
 export function DashboardRefusedActions(props: DashboardRefusedActionsProps) {
   const store = useDashboardStore();
@@ -87,8 +79,10 @@ function StoreActions({
           ))}
         </ul>
       )}
-      {status === "resolved" && actions.data?.length === 50 ? (
-        <p className="text-sm text-muted-foreground">The 50 most recently resolved are shown.</p>
+      {status === "resolved" && actions.data?.length === RESOLVED_SYNC_ACTIONS_LIMIT ? (
+        <p className="text-sm text-muted-foreground">
+          The {RESOLVED_SYNC_ACTIONS_LIMIT} most recently resolved are shown.
+        </p>
       ) : null}
       {resolving === undefined ? null : (
         <DashboardResolveDialog storeId={storeId} commandId={resolving} onClose={() => setResolving(undefined)} />
@@ -108,12 +102,12 @@ function ActionCard({ action, timeZone, onResolve }: ActionCardProps) {
   return (
     <Card className="grid gap-3 p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">{words(action.type)}</h2>
+        <h2 className="font-semibold">{codeWords(action.type)}</h2>
         <div className="flex flex-wrap gap-2">
-          {action.code === null ? null : <Badge variant="destructive">Refused: {words(action.code)}</Badge>}
+          {action.code === null ? null : <Badge variant="destructive">Refused: {codeWords(action.code)}</Badge>}
           {action.flags.map((flag) => (
             <Badge key={flag} variant="warning">
-              {words(flag)}
+              {codeWords(flag)}
             </Badge>
           ))}
         </div>

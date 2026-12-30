@@ -6,7 +6,8 @@ import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 
 import { useDashboardPriceActions } from "../hooks/use-dashboard-price-actions.ts";
-import { useDashboardChannels, useDashboardMayEditPrices } from "../hooks/use-dashboard-prices.ts";
+import { useDashboardChannels } from "../hooks/use-dashboard-prices.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { DashboardChannelFormSchema } from "../schemas/dashboard-price-forms.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
@@ -15,7 +16,7 @@ import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 export function DashboardChannels() {
   const channels = useDashboardChannels();
-  const mayEdit = useDashboardMayEditPrices();
+  const mayEdit = useDashboardMay("price.manage");
   return (
     <>
       <Link to="/dashboard/price-lists" className="text-sm text-muted-foreground underline-offset-4 hover:underline">

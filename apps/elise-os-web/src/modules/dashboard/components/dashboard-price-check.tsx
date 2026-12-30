@@ -7,21 +7,18 @@ import type { QuoteQuery } from "@repo/contracts";
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
-import { formatAmount } from "#/lib/money";
 
 import { useDashboardProducts } from "../hooks/use-dashboard-catalogue.ts";
-import {
-  useDashboardChannels,
-  useDashboardCustomerGroups,
-  useDashboardPriceLists,
-  useDashboardQuote,
-} from "../hooks/use-dashboard-prices.ts";
+import { useDashboardMoney } from "../hooks/use-dashboard-money.ts";
+import { useDashboardChannels, useDashboardPriceLists, useDashboardQuote } from "../hooks/use-dashboard-prices.ts";
+import { useDashboardCustomerGroups } from "../hooks/use-dashboard-customers.ts";
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
-import { useDashboardMe, useDashboardStores } from "../hooks/use-dashboard.ts";
+import { useDashboardStores, useDashboardTenantId } from "../hooks/use-dashboard.ts";
 import { DashboardPriceCheckFormSchema, type DashboardPriceCheckForm } from "../schemas/dashboard-price-forms.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { dashboardSkuOptions } from "../utils/dashboard-sku-options.ts";
 import { storeMoment } from "../utils/dashboard-time.ts";
+import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
@@ -33,11 +30,12 @@ const anyOf = (rows: readonly { readonly id: string; readonly name: string }[] |
 
 export function DashboardPriceCheck() {
   const products = useDashboardProducts({ archived: "false" });
-  const stores = useDashboardStores(useDashboardMe().data?.tenantId ?? "");
+  const stores = useDashboardStores(useDashboardTenantId());
   const picked = useDashboardStore();
   const groups = useDashboardCustomerGroups();
   const channels = useDashboardChannels();
   const lists = useDashboardPriceLists();
+  const money = useDashboardMoney();
   const [query, setQuery] = useState<QuoteQuery>();
   const quote = useDashboardQuote(query);
   const defaults: DashboardPriceCheckForm = {
@@ -91,6 +89,11 @@ export function DashboardPriceCheck() {
             void form.handleSubmit();
           }}
         >
+          {products.data === undefined ? (
+            <div className="col-span-full">
+              <DashboardLoadState error={products.error} onRetry={() => void products.refetch()} />
+            </div>
+          ) : null}
           {selects.map((select) => (
             <form.Field key={select.name} name={select.name}>
               {(field) => (
@@ -126,10 +129,10 @@ export function DashboardPriceCheck() {
             <Alert>{dashboardProblem(quote.error)}</Alert>
           ) : quote.data ? (
             <p>
-              <span className="text-2xl font-semibold tabular-nums">{formatAmount(quote.data.unitPrice)}</span>
+              <span className="text-2xl font-semibold tabular-nums">{money(quote.data.unitPrice)}</span>
               <span className="ml-3 text-muted-foreground">
                 {lists.data?.find((list) => list.id === quote.data?.priceListId)?.name}, standard price{" "}
-                {formatAmount(quote.data.standardPrice)}
+                {money(quote.data.standardPrice)}
               </span>
             </p>
           ) : null}

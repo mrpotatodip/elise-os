@@ -6,6 +6,7 @@ import { Field } from "#/components/ui/field";
 import { Input } from "#/components/ui/input";
 
 import { useDashboardStaffActions } from "../hooks/use-dashboard-staff-actions.ts";
+import { useDashboardMe } from "../hooks/use-dashboard.ts";
 import { DashboardStaffAddFormSchema, type DashboardStaffAddForm } from "../schemas/dashboard-staff-form.ts";
 import { DashboardStaffDialog } from "./dashboard-staff-dialog.tsx";
 import { DashboardStaffPinField } from "./dashboard-staff-pin-field.tsx";
@@ -21,8 +22,9 @@ const EMPTY: DashboardStaffAddForm = { name: "", roleId: "", storeIds: null, pin
 
 export function DashboardStaffAdd({ stores, onClose }: DashboardStaffAddProps) {
   const { addStaff } = useDashboardStaffActions();
+  const allStores = useDashboardMe().data?.allStores === true;
   const form = useForm({
-    defaultValues: EMPTY,
+    defaultValues: allStores ? EMPTY : { ...EMPTY, storeIds: [] },
     validators: { onSubmit: DashboardStaffAddFormSchema },
     onSubmit: ({ value }) => addStaff.mutate({ ...value, name: value.name.trim() }, { onSuccess: onClose }),
   });
@@ -67,6 +69,7 @@ export function DashboardStaffAdd({ stores, onClose }: DashboardStaffAddProps) {
         {(field) => (
           <DashboardStaffStoresField
             stores={stores}
+            offersAll={allStores}
             value={field.state.value}
             onChange={field.handleChange}
             message={field.state.meta.errors[0]?.message}

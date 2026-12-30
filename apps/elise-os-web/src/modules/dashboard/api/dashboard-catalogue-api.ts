@@ -27,13 +27,7 @@ import {
   type UpdateSkuBody,
 } from "@repo/contracts";
 
-import { ApiFailure, apiClient } from "#/lib/api-client";
-
-const json = (method: string, body: string): RequestInit => ({
-  method,
-  headers: { "content-type": "application/json" },
-  body,
-});
+import { ApiFailure, apiClient, json } from "#/lib/api-client";
 
 export const dashboardCatalogueApi = (send: typeof fetch) => {
   const api = apiClient(send);

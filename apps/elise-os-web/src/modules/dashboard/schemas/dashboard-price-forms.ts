@@ -4,18 +4,25 @@ import { PriceDaySchema } from "@repo/contracts";
 
 import { parseAmount } from "#/lib/money";
 
-export const DashboardPriceListFormSchema = z
-  .object({
-    name: z.string().trim().min(1, "Enter a name"),
-    priority: z.string().regex(/^[1-9]\d{0,8}$/u, "Enter a whole number of 1 or more"),
-    active: z.boolean(),
-    validFrom: z.string(),
-    validTo: z.string(),
-    days: z.array(PriceDaySchema).min(1, "Pick at least one day"),
-    windowStart: z.string(),
-    windowEnd: z.string(),
-    storeIds: z.array(z.string()),
-  })
+// -----
+// The standard list shows its name only, so nothing else of it is checked.
+// -----
+export const DashboardStandardListFormSchema = z.object({
+  name: z.string().trim().min(1, "Enter a name"),
+  priority: z.string(),
+  active: z.boolean(),
+  validFrom: z.string(),
+  validTo: z.string(),
+  days: z.array(PriceDaySchema),
+  windowStart: z.string(),
+  windowEnd: z.string(),
+  storeIds: z.array(z.string()),
+});
+
+export const DashboardPriceListFormSchema = DashboardStandardListFormSchema.extend({
+  priority: z.string().regex(/^[1-9]\d{0,8}$/u, "Enter a whole number of 1 or more"),
+  days: z.array(PriceDaySchema).min(1, "Pick at least one day"),
+})
   .refine((list) => list.validFrom === "" || list.validTo === "" || list.validFrom <= list.validTo, {
     path: ["validTo"],
     message: "A list cannot end before it starts",

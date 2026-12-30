@@ -2,8 +2,8 @@ import type { CategorySold, TenderMoney } from "@repo/contracts";
 
 import { Card } from "#/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { formatAmount } from "#/lib/money";
 
+import { useDashboardMoney } from "../hooks/use-dashboard-money.ts";
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
 import { useDashboardDailySummary } from "../hooks/use-dashboard-summary.ts";
 import { DashboardBusinessDate } from "./dashboard-business-date.tsx";
@@ -50,6 +50,7 @@ function Summary({ storeId, date }: { readonly storeId: string; readonly date: s
 }
 
 function MoneyTable({ money }: { readonly money: readonly TenderMoney[] }) {
+  const amountOf = useDashboardMoney();
   if (money.length === 0) return <p className="text-sm text-muted-foreground">No money moved on this date.</p>;
   return (
     <Card>
@@ -67,10 +68,10 @@ function MoneyTable({ money }: { readonly money: readonly TenderMoney[] }) {
           {money.map((tender) => (
             <TableRow key={tender.tenderTypeId}>
               <TableCell className={NARROW}>{tender.tenderName}</TableCell>
-              <TableCell className={AMOUNT}>{formatAmount(tender.sales)}</TableCell>
-              <TableCell className={AMOUNT}>{formatAmount(tender.tips)}</TableCell>
-              <TableCell className={AMOUNT}>{formatAmount(tender.paidIn)}</TableCell>
-              <TableCell className={AMOUNT}>{formatAmount(tender.payouts)}</TableCell>
+              <TableCell className={AMOUNT}>{amountOf(tender.sales)}</TableCell>
+              <TableCell className={AMOUNT}>{amountOf(tender.tips)}</TableCell>
+              <TableCell className={AMOUNT}>{amountOf(tender.paidIn)}</TableCell>
+              <TableCell className={AMOUNT}>{amountOf(tender.payouts)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -80,6 +81,7 @@ function MoneyTable({ money }: { readonly money: readonly TenderMoney[] }) {
 }
 
 function SoldTable({ sold }: { readonly sold: readonly CategorySold[] }) {
+  const amountOf = useDashboardMoney();
   if (sold.length === 0) return <p className="text-sm text-muted-foreground">Nothing was sold on this date.</p>;
   return (
     <Card>
@@ -98,9 +100,9 @@ function SoldTable({ sold }: { readonly sold: readonly CategorySold[] }) {
             <TableRow key={category.categoryId}>
               <TableCell className={NARROW}>{category.categoryName}</TableCell>
               <TableCell className={AMOUNT}>{category.paid.quantity}</TableCell>
-              <TableCell className={AMOUNT}>{formatAmount(category.paid.net)}</TableCell>
+              <TableCell className={AMOUNT}>{amountOf(category.paid.net)}</TableCell>
               <TableCell className={AMOUNT}>{category.open.quantity}</TableCell>
-              <TableCell className={AMOUNT}>{formatAmount(category.open.net)}</TableCell>
+              <TableCell className={AMOUNT}>{amountOf(category.open.net)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

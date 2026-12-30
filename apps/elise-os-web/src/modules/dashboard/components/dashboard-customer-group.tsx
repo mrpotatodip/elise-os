@@ -4,7 +4,8 @@ import { Alert } from "#/components/ui/alert";
 import { Card } from "#/components/ui/card";
 
 import { useDashboardCustomerActions } from "../hooks/use-dashboard-customer-actions.ts";
-import { useDashboardCustomerGroups, useDashboardMayManageCustomers } from "../hooks/use-dashboard-customers.ts";
+import { useDashboardCustomerGroups } from "../hooks/use-dashboard-customers.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
@@ -13,7 +14,7 @@ export type DashboardCustomerGroupProps = { readonly party: Party };
 
 export function DashboardCustomerGroup({ party }: DashboardCustomerGroupProps) {
   const groups = useDashboardCustomerGroups();
-  const mayManage = useDashboardMayManageCustomers();
+  const mayManage = useDashboardMay("customer.manage");
   const { setGroup } = useDashboardCustomerActions();
   const fallback = groups.data?.find((group) => group.isDefault);
   const unset = fallback === undefined ? "No group" : `Default (${fallback.name})`;

@@ -5,7 +5,8 @@ import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 
-import { useDashboardMayEditCatalogue, useDashboardModifierGroups } from "../hooks/use-dashboard-catalogue.ts";
+import { useDashboardModifierGroups } from "../hooks/use-dashboard-catalogue.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { useDashboardSkuNames } from "../hooks/use-dashboard-sku-names.ts";
 import { modifierPicks } from "../utils/dashboard-modifier-picks.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
@@ -15,7 +16,7 @@ import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 export function DashboardModifierGroups() {
   const groups = useDashboardModifierGroups();
   const skuName = useDashboardSkuNames();
-  const mayEdit = useDashboardMayEditCatalogue();
+  const mayEdit = useDashboardMay("catalogue.manage");
   const [adding, setAdding] = useState(false);
 
   return (

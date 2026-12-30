@@ -276,6 +276,15 @@ describe("another tenant's catalogue IDs answer not found", () => {
     expect(await send()).toEqual(notFound);
   });
 
+  it.each([
+    ["/pos/categories", "category"],
+    ["/pos/tax-classes", "tax"],
+  ])("and their rows are not in my list at %s", async (path, noun) => {
+    const listed = JSON.stringify((await session.call("GET", path)).body);
+    expect(listed).toContain(`Mine ${noun}`);
+    expect(listed).not.toContain(`Theirs ${noun}`);
+  });
+
   it("and leave no row behind", async () => {
     await session.call("POST", "/pos/modifier-groups", { name: "Half", choices: [{ skuId: theirs.skuId }] });
     const rows = await test.query(sql`select count(*)::int as rows from pos_modifier_groups where name = 'Half'`);

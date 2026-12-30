@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const PARTY_PAGE_SIZE = 50;
+
 const TextSchema = z.string().trim().min(1);
 export const PartyKindSchema = z.enum(["person", "organisation"]);
 const RelationshipKindSchema = z.enum(["contact_for", "works_for"]);

@@ -7,8 +7,8 @@ import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 
 import { useDashboardStaffActions } from "../hooks/use-dashboard-staff-actions.ts";
-import { useDashboardStaffList, useDashboardTenantId } from "../hooks/use-dashboard-staff.ts";
-import { useDashboardStores } from "../hooks/use-dashboard.ts";
+import { useDashboardStaffList } from "../hooks/use-dashboard-staff.ts";
+import { useDashboardStores, useDashboardTenantId } from "../hooks/use-dashboard.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardStaffAccess } from "./dashboard-staff-access.tsx";

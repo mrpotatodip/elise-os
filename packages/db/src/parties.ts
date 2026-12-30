@@ -152,9 +152,15 @@ export function searchCustomers(tx: Tx, tenantId: Id<"Tenant">, text: string) {
     .limit(LOOKUP_LIMIT);
 }
 
-type PartyFilter = { readonly text: string; readonly customersOnly: boolean; readonly page: number };
+type PartyFilter = {
+  readonly text: string;
+  readonly customersOnly: boolean;
+  readonly page: number;
+  readonly pageSize: number;
+};
 
-export async function listParties(tx: Tx, tenantId: Id<"Tenant">, { text, customersOnly, page }: PartyFilter) {
+export async function listParties(tx: Tx, tenantId: Id<"Tenant">, filter: PartyFilter) {
+  const { text, customersOnly, page, pageSize } = filter;
   const customers = tx
     .select({ found: sql`1` })
     .from(partyCustomers)
@@ -165,8 +171,8 @@ export async function listParties(tx: Tx, tenantId: Id<"Tenant">, { text, custom
     .from(parties)
     .where(matching)
     .orderBy(asc(parties.displayName), asc(parties.id))
-    .limit(LOOKUP_LIMIT)
-    .offset((page - 1) * LOOKUP_LIMIT);
+    .limit(pageSize)
+    .offset((page - 1) * pageSize);
   const [counted] = await tx.select({ total: count() }).from(parties).where(matching);
   return { items, total: counted?.total ?? 0 };
 }

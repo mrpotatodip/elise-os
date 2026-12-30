@@ -8,11 +8,8 @@ import { Input } from "#/components/ui/input";
 import { Select } from "#/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 
-import {
-  useDashboardCategories,
-  useDashboardMayEditCatalogue,
-  useDashboardProducts,
-} from "../hooks/use-dashboard-catalogue.ts";
+import { useDashboardCategories, useDashboardProducts } from "../hooks/use-dashboard-catalogue.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardProductDialog } from "./dashboard-product-dialog.tsx";
@@ -22,7 +19,7 @@ export function DashboardProductList() {
   const [categoryId, setCategoryId] = useState("");
   const [archived, setArchived] = useState<"true" | "false">("false");
   const [adding, setAdding] = useState(false);
-  const mayEdit = useDashboardMayEditCatalogue();
+  const mayEdit = useDashboardMay("catalogue.manage");
   const categories = useDashboardCategories();
   const products = useDashboardProducts({ q: q.trim(), categoryId: categoryId || undefined, archived });
   const navigate = useNavigate();
@@ -81,7 +78,10 @@ export function DashboardProductList() {
             onChange={(event) => setQ(event.target.value)}
           />
         </div>
-        {products.data === undefined || products.error !== null ? (
+        {products.data !== undefined && products.error !== null ? (
+          <DashboardLoadState error={products.error} onRetry={() => void products.refetch()} />
+        ) : null}
+        {products.data === undefined ? (
           <DashboardLoadState error={products.error} onRetry={() => void products.refetch()} />
         ) : products.data.length === 0 ? (
           <p className="px-5 py-4 text-sm text-muted-foreground">No products found.</p>

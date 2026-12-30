@@ -10,7 +10,8 @@ import { Card } from "#/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 
 import { useDashboardPriceActions } from "../hooks/use-dashboard-price-actions.ts";
-import { useDashboardMayEditPrices, useDashboardPriceLists } from "../hooks/use-dashboard-prices.ts";
+import { useDashboardPriceLists } from "../hooks/use-dashboard-prices.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { timeOf } from "../utils/dashboard-time.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
@@ -28,7 +29,7 @@ const appliesWhen = (list: PriceList) => {
 
 export function DashboardPriceLists() {
   const lists = useDashboardPriceLists();
-  const mayEdit = useDashboardMayEditPrices();
+  const mayEdit = useDashboardMay("price.manage");
   const { updateList } = useDashboardPriceActions();
   const [open, setOpen] = useState<PriceList | "new">();
 

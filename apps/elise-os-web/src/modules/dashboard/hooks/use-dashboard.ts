@@ -18,3 +18,11 @@ export const dashboardQueries = {
 export const useDashboardMe = () => useQuery(dashboardQueries.me(useDashboardApi()));
 
 export const useDashboardStores = (tenantId: string) => useQuery(dashboardQueries.stores(useDashboardApi(), tenantId));
+
+// -----
+// A screen under the frame always has a picked tenant.
+// -----
+export const useDashboardTenantId = () => useDashboardMe().data?.tenantId ?? "";
+
+export const useDashboardMay = (permission: string) =>
+  useDashboardMe().data?.permissions?.includes(permission) === true;

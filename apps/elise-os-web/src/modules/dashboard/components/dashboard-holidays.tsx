@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#
 import { useDashboardStoreDetail } from "../hooks/use-dashboard-shifts.ts";
 import { useDashboardStoreSettingsActions } from "../hooks/use-dashboard-store-settings.ts";
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
-import { useDashboardMe } from "../hooks/use-dashboard.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardHolidayDialog } from "./dashboard-holiday-dialog.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
@@ -26,7 +26,7 @@ export function DashboardHolidays() {
 
 function StoreHolidays({ storeId }: { readonly storeId: string }) {
   const store = useDashboardStoreDetail(storeId);
-  const mayEdit = useDashboardMe().data?.permissions?.includes("store.manage") === true;
+  const mayEdit = useDashboardMay("store.manage");
   const { removeHoliday } = useDashboardStoreSettingsActions();
   const [open, setOpen] = useState<Holiday | "new">();
 

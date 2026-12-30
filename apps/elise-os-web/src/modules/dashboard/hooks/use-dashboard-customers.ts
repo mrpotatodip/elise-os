@@ -2,7 +2,7 @@ import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query"
 
 import type { DashboardApi } from "../api/dashboard-api.ts";
 import { useDashboardApi } from "./use-dashboard-api.ts";
-import { dashboardKeys, useDashboardMe } from "./use-dashboard.ts";
+import { dashboardKeys, useDashboardTenantId } from "./use-dashboard.ts";
 
 export const dashboardCustomerKeys = {
   all: (tenantId: string) => [...dashboardKeys.all, "customers", tenantId] as const,
@@ -28,16 +28,11 @@ export const dashboardCustomerQueries = {
     queryOptions({ queryKey: dashboardCustomerKeys.groups(tenantId), queryFn: api.customers.groups }),
 };
 
-const useTenantId = () => useDashboardMe().data?.tenantId ?? "";
-
 export const useDashboardCustomers = (q: string, page: number) =>
-  useQuery(dashboardCustomerQueries.list(useDashboardApi(), useTenantId(), q, page));
+  useQuery(dashboardCustomerQueries.list(useDashboardApi(), useDashboardTenantId(), q, page));
 
 export const useDashboardCustomer = (partyId: string) =>
-  useQuery(dashboardCustomerQueries.one(useDashboardApi(), useTenantId(), partyId));
+  useQuery(dashboardCustomerQueries.one(useDashboardApi(), useDashboardTenantId(), partyId));
 
 export const useDashboardCustomerGroups = () =>
-  useQuery(dashboardCustomerQueries.groups(useDashboardApi(), useTenantId()));
-
-export const useDashboardMayManageCustomers = () =>
-  useDashboardMe().data?.permissions?.includes("customer.manage") === true;
+  useQuery(dashboardCustomerQueries.groups(useDashboardApi(), useDashboardTenantId()));

@@ -4,8 +4,8 @@ import type { Store } from "@repo/contracts";
 
 import { Card } from "#/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { formatAmount } from "#/lib/money";
 
+import { useDashboardMoney } from "../hooks/use-dashboard-money.ts";
 import { useDashboardShiftList } from "../hooks/use-dashboard-shifts.ts";
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
 import { formatMoment } from "../utils/dashboard-moments.ts";
@@ -33,6 +33,7 @@ export function DashboardShifts(props: DashboardShiftsProps) {
 
 function ShiftTable({ store, date }: { readonly store: Store; readonly date: string }) {
   const shifts = useDashboardShiftList(store.id, date);
+  const money = useDashboardMoney();
   if (shifts.data === undefined) {
     return <DashboardLoadState error={shifts.error} onRetry={() => void shifts.refetch()} />;
   }
@@ -63,13 +64,13 @@ function ShiftTable({ store, date }: { readonly store: Store; readonly date: str
               <TableCell>{shift.openedByName}</TableCell>
               <TableCell>{shift.status === "open" ? "Open" : "Closed"}</TableCell>
               <TableCell className="text-right tabular-nums">
-                {shift.status === "open" ? "—" : formatAmount(shift.expectedCash)}
+                {shift.status === "open" ? "—" : money(shift.expectedCash)}
               </TableCell>
               <TableCell className="text-right tabular-nums">
-                {shift.status === "open" ? "—" : formatAmount(shift.countedCash)}
+                {shift.status === "open" ? "—" : money(shift.countedCash)}
               </TableCell>
               <TableCell className="text-right tabular-nums">
-                {shift.status === "open" ? "—" : formatAmount(shift.variance)}
+                {shift.status === "open" ? "—" : money(shift.variance)}
               </TableCell>
             </TableRow>
           ))}

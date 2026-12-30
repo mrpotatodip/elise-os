@@ -7,7 +7,8 @@ import { Card } from "#/components/ui/card";
 import { Select } from "#/components/ui/select";
 
 import { useDashboardCatalogueActions } from "../hooks/use-dashboard-catalogue-actions.ts";
-import { useDashboardMayEditCatalogue, useDashboardModifierGroups } from "../hooks/use-dashboard-catalogue.ts";
+import { useDashboardModifierGroups } from "../hooks/use-dashboard-catalogue.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { modifierPicks } from "../utils/dashboard-modifier-picks.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
@@ -19,7 +20,7 @@ export type DashboardProductModifiersProps = {
 
 export function DashboardProductModifiers({ productId, offeredIds }: DashboardProductModifiersProps) {
   const groups = useDashboardModifierGroups();
-  const mayEdit = useDashboardMayEditCatalogue();
+  const mayEdit = useDashboardMay("catalogue.manage");
   const { offerModifierGroup } = useDashboardCatalogueActions();
   const [groupId, setGroupId] = useState("");
   const offered = offeredIds.flatMap((id) => groups.data?.find((group) => group.id === id) ?? []);

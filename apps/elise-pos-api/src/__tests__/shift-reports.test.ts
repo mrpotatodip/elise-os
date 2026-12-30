@@ -25,6 +25,7 @@ const closed = () => ({
   terminalCode: closedCode,
   openedByName: "Cora",
   openedAt: AT,
+  timezone: "Asia/Manila",
   openingFloat: 500,
   closedByName: "Cora",
   closedAt: AT,
@@ -44,6 +45,7 @@ const open = () => ({
   terminalCode: openCode,
   openedByName: "Cora",
   openedAt: AT,
+  timezone: "Asia/Manila",
   openingFloat: 700,
 });
 

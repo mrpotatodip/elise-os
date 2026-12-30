@@ -4,28 +4,27 @@ import type { CreateTenderTypeBody, Holiday } from "@repo/contracts";
 
 import type { DashboardApi } from "../api/dashboard-api.ts";
 import { useDashboardApi } from "./use-dashboard-api.ts";
-import { dashboardShiftQueries } from "./use-dashboard-shifts.ts";
-import { dashboardKeys, useDashboardMe } from "./use-dashboard.ts";
+import { dashboardShiftKeys } from "./use-dashboard-shifts.ts";
+import { dashboardKeys, useDashboardTenantId } from "./use-dashboard.ts";
+
+export const dashboardTenderTypeKeys = {
+  list: (tenantId: string) => [...dashboardKeys.all, "tender-types", tenantId] as const,
+};
 
 export const dashboardTenderTypeQueries = {
   list: (api: DashboardApi, tenantId: string) =>
-    queryOptions({
-      queryKey: [...dashboardKeys.all, "tender-types", tenantId] as const,
-      queryFn: api.storeSettings.tenderTypes,
-    }),
+    queryOptions({ queryKey: dashboardTenderTypeKeys.list(tenantId), queryFn: api.storeSettings.tenderTypes }),
 };
 
-const useTenantId = () => useDashboardMe().data?.tenantId ?? "";
-
 export const useDashboardTenderTypes = () =>
-  useQuery(dashboardTenderTypeQueries.list(useDashboardApi(), useTenantId()));
+  useQuery(dashboardTenderTypeQueries.list(useDashboardApi(), useDashboardTenantId()));
 
 export function useDashboardStoreSettingsActions() {
   const api = useDashboardApi();
-  const tenantId = useTenantId();
+  const tenantId = useDashboardTenantId();
   const queryClient = useQueryClient();
   const readStore = (storeId: string) =>
-    queryClient.invalidateQueries({ queryKey: dashboardShiftQueries.store(api, tenantId, storeId).queryKey });
+    queryClient.invalidateQueries({ queryKey: dashboardShiftKeys.store(tenantId, storeId) });
 
   const setHoliday = useMutation({
     mutationFn: (change: { storeId: string; holiday: Holiday }) =>
@@ -39,8 +38,7 @@ export function useDashboardStoreSettingsActions() {
   });
   const addTenderType = useMutation({
     mutationFn: (body: CreateTenderTypeBody) => api.storeSettings.addTenderType(body),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: dashboardTenderTypeQueries.list(api, tenantId).queryKey }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardTenderTypeKeys.list(tenantId) }),
   });
   return { setHoliday, removeHoliday, addTenderType };
 }

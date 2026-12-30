@@ -7,8 +7,12 @@ import { Button } from "#/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "#/components/ui/dialog";
 
 import { useDashboardPriceActions } from "../hooks/use-dashboard-price-actions.ts";
-import { useDashboardMe, useDashboardStores } from "../hooks/use-dashboard.ts";
-import { DashboardPriceListFormSchema, type DashboardPriceListForm } from "../schemas/dashboard-price-forms.ts";
+import { useDashboardStores, useDashboardTenantId } from "../hooks/use-dashboard.ts";
+import {
+  DashboardPriceListFormSchema,
+  DashboardStandardListFormSchema,
+  type DashboardPriceListForm,
+} from "../schemas/dashboard-price-forms.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { minutesOf, timeOf } from "../utils/dashboard-time.ts";
 import { DashboardCheckboxField } from "./dashboard-checkbox-field.tsx";
@@ -74,13 +78,13 @@ const bodyOf = ({
 // -----
 export function DashboardPriceListDialog({ list, onClose }: DashboardPriceListDialogProps) {
   const { addList, updateList } = useDashboardPriceActions();
-  const stores = useDashboardStores(useDashboardMe().data?.tenantId ?? "");
+  const stores = useDashboardStores(useDashboardTenantId());
   const saving = addList.isPending || updateList.isPending;
   const error = addList.error ?? updateList.error;
   const standard = list?.standard === true;
   const form = useForm({
     defaultValues: formOf(list),
-    validators: standard ? {} : { onSubmit: DashboardPriceListFormSchema },
+    validators: { onSubmit: standard ? DashboardStandardListFormSchema : DashboardPriceListFormSchema },
     onSubmit: ({ value }) => {
       if (list === undefined) addList.mutate(bodyOf(value), { onSuccess: onClose });
       else {

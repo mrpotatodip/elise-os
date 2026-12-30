@@ -11,6 +11,8 @@ import {
 import { CreatePaymentBodySchema } from "../payment/index.ts";
 import { OpenShiftBodySchema } from "../shift/index.ts";
 
+export const RESOLVED_SYNC_ACTIONS_LIMIT = 50;
+
 const amount = () => z.int().nonnegative();
 
 // -----

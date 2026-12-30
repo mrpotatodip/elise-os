@@ -1,0 +1,1 @@
+ALTER TABLE "party_staff" ADD COLUMN "pin_failures" integer DEFAULT 0 NOT NULL;

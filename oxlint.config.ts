@@ -48,8 +48,54 @@ const domainOverride = (folder: string): OxlintOverride => {
   };
 };
 
+// -----
+// The web app (React 8.1). An effect hook is refused at the import; a file that
+// really syncs with something outside React gets an override here with the reason.
+// -----
+const WEB_APP_OVERRIDES: OxlintOverride[] = [
+  {
+    files: ["apps/elise-os-web/src/**"],
+    plugins: ["typescript", "unicorn", "oxc", "vitest", "promise", "node", "import", "react", "jsx-a11y"],
+    rules: {
+      "react/react-in-jsx-scope": "off",
+      "import/no-default-export": "error",
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "hono/client", message: "No Hono RPC client: call the API through `apiClient` (React 3.1)." },
+            {
+              name: "react",
+              importNames: ["useEffect", "useLayoutEffect", "useInsertionEffect"],
+              message: "No effect hooks (React 6.1).",
+            },
+          ],
+          patterns: [FORBID_DEEP_IMPORT],
+        },
+      ],
+    },
+  },
+  // -----
+  // Syncs with React Query's `onlineManager`: the network returning (React 6.2).
+  // -----
+  {
+    files: ["apps/elise-os-web/src/modules/terminal/hooks/use-send-on-reconnect.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: [FORBID_DEEP_IMPORT] }] },
+  },
+  // -----
+  // `interface Register` is how TanStack Router's types are extended.
+  // -----
+  { files: ["apps/elise-os-web/src/router.tsx"], rules: { "typescript/consistent-type-definitions": "off" } },
+];
+
 export default defineConfig({
-  ignorePatterns: ["packages/oxlint-*/**", "**/node_modules/**", "**/dist/**"],
+  ignorePatterns: [
+    "packages/oxlint-*/**",
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/*.gen.ts",
+    "**/worker-configuration.d.ts",
+  ],
   plugins: ["typescript", "unicorn", "oxc", "vitest", "promise", "node"],
   categories: {
     correctness: "error",
@@ -92,9 +138,38 @@ export default defineConfig({
     "prefer-const": "error",
     "node/no-process-env": "error",
     "no-restricted-imports": ["error", { patterns: [FORBID_DEEP_IMPORT] }],
+    "no-underscore-dangle": ["error", { allow: ["_tag"] }],
   },
   overrides: [
     ...DOMAIN_PACKAGES.map(domainOverride),
+    ...WEB_APP_OVERRIDES,
+    // -----
+    // A module's handlers and queries return effects and never run one
+    // (Effect 4).
+    // -----
+    {
+      files: ["apps/*/src/modules/**/handlers/**", "apps/*/src/modules/**/queries/**"],
+      rules: {
+        "anti-slop-effect/no-async-in-effect-layers": "error",
+        "anti-slop-effect/no-run-effect-in-effect-layers": "error",
+        "anti-slop-effect/require-effect-return-type": "error",
+      },
+    },
+    // -----
+    // The shared runner is the one file that runs an effect (Effect 3.1).
+    // -----
+    {
+      files: ["apps/elise-pos-api/src/lib/effect-runner.ts"],
+      rules: { "anti-slop-effect/no-effect-run-outside-runner": "off" },
+    },
+    // -----
+    // A script run by hand has no env module: it parses its own environment
+    // once, with a schema (General 1.5).
+    // -----
+    {
+      files: ["apps/elise-pos-api/src/cli/**"],
+      rules: { "node/no-process-env": "off" },
+    },
     {
       files: ["**/__tests__/**"],
       rules: {

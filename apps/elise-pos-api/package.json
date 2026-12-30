@@ -5,17 +5,30 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
-    "dev": "node ../../scripts/env-schema.mjs check . && wrangler dev",
+    "dev": "node ../../scripts/env-schema.mjs check . && CLOUDFLARE_DEV_REGISTRY_PATH=../../.wrangler/dev-registry wrangler dev",
+    "create-tenant": "node src/cli/create-tenant.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@repo/contracts": "workspace:*",
     "@repo/core": "workspace:*",
+    "@repo/db": "workspace:*",
     "@repo/pos": "workspace:*",
-    "hono": "^4.3.7"
+    "better-auth": "^1.6.35",
+    "drizzle-orm": "0.45.2",
+    "effect": "4.2.1",
+    "hono": "^4.3.7",
+    "hono-openapi": "^1.7.0",
+    "zod": "4.4.3",
+    "zod-to-json-schema": "^3.25.2"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261001.1",
+    "@electric-sql/pglite": "^0.5.17",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
     "typescript": "^5.4.5",
     "vitest": "^4.1.7",
     "wrangler": "^4.147.0"

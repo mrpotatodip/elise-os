@@ -1,0 +1,88 @@
+# elise-pos-api
+
+The POS API: Hono on Cloudflare Workers.
+
+## Database users
+
+The migrations make the roles `elise_app`, `elise_auth`, `elise_owner` and `elise_platform`, none of which can sign in. The API and the command below connect as users that are members of one role each:
+
+| Used by | Member of | Where its connection string goes |
+|---|---|---|
+| Tenant requests | `elise_app` | The `HYPERDRIVE` binding |
+| Sign-in and sessions | `elise_auth` | The `HYPERDRIVE_AUTH` binding |
+| `create-tenant` | `elise_platform` | `PLATFORM_DATABASE_URL` |
+
+Keep query caching off on both Hyperdrive configs.
+
+## Local development
+
+Put `AUTH_SECRET` and `API_URL` in `.dev.vars` (see `.env.schema`), point the two `localConnectionString` users in `wrangler.jsonc` at your database, then:
+
+```bash
+pnpm --filter elise-pos-api dev
+```
+
+## Making a tenant
+
+`PLATFORM_DATABASE_URL` and `MANAGER_PASSWORD` (12 characters or more) come from the environment, so neither shows in a process list.
+
+```bash
+pnpm --filter elise-pos-api create-tenant \
+  --name "Harbour Shop" --currency PHP --store Main --timezone Asia/Manila --day-cutoff 240 \
+  --module pos --manager-name "Ana Reyes" --manager-email ana@example.com
+```
+
+A manager email that already has a login gets the new tenant on that login, and its password stays.
+
+## Routes
+
+| Route | Needs | Answers |
+|---|---|---|
+| `GET /health` | Nothing | `{ ok: true }` |
+| `POST /auth/sign-in/email` | Email and password | The session cookie |
+| `POST /auth/sign-out` | A session | Ends it |
+| `GET /me` | A session | The login, its tenants and the picked one |
+| `PUT /me/tenant` | A session | Picks a tenant where the login is active staff |
+| `GET /stores`, `GET /stores/:storeId` | A picked tenant | The stores the staff role reaches |
+| `PUT /stores/:storeId/holidays/:date` | `store.manage` | Adds or renames a holiday |
+| `GET /pos/price-lists`, `GET /pos/channels` | A picked tenant, POS on | The tenant's price lists and channels |
+| `POST /pos/price-lists`, `PATCH /pos/price-lists/:priceListId` | `price.manage` | Creates or edits a list; the standard one keeps its priority, stores and days |
+| `POST /pos/price-lists/:priceListId/price-rows` | `price.manage` | Adds a price from a date |
+| `POST /pos/channels` | `price.manage` | Adds a channel |
+| `GET /pos/quote` | A picked tenant, POS on | What a SKU costs at a store, time, customer group and channel |
+| `GET /parties?q=`, `GET /parties/:partyId` | A picked tenant | Looks up parties by name, or reads one; ID numbers only with `party.view_ids` |
+| `POST /parties`, `PATCH /parties/:partyId` | A picked tenant | Records a person or an organisation, with a duplicate warning; renames or archives it |
+| `POST /parties/:partyId/contacts`, `/addresses`, `/tax-ids` | A picked tenant | Adds a detail to a party |
+| `POST /parties/:partyId/relationships`, `PATCH /parties/:partyId/relationships/:relationshipId` | A picked tenant | Ties two parties from a date; ends the tie |
+| `PUT /parties/:partyId/customer` | `customer.manage` | Makes a party a customer, in a group or in none |
+| `POST /customers` | A picked tenant | The quick add: a person and customer from a command ID, a party ID and a name |
+| `GET /customer-groups` | A picked tenant | The tenant's customer groups |
+| `POST /customer-groups`, `PATCH /customer-groups/:groupId` | `customer.manage` | Adds a group; makes one the default |
+| `POST /staff` | `staff.manage` | A new staff role, with its staff PIN, for a new or a named person |
+| `PUT /staff/:staffId/pin` | `staff.manage` | Sets or resets the staff PIN |
+| `PATCH /staff/:staffId` | `staff.manage` | Ends the staff role |
+| `POST /staff/:staffId/invites` | `staff.manage` | A dashboard invite token for an email or a phone |
+| `POST /invites/acceptance` | The invite token, and a password or a session | Links a new or the signed-in login |
+| `POST /terminals` | `terminal.manage` | A new terminal of a store, and its pairing code |
+| `PATCH /terminals/:terminalId` | `terminal.manage` | Revokes the terminal, and the staff PINs it held |
+| `POST /pairings` | A pairing code | The device credential, the terminal and its store |
+| `GET /terminal/staff` | A device credential | The staff who may sign in there |
+| `POST /terminal/session` | A device credential and a staff PIN | A staff session token |
+| `GET /terminal/session` | A device credential and `x-staff-session` | Who is signed in |
+| `POST /terminal/shifts` | A device credential and `x-staff-session`, POS on | Opens the terminal's shift with a float |
+| `GET /terminal/shifts/current` | A device credential and `x-staff-session`, POS on | The open shift, without its expected cash |
+| `PATCH /terminal/shifts/:shiftId` | A device credential and `x-staff-session`, POS on | Closes it with a blind count and a reason, and answers the variance |
+| `POST /terminal/orders` | A device credential and `x-staff-session`, POS on | Opens an order under the client's ID and the terminal's number |
+| `GET /terminal/orders/:orderId` | A device credential and `x-staff-session`, POS on | One order of the store, with its lines and total |
+| `POST /terminal/orders/:orderId/lines` | A device credential and `x-staff-session`, POS on; `price.open` for a typed price | Adds a line, priced by the price lists, and keeps what it was sold at |
+| `POST /terminal/order-groups` | A device credential and `x-staff-session`, POS on | Makes a named group, with an optional organiser |
+| `GET /pos/tender-types` | A dashboard session, POS on | The tender types |
+| `POST /pos/tender-types` | A dashboard session, POS on; `tender.manage` | Adds a tender type and what it does at the till |
+| `GET /terminal/tender-types` | A device credential and `x-staff-session`, POS on | The tender types |
+| `POST /terminal/payments` | A device credential and `x-staff-session`, POS on; an open shift | Records a sale with its allocations, a paid in or a payout, and answers its orders |
+| `GET /terminal/customers?q=` | A device credential and `x-staff-session` | Looks up customers by name |
+| `POST /terminal/customers` | A device credential and `x-staff-session` | The quick add, at the till |
+
+A device credential is sent as `Authorization: Bearer <credential>`.
+
+Sign-in and the staff PIN have no rate limit yet. Add one before the API is public.

@@ -1,17 +1,19 @@
 # Env
 
-**Status:** ported from ts-elise-lab on 2026-12-30 (ADR 0004). `apps/elise-pos-api` has a schema with no keys yet, because the Worker reads no env var.
+**Covers:** `.env.schema` files and the env vars a project reads.
 
 ## 1. Env: Adding an env var
 
 - **[House]** Every env var a project reads has an entry in that project's `.env.schema` (varlock). The schema holds names, types and notes, never values and never defaults.
 - **[House]** To add one:
   1. Add it to the project's `.env.schema` with a description, a type, `@optional` if it may be unset, and `@sensitive` if it is a secret, token, password or database URL.
-  2. For a Worker, add it to `Bindings` too.
+  2. For a Worker, add it to its `Bindings` type too (`apps/elise-pos-api/src/lib/app-deps.ts`).
   3. Set it in your `.dev.vars` (a Worker) or `.env` (a package).
   4. Production: `wrangler secret put` for a secret, `wrangler.jsonc` `vars` for anything else.
-  5. Run `pnpm env:check <project>`. It prints nothing when the values are valid and names the bad keys when they are not. Try a missing key without touching a file: `DATABASE_URL= pnpm env:check <project>`.
+  5. Run `pnpm env:check <project>`. It prints nothing when the values are valid and names the bad keys when they are not. Try a missing key without touching a file: `AUTH_SECRET= pnpm env:check apps/elise-pos-api`.
   6. Start the project through `node ../../scripts/env-schema.mjs check .` in its `dev` script. The pre-commit hook runs `scripts/env-schema.mjs scan`, which fails on a staged file that holds a sensitive value.
+
+A database connection of a Worker is a Hyperdrive binding in `wrangler.jsonc`, not an env var.
 
 ## 2. Env: Why a pre-start check
 
@@ -20,4 +22,4 @@
 
 ## 3. Env: No defaults in a schema
 
-- **[House]** Wrangler and Vite never read `.env.schema`, so a default there would pass the check but never reach the app. Put safe local values (Turnstile test keys, localhost URLs) in `@example="..."`.
+- **[House]** Wrangler never reads `.env.schema`, so a default there would pass the check but never reach the app. Put safe local values (localhost URLs) in `@example="..."`.

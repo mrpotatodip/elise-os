@@ -1,0 +1,31 @@
+import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
+
+import { Button } from "#/components/ui/button";
+
+import { useSuspenseTerminalTill } from "../hooks/use-terminal-till.ts";
+import { TerminalSell } from "./terminal-sell.tsx";
+
+export type TerminalSignedInProps = {
+  readonly pairing: PairedTerminal;
+  readonly staff: TerminalStaffListItem;
+  readonly onSignOut: () => void;
+};
+
+export function TerminalSignedIn({ pairing, staff, onSignOut }: TerminalSignedInProps) {
+  const till = useSuspenseTerminalTill();
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">{staff.name} is signed in</h1>
+        <Button variant="secondary" onClick={onSignOut}>
+          Sign out
+        </Button>
+      </div>
+      {till.copy === null ? (
+        <p role="status">This terminal has no terminal copy yet. Connect to the network to download it.</p>
+      ) : (
+        <TerminalSell key={staff.id} pairing={pairing} staffId={staff.id} copy={till.copy} queued={till.queue} />
+      )}
+    </div>
+  );
+}

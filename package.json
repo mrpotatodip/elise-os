@@ -15,6 +15,7 @@
     "format:check": "oxfmt --check \"**/*.{ts,tsx,js,mjs,css}\"",
     "lint:branch": "node scripts/lint-branch-name.mjs",
     "standards:check": "node scripts/check-standards.mjs",
+    "env:check": "node scripts/env-schema.mjs check",
     "prepare": "husky"
   },
   "devDependencies": {

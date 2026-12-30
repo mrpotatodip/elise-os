@@ -1,0 +1,67 @@
+import {
+  AcknowledgedSchema,
+  PairedTerminalSchema,
+  PairTerminalBodySchema,
+  SignInStaffBodySchema,
+  StaffSessionSchema,
+  TerminalStaffListItemSchema,
+  SyncAnswerSchema,
+  SyncBodySchema,
+  TerminalCopySchema,
+  type SignInStaffBody,
+  type SyncBody,
+} from "@repo/contracts";
+
+import { apiClient } from "#/lib/api-client";
+
+const bearer = (credential: string) => ({ authorization: `Bearer ${credential}` });
+
+const post = (body: string, headers: Record<string, string> = {}): RequestInit => ({
+  method: "POST",
+  headers: { "content-type": "application/json", ...headers },
+  body,
+});
+
+// -----
+// A request on a connection that neither answers nor fails is given up, so the
+// queue is tried again and selling is never held up by it.
+// -----
+const COPY_TIMEOUT = 10_000;
+const SIGN_IN_TIMEOUT = 10_000;
+const SEND_TIMEOUT = 30_000;
+
+export function terminalApi(send: typeof fetch) {
+  const call = apiClient(send);
+  return {
+    copy: (credential: string) =>
+      call(TerminalCopySchema, "/terminal/copy", {
+        headers: bearer(credential),
+        signal: AbortSignal.timeout(COPY_TIMEOUT),
+      }),
+    sync: (credential: string, body: SyncBody) =>
+      call(SyncAnswerSchema, "/terminal/sync", {
+        ...post(JSON.stringify(SyncBodySchema.parse(body)), bearer(credential)),
+        signal: AbortSignal.timeout(SEND_TIMEOUT),
+      }),
+    pair: (code: string) =>
+      call(PairedTerminalSchema, "/pairings", post(JSON.stringify(PairTerminalBodySchema.parse({ code })))),
+    listStaff: (credential: string) =>
+      call(TerminalStaffListItemSchema.array(), "/terminal/staff", {
+        headers: bearer(credential),
+        signal: AbortSignal.timeout(SIGN_IN_TIMEOUT),
+      }),
+    signIn: (credential: string, body: SignInStaffBody) =>
+      call(StaffSessionSchema, "/terminal/session", {
+        ...post(JSON.stringify(SignInStaffBodySchema.parse(body)), bearer(credential)),
+        signal: AbortSignal.timeout(SIGN_IN_TIMEOUT),
+      }),
+    unlockPin: (credential: string, staffSession: string, staffId: string) =>
+      call(AcknowledgedSchema, `/terminal/staff/${encodeURIComponent(staffId)}/pin-lock`, {
+        method: "DELETE",
+        headers: { ...bearer(credential), "x-staff-session": staffSession },
+        signal: AbortSignal.timeout(SIGN_IN_TIMEOUT),
+      }),
+  };
+}
+
+export type TerminalApi = ReturnType<typeof terminalApi>;

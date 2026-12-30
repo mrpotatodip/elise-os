@@ -39,12 +39,12 @@ Rules:
 |---|---|---|
 | `elise_owner` | Migrations only | Owns every table. Never used by the running app |
 | `elise_app` | Every request that serves a tenant | No `BYPASSRLS`, not a table owner. Only the grants below |
-| `elise_auth` | Code that runs before a tenant is known (section 5) | Reads logins, sessions, memberships and device credentials only. No grant on business tables |
+| `elise_auth` | Code that runs before a tenant is known (section 5) | Reads logins, sessions, memberships, invites and device credentials only, and makes the login of an accepted invite (ADR 0011). No grant on business tables |
 | `elise_platform` | Cross-tenant jobs with no request (section 5) | `BYPASSRLS`. Every use is listed with its reason, and every query names its tenant |
 
 Grants to `elise_app`:
 - `select, insert, update` on mutable tables: open orders, lines while open, catalogue, prices, customers, settings.
-- `select, insert` only on append-only tables: `payments`, `allocations`, `store_credit_movements`, `house_account_ledger`, `stock_movements`, `audit_log`, `document_numbers`, `entitlement_uses`. No `update` or `delete`, so the database itself enforces core-and-modules 3.1.
+- `select, insert` only on append-only tables: `payments`, `allocations`, `store_credit_movements`, `house_account_ledger`, `stock_movements`, `audit_log`, `document_numbers`, `entitlement_uses`, `tenant_commands`. No `update` or `delete`, so the database itself enforces core-and-modules 3.1.
 - No `delete` anywhere. A void or a removal is a status change or a new row.
 - `select` on `platform_*` tables.
 
@@ -105,9 +105,12 @@ commit;
 - A terminal's device credential names a terminal row, and only that row names the tenant and store.
 - A staff invite token, a device pairing code.
 
+Listing a login's tenants reads tenant tables with no `app.tenant_id`, so `tenants`, `party_persons` and `party_staff` have a select policy for `elise_auth` that shows only the rows of the login in `app.login_id`, set for the transaction (ADR 0010).
+
 Each resolves the tenant, then the request continues on `elise_app` with the settings above.
 
 **With no request** (`elise_platform`):
+- Creating a tenant with its first store: no tenant setting can name a tenant that does not exist yet.
 - A payment provider's webhook names an account or reference. The job looks up the tenant first, then switches to `elise_app` for that tenant whenever it can.
 - Scheduled jobs that cross tenants: expiring store credit, day-end reminders. Each loops over tenants and runs each tenant's work on `elise_app`, with that tenant's setting. Only the loop itself reads across tenants.
 

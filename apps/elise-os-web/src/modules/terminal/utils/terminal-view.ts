@@ -1,0 +1,127 @@
+import type { TerminalCopy } from "@repo/contracts";
+import { lineNet, orderTotal } from "@repo/pos";
+
+import type { QueueEntry } from "../schemas/terminal-queue.ts";
+
+export type TillLine = {
+  readonly id: string;
+  readonly skuId: string;
+  readonly quantity: number;
+  readonly net: number;
+  readonly status: "active" | "void";
+  readonly modifierSkuIds: readonly string[];
+};
+
+export type TillOrder = {
+  readonly id: string;
+  readonly number: string;
+  readonly customerId: string | null;
+  readonly channelId: string | null;
+  readonly version: number;
+  readonly paid: number;
+  readonly lines: readonly TillLine[];
+};
+
+export type TillView = {
+  readonly shiftId: string | null;
+  readonly orders: readonly TillOrder[];
+};
+
+export const totalOf = (order: TillOrder) => orderTotal(order.lines);
+export const dueOf = (order: TillOrder) => totalOf(order) - order.paid;
+
+const counterChannel = (copy: TerminalCopy) =>
+  copy.catalogue.channels.find((channel) => channel.key === "counter")?.id ?? null;
+
+const choiceSkus = (copy: TerminalCopy) =>
+  new Map(copy.catalogue.modifierGroups.flatMap((group) => group.choices.map((choice) => [choice.id, choice.skuId])));
+
+const fromCopy = (copy: TerminalCopy): TillView => ({
+  shiftId: copy.openShift?.id ?? null,
+  orders: copy.openOrders.map((order) => ({
+    id: order.id,
+    number: order.number,
+    customerId: order.customerId,
+    channelId: order.channelId,
+    version: order.version,
+    paid: order.paid,
+    lines: order.lines.map(({ id, skuId, quantity, net, status, modifiers }) => ({
+      id,
+      skuId,
+      quantity,
+      net,
+      status,
+      modifierSkuIds: modifiers.map((modifier) => modifier.skuId),
+    })),
+  })),
+});
+
+const onOrder = (view: TillView, orderId: string, change: (order: TillOrder) => TillOrder): TillView => ({
+  ...view,
+  orders: view.orders.map((order) => (order.id === orderId ? change(order) : order)),
+});
+
+const withLines = (view: TillView, orderId: string, lines: readonly TillLine[]) =>
+  onOrder(view, orderId, (order) => ({ ...order, version: order.version + 1, lines: [...order.lines, ...lines] }));
+
+const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): TillView => {
+  switch (command.type) {
+    case "shift.open":
+      return { ...view, shiftId: command.body.id };
+    case "shift.close":
+      return view.shiftId === command.shiftId ? { ...view, shiftId: null } : view;
+    case "order.open": {
+      const { id, number, customerId, channelId = counterChannel(copy) } = command.body;
+      const order = { id, number, customerId, channelId, version: 1, paid: 0, lines: [] };
+      return { ...view, orders: [...view.orders, order] };
+    }
+    case "order.add_line": {
+      const { id, skuId, quantity, unitPrice, modifiers } = command.body;
+      const skus = choiceSkus(copy);
+      const net = lineNet(
+        unitPrice,
+        modifiers.map((modifier) => modifier.unitPrice),
+        quantity,
+      );
+      const modifierSkuIds = modifiers.map((modifier) => skus.get(modifier.choiceId) ?? "");
+      return withLines(view, command.orderId, [{ id, skuId, quantity, net, status: "active", modifierSkuIds }]);
+    }
+    case "order.sell_bundle": {
+      const lines = command.body.lines.map(({ id, skuId, quantity, net }) => ({
+        id,
+        skuId,
+        quantity,
+        net,
+        status: "active" as const,
+        modifierSkuIds: [],
+      }));
+      return withLines(view, command.orderId, lines);
+    }
+    case "payment.record": {
+      const { body } = command;
+      if (body.kind !== "sale") return view;
+      let paying = view;
+      for (const { orderId, kind, amount } of body.allocations) {
+        if (kind !== "charge") continue;
+        paying = onOrder(paying, orderId, (order) => ({
+          ...order,
+          version: order.version + 1,
+          paid: order.paid + amount,
+        }));
+      }
+      const paid = new Set(body.allocations.map((allocation) => allocation.orderId));
+      return { ...paying, orders: paying.orders.filter((order) => !paid.has(order.id) || dueOf(order) > 0) };
+    }
+    default:
+      return view;
+  }
+};
+
+// -----
+// The terminal copy with the actions it does not hold yet replayed on it. A
+// refused action changed nothing on the server, so it changes nothing here.
+// -----
+export const tillView = (copy: TerminalCopy, queue: readonly QueueEntry[]): TillView =>
+  queue
+    .filter((entry) => !entry.inCopy && entry.status !== "refused")
+    .reduce((view, entry) => apply(copy, view, entry), fromCopy(copy));

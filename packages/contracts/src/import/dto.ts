@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const CreateImportBodySchema = z.object({
-  kind: z.literal("catalogue"),
+  kind: z.enum(["catalogue", "prices"]),
   mode: z.enum(["preview", "apply"]),
   effectiveFrom: z.iso.date(),
   csv: z.string().max(500_000),

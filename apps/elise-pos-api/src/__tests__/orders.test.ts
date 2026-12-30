@@ -385,6 +385,11 @@ describe("the till's customer routes", () => {
     const added = { status: 201, body: { data: { id: command.partyId, name: "Walk-in Wendy" }, error: null } };
     expect(await till.post("/terminal/customers", command)).toEqual(added);
     expect(await till.post("/terminal/customers", command)).toEqual(added);
+    const another = { ...command, partyId: test.deps.newId<"Customer">() };
+    expect(await till.post("/terminal/customers", another)).toMatchObject({
+      status: 409,
+      body: { data: null, error: { code: "COMMAND_ID_TAKEN" } },
+    });
     await make("/parties", { kind: "person", name: "Walk-in Supplier" });
     expect(await till.get("/terminal/customers?q=walk-in")).toEqual({
       status: 200,

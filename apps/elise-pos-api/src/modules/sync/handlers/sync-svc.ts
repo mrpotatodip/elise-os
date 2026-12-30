@@ -8,11 +8,13 @@ import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { dbQuery, inSavepoint, Refused } from "#/lib/effect-runner";
-import type { WriteError } from "#/lib/write-query";
+import { isBadData, type WriteError } from "#/lib/write-query";
 
 import { applyCommandSvc } from "./apply-svc";
 
 type Verdict = Pick<SyncResult, "outcome" | "code" | "flags">;
+
+const FAILED = "COMMAND_FAILED";
 
 // -----
 // Money taken or counted is recorded whoever signed it: its signer is only
@@ -80,9 +82,25 @@ const judge = (
       Effect.catchTags({
         NotFound: () => Effect.succeed(refusedWith("NOT_FOUND")),
         Refused: (refused) => Effect.succeed(refusedWith(refused.code)),
+        DbError: (failure) => (isBadData(failure) ? Effect.succeed(refusedWith(FAILED)) : Effect.fail(failure)),
       }),
+      Effect.catchDefect(() => Effect.succeed(refusedWith(FAILED))),
     );
   });
+
+// -----
+// Postgres stores no NUL character, so the record of a command drops them.
+// -----
+const NulFreeSchema = z.string().transform((text) => text.replaceAll("\u0000", ""));
+
+const storable = (command: SyncCommand) =>
+  z
+    .record(z.string(), z.json())
+    .parse(
+      JSON.parse(
+        JSON.stringify(command, (_, value: z.core.util.JSONType) => NulFreeSchema.safeParse(value).data ?? value),
+      ),
+    );
 
 const sendOne = (
   deps: AppDeps,
@@ -100,7 +118,7 @@ const sendOne = (
     // A device clock ahead of the server's never dates anything in the future.
     // -----
     const receivedAt = deps.now();
-    const at = Math.min(Date.parse(command.at), receivedAt);
+    const at = Math.max(0, Math.min(Date.parse(command.at), receivedAt));
     const verdict = yield* judge(deps, tx, terminal, synced, command, at);
     const action = {
       commandId,
@@ -108,7 +126,7 @@ const sendOne = (
       terminalId: terminal.id,
       staffId: command.staffId,
       type: command.type,
-      command: z.record(z.string(), z.json()).parse(command),
+      command: storable(command),
       occurredAt: new Date(at),
       receivedAt: new Date(receivedAt),
       ...verdict,

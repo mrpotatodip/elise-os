@@ -172,6 +172,40 @@ describe("a refused command", () => {
     expect(await till.sync(before, after)).toEqual([sent(before), refused(after, "STAFF_ENDED")]);
   });
 
+  it("is a customer added under another command's ID, and the rest of the batch is sent", async () => {
+    const till = await newTill(test, acme);
+    const orderId = till.id();
+    const open = till.openOrder(orderId);
+    await till.sync(open);
+    const voided = await send(
+      test,
+      "PATCH",
+      `/terminal/orders/${orderId}`,
+      { commandId: till.id(), version: 1, status: "void" },
+      await till.signedInHeaders(),
+    );
+    expect(voided).toMatchObject({ status: 200 });
+    const [used] = await test.query(
+      sql`select command_id from tenant_commands where tenant_id = ${acme.tenant.tenantId} order by at desc limit 1`,
+    );
+    const taken = till.command(
+      "customer.add",
+      { body: { partyId: till.id(), name: "Ana" } },
+      {
+        commandId: z.uuid().parse(used?.["command_id"]),
+      },
+    );
+    const next = till.openOrder(till.id());
+    expect(await till.sync(taken, next)).toEqual([refused(taken, "COMMAND_ID_TAKEN"), sent(next)]);
+  });
+
+  it("is one the database cannot store, and the rest of the batch is sent", async () => {
+    const till = await newTill(test, acme);
+    const broken = till.command("customer.add", { body: { partyId: till.id(), name: "An\u0000a" } });
+    const next = till.openOrder(till.id());
+    expect(await till.sync(broken, next)).toEqual([refused(broken, "COMMAND_FAILED"), sent(next)]);
+  });
+
   it("is an action signed by staff of another store", async () => {
     const till = await newTill(test, acme);
     const elsewhere = await addStaff(acme.manager, acme.tenant, "Ed", [await addStore(test, acme.tenant)]);

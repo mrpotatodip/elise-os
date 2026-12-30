@@ -6,7 +6,7 @@ import { QuickAddedCustomerSchema } from "@repo/contracts";
 import type { PartyListItem, QuickAddCustomerBody, QuickAddedCustomer } from "@repo/contracts";
 import type { StaffContext, Tx } from "@repo/db";
 
-import { type DbError, dbQuery } from "#/lib/effect-runner";
+import { type DbError, dbQuery, Refused } from "#/lib/effect-runner";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
 export const findCustomersSvc = (tx: Tx, staff: StaffContext, text: string): Effect.Effect<PartyListItem[], DbError> =>
@@ -20,7 +20,11 @@ export const quickAddCustomerSvc = (
   Effect.gen(function* () {
     const answer = { id: partyId, name };
     const first = yield* dbQuery(() => claimCommand(tx, staff.tenantId, parseId<"Command">(commandId), answer));
-    if (first !== null) return QuickAddedCustomerSchema.parse(first);
+    if (first !== null) {
+      const sent = QuickAddedCustomerSchema.safeParse(first);
+      if (sent.success && sent.data.id === partyId) return sent.data;
+      return yield* new Refused({ status: 409, code: "COMMAND_ID_TAKEN", message: "Another command has this ID" });
+    }
     const person = { givenName: null, familyName: null, birthDate: null };
     const party = { id: partyId, displayName: name, kind: "person" as const, person };
     const record = { party, contacts: [], addresses: [], taxIds: [], customer: true };

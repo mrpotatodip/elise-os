@@ -54,6 +54,15 @@ const refusalOf = (failure: DbError): Effect.Effect<never, DbError | NotFound | 
   return Effect.fail(refusal === undefined ? failure : new Refused({ status: 409, ...refusal }));
 };
 
+// -----
+// Data and integrity errors (classes 22 and 23) fail the same way on every
+// retry. A lost connection or a deadlock does not.
+// -----
+export const isBadData = (failure: DbError): boolean => {
+  const found = DatabaseErrorSchema.safeParse(failure.cause);
+  return found.success && /^2[23]/u.test(found.data.cause.code);
+};
+
 export type WriteError = DbError | NotFound | Refused;
 
 export const writeQuery = <Result>(run: () => Promise<Result>): Effect.Effect<Result, WriteError> =>

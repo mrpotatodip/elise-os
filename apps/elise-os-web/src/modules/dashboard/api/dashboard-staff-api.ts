@@ -3,7 +3,6 @@ import {
   ChangeStaffBodySchema,
   CreateStaffBodySchema,
   EndStaffBodySchema,
-  PermissionRoleListSchema,
   SetStaffPinBodySchema,
   StaffListItemSchema,
   StaffSchema,
@@ -23,7 +22,6 @@ export const dashboardStaffApi = (send: typeof fetch) => {
   const api = apiClient(send);
   return {
     list: () => api(StaffListItemSchema.array(), "/staff"),
-    permissionRoles: () => api(PermissionRoleListSchema, "/permission-roles"),
     addStaff: (body: CreateStaffBody) =>
       api(StaffSchema, "/staff", json("POST", JSON.stringify(CreateStaffBodySchema.parse(body)))),
     changeStaff: (staffId: string, body: ChangeStaffBody) =>

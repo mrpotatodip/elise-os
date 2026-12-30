@@ -14,6 +14,8 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardScreenRouteImport } from './routes/dashboard/$screen'
+import { Route as DashboardImportRouteImport } from './routes/dashboard/import'
+import { Route as DashboardRolesRouteImport } from './routes/dashboard/roles'
 import { Route as DashboardStaffRouteImport } from './routes/dashboard/staff'
 import { Route as DashboardCatalogueIndexRouteImport } from './routes/dashboard/catalogue.index'
 import { Route as DashboardCatalogueProductIdRouteImport } from './routes/dashboard/catalogue.$productId'
@@ -46,6 +48,16 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
 const DashboardScreenRoute = DashboardScreenRouteImport.update({
   id: '/$screen',
   path: '/$screen',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardImportRoute = DashboardImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardRolesRoute = DashboardRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardStaffRoute = DashboardStaffRouteImport.update({
@@ -99,6 +111,8 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
+  '/dashboard/import': typeof DashboardImportRoute
+  '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
@@ -113,6 +127,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
+  '/dashboard/import': typeof DashboardImportRoute
+  '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
@@ -129,6 +145,8 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
+  '/dashboard/import': typeof DashboardImportRoute
+  '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
@@ -146,6 +164,8 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/$'
     | '/dashboard/$screen'
+    | '/dashboard/import'
+    | '/dashboard/roles'
     | '/dashboard/staff'
     | '/dashboard/'
     | '/dashboard/catalogue/$productId'
@@ -160,6 +180,8 @@ export interface FileRouteTypes {
     | '/'
     | '/api/$'
     | '/dashboard/$screen'
+    | '/dashboard/import'
+    | '/dashboard/roles'
     | '/dashboard/staff'
     | '/dashboard'
     | '/dashboard/catalogue/$productId'
@@ -175,6 +197,8 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/$'
     | '/dashboard/$screen'
+    | '/dashboard/import'
+    | '/dashboard/roles'
     | '/dashboard/staff'
     | '/dashboard/'
     | '/dashboard/catalogue/$productId'
@@ -227,6 +251,20 @@ declare module '@tanstack/react-router' {
       path: '/$screen'
       fullPath: '/dashboard/$screen'
       preLoaderRoute: typeof DashboardScreenRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/import': {
+      id: '/dashboard/import'
+      path: '/import'
+      fullPath: '/dashboard/import'
+      preLoaderRoute: typeof DashboardImportRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/roles': {
+      id: '/dashboard/roles'
+      path: '/roles'
+      fullPath: '/dashboard/roles'
+      preLoaderRoute: typeof DashboardRolesRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/staff': {
@@ -290,6 +328,8 @@ declare module '@tanstack/react-router' {
 
 interface DashboardRouteChildren {
   DashboardScreenRoute: typeof DashboardScreenRoute
+  DashboardImportRoute: typeof DashboardImportRoute
+  DashboardRolesRoute: typeof DashboardRolesRoute
   DashboardStaffRoute: typeof DashboardStaffRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardCatalogueProductIdRoute: typeof DashboardCatalogueProductIdRoute
@@ -303,6 +343,8 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardScreenRoute: DashboardScreenRoute,
+  DashboardImportRoute: DashboardImportRoute,
+  DashboardRolesRoute: DashboardRolesRoute,
   DashboardStaffRoute: DashboardStaffRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardCatalogueProductIdRoute: DashboardCatalogueProductIdRoute,

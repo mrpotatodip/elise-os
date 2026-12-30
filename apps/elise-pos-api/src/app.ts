@@ -11,6 +11,7 @@ import auth from "#/modules/auth";
 import catalogue from "#/modules/catalogue";
 import customerGroups from "#/modules/customer-groups";
 import customers, { tillCustomers } from "#/modules/customers";
+import imports from "#/modules/imports";
 import invites from "#/modules/invites";
 import me from "#/modules/me";
 import orders from "#/modules/orders";
@@ -87,6 +88,7 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/pos", catalogue);
   app.route("/pos", prices);
   app.route("/pos", tenderTypes);
+  app.route("/pos", imports);
   app.route("/pos", syncActions);
 
   app.notFound(() => {

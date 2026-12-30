@@ -79,20 +79,31 @@ const sellsBelowFixedParts = (bundle: Bundle, listId: PriceRow["priceListId"], f
 // the rows before it did not. A standard row is read by every list.
 // -----
 export function findBundleBrokenBy(candidate: PriceRow, data: PriceData, today: BusinessDate): Bundle | null {
-  const from = candidate.effectiveFrom > today ? candidate.effectiveFrom : today;
-  const listIds =
-    candidate.priceListId === standardListOf(data).id ? data.lists.map((list) => list.id) : [candidate.priceListId];
-  const before = { ...data, rows: data.rows.filter((row) => row.id !== candidate.id) };
-  const broken = [...data.bundles.values()].find(
-    (bundle) =>
-      (bundle.skuId === candidate.skuId ||
-        bundle.components.some((part) => part.pricing === "fixed" && part.skuId === candidate.skuId)) &&
-      listIds.some(
+  return findBundlesBrokenBy([candidate], data, today)[0] ?? null;
+}
+
+// -----
+// The same for rows added together, such as an import: they are judged by what
+// they make between them, so a bundle's price may rise with its part's.
+// -----
+export function findBundlesBrokenBy(candidates: readonly PriceRow[], data: PriceData, today: BusinessDate): Bundle[] {
+  const added = new Set(candidates.map((row) => row.id));
+  const before = { ...data, rows: data.rows.filter((row) => !added.has(row.id)) };
+  const standard = standardListOf(data).id;
+  return [...data.bundles.values()].filter((bundle) =>
+    candidates.some((candidate) => {
+      const touches =
+        bundle.skuId === candidate.skuId ||
+        bundle.components.some((part) => part.pricing === "fixed" && part.skuId === candidate.skuId);
+      if (!touches) return false;
+      const from = candidate.effectiveFrom > today ? candidate.effectiveFrom : today;
+      const listIds = candidate.priceListId === standard ? data.lists.map((list) => list.id) : [candidate.priceListId];
+      return listIds.some(
         (listId) =>
           sellsBelowFixedParts(bundle, listId, from, data) && !sellsBelowFixedParts(bundle, listId, from, before),
-      ),
+      );
+    }),
   );
-  return broken ?? null;
 }
 
 export function checkBundle(bundle: Bundle, data: PriceData, date: BusinessDate): BundleProblem[] {

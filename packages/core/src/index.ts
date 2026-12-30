@@ -1,4 +1,4 @@
-export { splitByWeights, type MinorUnits } from "./money.ts";
+export { parseAmount, splitByWeights, type MinorUnits } from "./money.ts";
 export { idAt, InvalidIdError, parseId, type Id } from "./ids.ts";
 export { CORE_PERMISSIONS, type CorePermission } from "./permissions.ts";
 export { coversStores, holdsEvery, isStaffActive, PIN_TRIES } from "./staff.ts";

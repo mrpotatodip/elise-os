@@ -2,7 +2,7 @@ import { Alert } from "#/components/ui/alert";
 import { Field } from "#/components/ui/field";
 import { Select } from "#/components/ui/select";
 
-import { useDashboardRoles } from "../hooks/use-dashboard-staff.ts";
+import { useDashboardRoles } from "../hooks/use-dashboard-roles.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 
 export type DashboardStaffRoleFieldProps = {

@@ -13,8 +13,28 @@ CREATE TABLE "party_invites" (
 	CONSTRAINT "party_invites_to" CHECK (("party_invites"."email" is null) <> ("party_invites"."phone" is null))
 );
 --> statement-breakpoint
+ALTER TABLE "party_staff" ADD COLUMN "pin_verifier" text;--> statement-breakpoint
+ALTER TABLE "party_staff" ADD COLUMN "offline_pin_verifier" text;--> statement-breakpoint
 ALTER TABLE "party_invites" ADD CONSTRAINT "party_invites_tenant_id_party_id_party_staff_tenant_id_party_id_fk" FOREIGN KEY ("tenant_id","party_id") REFERENCES "public"."party_staff"("tenant_id","party_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "party_invites_tenant_id_party_id_index" ON "party_invites" USING btree ("tenant_id","party_id");--> statement-breakpoint
+-- A PIN verifier is revoked by clearing it, so the audit log, which is never cleared, takes no copy of one.
+CREATE OR REPLACE FUNCTION audit_row() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE
+  secrets constant text[] := ARRAY['pin_verifier', 'offline_pin_verifier'];
+BEGIN
+  INSERT INTO audit_log (tenant_id, table_name, action, staff_id, terminal_id, before, after)
+  VALUES (
+    CASE WHEN TG_OP = 'DELETE' THEN OLD.tenant_id ELSE NEW.tenant_id END,
+    TG_TABLE_NAME,
+    lower(TG_OP),
+    nullif(current_setting('app.staff_id', true), '')::uuid,
+    nullif(current_setting('app.terminal_id', true), '')::uuid,
+    CASE WHEN TG_OP <> 'INSERT' THEN to_jsonb(OLD) - secrets END,
+    CASE WHEN TG_OP <> 'DELETE' THEN to_jsonb(NEW) - secrets END
+  );
+  RETURN NULL;
+END $$;
+--> statement-breakpoint
 ALTER TABLE "party_invites" OWNER TO elise_owner;--> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE ON "party_invites" TO elise_app;--> statement-breakpoint
 ALTER TABLE "party_invites" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint

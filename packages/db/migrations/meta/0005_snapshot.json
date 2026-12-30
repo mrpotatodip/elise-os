@@ -1,6 +1,6 @@
 {
-  "id": "df28b846-54a5-4d07-b3a0-697b19999b41",
-  "prevId": "35b54f48-697a-43cc-86c8-4a1959b013b8",
+  "id": "1f4f1731-fb73-46c8-97f5-d2902e7a6193",
+  "prevId": "b1a6a7af-8615-4af5-b693-5aff16eac63e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1492,6 +1492,10 @@
         "pos_modifier_groups_picks": {
           "name": "pos_modifier_groups_picks",
           "value": "\"pos_modifier_groups\".\"min_picks\" >= 0 and \"pos_modifier_groups\".\"max_picks\" >= \"pos_modifier_groups\".\"min_picks\""
+        },
+        "pos_modifier_groups_required": {
+          "name": "pos_modifier_groups_required",
+          "value": "not \"pos_modifier_groups\".\"required\" or \"pos_modifier_groups\".\"min_picks\" >= 1"
         }
       },
       "isRLSEnabled": false
@@ -2174,6 +2178,13 @@
           "notNull": true,
           "default": false
         },
+        "customer_rule": {
+          "name": "customer_rule",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'none'"
+        },
         "archived": {
           "name": "archived",
           "type": "boolean",
@@ -2296,6 +2307,10 @@
         "pos_skus_unit_cost": {
           "name": "pos_skus_unit_cost",
           "value": "\"pos_skus\".\"unit_cost\" is null or \"pos_skus\".\"unit_cost\" >= 0"
+        },
+        "pos_skus_customer_rule": {
+          "name": "pos_skus_customer_rule",
+          "value": "\"pos_skus\".\"customer_rule\" in ('none', 'any', 'person')"
         }
       },
       "isRLSEnabled": false

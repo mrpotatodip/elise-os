@@ -2,10 +2,12 @@ import { Hono } from "hono";
 
 import { type AppDeps, type Bindings, depsFromEnv } from "#/lib/app-deps";
 import { AppError, NotFoundError } from "#/lib/errors";
+import { requireModule } from "#/lib/require-module";
 import { requirePermission } from "#/lib/require-permission";
 import { requireSession } from "#/lib/require-session";
 import { tenantSession } from "#/lib/tenant-session";
 import auth from "#/modules/auth";
+import catalogue from "#/modules/catalogue";
 import invites from "#/modules/invites";
 import me from "#/modules/me";
 import staff from "#/modules/staff";
@@ -36,6 +38,8 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/me", me);
   app.route("/stores", stores);
   app.route("/staff", staff);
+  app.use("/pos/*", requireSession, tenantSession, requireModule("pos"));
+  app.route("/pos", catalogue);
 
   app.notFound(() => {
     throw new NotFoundError();

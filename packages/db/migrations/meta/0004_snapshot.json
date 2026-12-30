@@ -1,5 +1,5 @@
 {
-  "id": "35b54f48-697a-43cc-86c8-4a1959b013b8",
+  "id": "b1a6a7af-8615-4af5-b693-5aff16eac63e",
   "prevId": "d3dc20b8-515d-480d-a933-236d63f05f84",
   "version": "7",
   "dialect": "postgresql",
@@ -443,18 +443,6 @@
         "ended_at": {
           "name": "ended_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "pin_verifier": {
-          "name": "pin_verifier",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "offline_pin_verifier": {
-          "name": "offline_pin_verifier",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         }
@@ -1365,6 +1353,10 @@
         "pos_modifier_groups_picks": {
           "name": "pos_modifier_groups_picks",
           "value": "\"pos_modifier_groups\".\"min_picks\" >= 0 and \"pos_modifier_groups\".\"max_picks\" >= \"pos_modifier_groups\".\"min_picks\""
+        },
+        "pos_modifier_groups_required": {
+          "name": "pos_modifier_groups_required",
+          "value": "not \"pos_modifier_groups\".\"required\" or \"pos_modifier_groups\".\"min_picks\" >= 1"
         }
       },
       "isRLSEnabled": false
@@ -2047,6 +2039,13 @@
           "notNull": true,
           "default": false
         },
+        "customer_rule": {
+          "name": "customer_rule",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'none'"
+        },
         "archived": {
           "name": "archived",
           "type": "boolean",
@@ -2169,6 +2168,10 @@
         "pos_skus_unit_cost": {
           "name": "pos_skus_unit_cost",
           "value": "\"pos_skus\".\"unit_cost\" is null or \"pos_skus\".\"unit_cost\" >= 0"
+        },
+        "pos_skus_customer_rule": {
+          "name": "pos_skus_customer_rule",
+          "value": "\"pos_skus\".\"customer_rule\" in ('none', 'any', 'person')"
         }
       },
       "isRLSEnabled": false

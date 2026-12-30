@@ -5,6 +5,18 @@ import type { Id } from "@repo/core";
 import type { Tx } from "./database.ts";
 import { type CommandAnswer, tenantCommands } from "./schema/index.ts";
 
+export async function findCommand(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  commandId: Id<"Command">,
+): Promise<CommandAnswer | null> {
+  const [first] = await tx
+    .select({ answer: tenantCommands.answer })
+    .from(tenantCommands)
+    .where(and(eq(tenantCommands.tenantId, tenantId), eq(tenantCommands.commandId, commandId)));
+  return first?.answer ?? null;
+}
+
 // -----
 // Null when the command is new, and then the caller applies it in this
 // transaction. A command already applied returns the answer it was first

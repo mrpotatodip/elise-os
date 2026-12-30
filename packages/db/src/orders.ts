@@ -19,7 +19,7 @@ import {
 
 type Owned<Table extends { $inferInsert: object }> = Omit<Table["$inferInsert"], "tenantId">;
 
-export type NewOrder = Omit<Owned<typeof posOrders>, "status" | "version">;
+export type NewOrder = Omit<Owned<typeof posOrders>, "status" | "version" | "voidedBy" | "voidedAt">;
 
 export async function findCounterChannel(tx: Tx, tenantId: Id<"Tenant">) {
   const [channel] = await tx
@@ -70,7 +70,55 @@ export async function addOrderVersion(tx: Tx, tenantId: Id<"Tenant">, orderId: s
     .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
 }
 
-export type NewOrderLine = Owned<typeof posOrderLines>;
+export type NewOrderLine = Omit<Owned<typeof posOrderLines>, "status" | "voidReason" | "voidedBy" | "voidedAt">;
+
+type LineChange = Partial<
+  Pick<Owned<typeof posOrderLines>, "orderId" | "quantity" | "net" | "status" | "voidReason" | "voidedBy" | "voidedAt">
+>;
+
+export async function changeOrderLine(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  lineId: string,
+  change: LineChange,
+): Promise<void> {
+  await tx
+    .update(posOrderLines)
+    .set(change)
+    .where(and(eq(posOrderLines.tenantId, tenantId), eq(posOrderLines.id, lineId)));
+}
+
+export async function setOrderVoid(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  orderId: string,
+  voidedBy: Id<"Staff">,
+  voidedAt: Date,
+): Promise<void> {
+  await tx
+    .update(posOrders)
+    .set({ status: "void", voidedBy, voidedAt })
+    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
+}
+
+// -----
+// The database answers, so the migration that adds allocations changes the
+// answer for every caller.
+// -----
+export async function hasAllocation(tx: Tx, tenantId: Id<"Tenant">, orderId: string): Promise<boolean> {
+  const [found] = await tx
+    .select({ allocated: sql<boolean>`pos_order_has_allocation(${tenantId}, ${orderId})` })
+    .from(posOrders)
+    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
+  return found?.allocated ?? false;
+}
+
+export async function findLinkedOrders(tx: Tx, tenantId: Id<"Tenant">, orderId: string) {
+  return tx
+    .select({ id: posOrders.id, status: posOrders.status })
+    .from(posOrders)
+    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.linkedOrderId, orderId)));
+}
 export type NewLineModifier = Omit<Owned<typeof posOrderLineModifiers>, "lineId" | "position">;
 
 export async function insertOrderLine(

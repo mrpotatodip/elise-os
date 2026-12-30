@@ -54,6 +54,7 @@ export const openOrderSvc = (
       terminalId: terminal.id,
       openedBy: staff.staffId,
       openedAt: new Date(deps.now()),
+      linkedOrderId: null,
     };
     yield* writeQuery(() => insertOrder(tx, terminal.tenantId, order));
     const opened = yield* findOwnOrder(tx, terminal, body.id);

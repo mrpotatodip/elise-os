@@ -28,8 +28,31 @@ export const AddOrderLineBodySchema = z.strictObject({
   note: z.string().trim().min(1).max(500).optional(),
 });
 
+// -----
+// A change to an order's state is a command: it carries its own ID, so a resend
+// changes nothing, and the order version its sender saw.
+// -----
+const OrderChangeSchema = z.strictObject({ commandId: z.uuidv7(), version: z.int().positive() });
+
+export const OrderLineParamSchema = OrderParamSchema.extend({ lineId: z.uuid() });
+export const VoidOrderBodySchema = OrderChangeSchema.extend({ status: z.literal("void") });
+export const VoidOrderLineBodySchema = OrderChangeSchema.extend({
+  status: z.literal("void"),
+  reason: z.string().trim().min(1).max(500),
+});
+const SplitSchema = OrderChangeSchema.extend({ newLineId: z.uuidv7() });
+export const SplitOrderLineBodySchema = z.union([
+  SplitSchema.extend({ quantity: z.int32().positive() }),
+  SplitSchema.extend({ amount: z.int().positive() }),
+]);
+export const MoveOrderLineBodySchema = OrderChangeSchema.extend({ toOrderId: z.uuidv7() });
+
 export const OrderLineSchema = z.object({
   id: z.uuid(),
+  orderId: z.uuid(),
+  status: z.enum(["active", "void"]),
+  voidReason: z.string().nullable(),
+  splitFromLineId: z.uuid().nullable(),
   skuId: z.uuid(),
   quantity: z.int(),
   modifiers: z.array(
@@ -62,11 +85,14 @@ export const OrderSchema = z.object({
   customerId: z.uuid().nullable(),
   orderGroupId: z.uuid().nullable(),
   channelId: z.uuid(),
+  linkedOrderId: z.uuid().nullable(),
   openedBy: z.uuid(),
   openedAt: z.iso.datetime(),
   total: z.int(),
   lines: z.array(OrderLineSchema),
 });
+
+export const MovedOrderLineSchema = z.object({ from: OrderSchema, to: OrderSchema });
 
 export const CreateOrderGroupBodySchema = z.strictObject({
   id: z.uuidv7(),
@@ -82,3 +108,9 @@ export type OpenOrderBody = z.infer<typeof OpenOrderBodySchema>;
 export type AddOrderLineBody = z.infer<typeof AddOrderLineBodySchema>;
 export type OrderLine = z.infer<typeof OrderLineSchema>;
 export type Order = z.infer<typeof OrderSchema>;
+export type MovedOrderLine = z.infer<typeof MovedOrderLineSchema>;
+export type OrderLineParam = z.infer<typeof OrderLineParamSchema>;
+export type VoidOrderBody = z.infer<typeof VoidOrderBodySchema>;
+export type VoidOrderLineBody = z.infer<typeof VoidOrderLineBodySchema>;
+export type SplitOrderLineBody = z.infer<typeof SplitOrderLineBodySchema>;
+export type MoveOrderLineBody = z.infer<typeof MoveOrderLineBodySchema>;

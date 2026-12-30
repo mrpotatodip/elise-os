@@ -21,7 +21,8 @@ export const tenants = pgTable("tenants", {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
-export type CommandAnswer = Readonly<Record<string, string | number | boolean | null>>;
+type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
+export type CommandAnswer = Readonly<Record<string, Json>>;
 
 export const tenantCommands = pgTable(
   "tenant_commands",

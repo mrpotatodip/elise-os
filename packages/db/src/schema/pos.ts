@@ -373,10 +373,19 @@ export const posOrders = pgTable(
     version: integer().notNull().default(1),
     openedBy: uuid().notNull(),
     openedAt: timestamp({ withTimezone: true }).notNull(),
+    linkedOrderId: uuid(),
+    voidedBy: uuid(),
+    voidedAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
     foreignKey({ columns: [table.tenantId, table.storeId], foreignColumns: [tenantStores.tenantId, tenantStores.id] }),
+    foreignKey({ columns: [table.tenantId, table.linkedOrderId], foreignColumns: [table.tenantId, table.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.voidedBy],
+      foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
+    }),
+    index().on(table.tenantId, table.linkedOrderId),
     foreignKey({
       columns: [table.tenantId, table.terminalId],
       foreignColumns: [tenantTerminals.tenantId, tenantTerminals.id],
@@ -408,6 +417,14 @@ export const posOrderLines = pgTable(
     tenantId: tenantId(),
     id: uuid().notNull(),
     orderId: uuid().notNull(),
+    requestedOrderId: uuid().notNull(),
+    splitFromLineId: uuid(),
+    status: text({ enum: ["active", "void"] })
+      .notNull()
+      .default("active"),
+    voidReason: text(),
+    voidedBy: uuid(),
+    voidedAt: timestamp({ withTimezone: true }),
     skuId: uuid().notNull(),
     quantity: integer().notNull(),
     taxClassId: uuid().notNull(),
@@ -438,7 +455,24 @@ export const posOrderLines = pgTable(
       foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
     }),
     index().on(table.tenantId, table.orderId),
-    check("pos_order_lines_quantity", sql`${table.quantity} > 0`),
+    foreignKey({
+      columns: [table.tenantId, table.requestedOrderId],
+      foreignColumns: [posOrders.tenantId, posOrders.id],
+    }),
+    foreignKey({ columns: [table.tenantId, table.splitFromLineId], foreignColumns: [table.tenantId, table.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.voidedBy],
+      foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
+    }),
+    check("pos_order_lines_status", sql`${table.status} in ('active', 'void')`),
+    check(
+      "pos_order_lines_void",
+      sql`num_nulls(${table.voidReason}, ${table.voidedBy}, ${table.voidedAt}) = case ${table.status} when 'void' then 0 else 3 end`,
+    ),
+    check(
+      "pos_order_lines_quantity",
+      sql`${table.quantity} > 0 or (${table.quantity} = 0 and ${table.splitFromLineId} is not null)`,
+    ),
     check(
       "pos_order_lines_amounts",
       sql`${table.standardPrice} >= 0 and ${table.unitPrice} >= 0 and ${table.net} >= 0`,

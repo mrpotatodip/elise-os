@@ -19,11 +19,12 @@ import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
 import { checkCustomer, choicePrice, linePrice, pickedSkus, sellableSku } from "./line-checks";
+import { orderTakingLines } from "./linked-order";
 import { type LineRow, type OrderRow, toLine } from "./order-reads";
 
 type Customer = Awaited<ReturnType<typeof findOrderCustomer>>;
 
-const customerOf = (tx: Tx, terminal: TerminalRef, order: OrderRow): Effect.Effect<Customer, DbError> => {
+export const customerOf = (tx: Tx, terminal: TerminalRef, order: OrderRow): Effect.Effect<Customer, DbError> => {
   const { customerId } = order;
   if (customerId === null) return Effect.succeed(null);
   return dbQuery(() => findOrderCustomer(tx, terminal.tenantId, customerId));
@@ -53,7 +54,7 @@ const saleOf = (
   });
 
 const resent = (line: LineRow, orderId: string): Effect.Effect<OrderLine, Refused> =>
-  line.orderId === orderId
+  line.requestedOrderId === orderId
     ? Effect.succeed(toLine(line))
     : Effect.fail(new Refused({ status: 409, code: "ORDER_LINE_ID_TAKEN", message: "An order line has this ID" }));
 
@@ -71,10 +72,6 @@ export const addOrderLineSvc = (
     if (order === null) return yield* new NotFound();
     const sent = yield* dbQuery(() => findOrderLine(tx, tenantId, body.id));
     if (sent !== null) return yield* resent(sent, order.id);
-    if (order.status !== "open") {
-      const message = "A paid or void order takes no more lines";
-      return yield* new Refused({ status: 409, code: "ORDER_CLOSED", message });
-    }
     const customer = yield* customerOf(tx, terminal, order);
     const sale = yield* saleOf(deps, tx, terminal, order, customer, body);
     const data = yield* dbQuery(() => loadPriceData(tx, tenantId, storeId));
@@ -90,9 +87,12 @@ export const addOrderLineSvc = (
       modifiers.push({ choiceId, skuId: chosen.id, taxClassId: chosen.taxClassId, ...priced });
     }
     const modifierPrices = modifiers.map((modifier) => modifier.unitPrice);
+    const orderIdTaking = yield* orderTakingLines(deps, tx, terminal, staff, order);
     const line = {
       id: parseId<"OrderLine">(body.id),
-      orderId: order.id,
+      orderId: orderIdTaking,
+      requestedOrderId: order.id,
+      splitFromLineId: null,
       skuId: sale.skuId,
       quantity: body.quantity,
       taxClassId: sku.taxClassId,
@@ -107,6 +107,6 @@ export const addOrderLineSvc = (
       postedAt: new Date(deps.now()),
     };
     yield* writeQuery(() => insertOrderLine(tx, tenantId, line, modifiers));
-    yield* dbQuery(() => addOrderVersion(tx, tenantId, order.id));
-    return toLine({ ...line, modifiers });
+    yield* dbQuery(() => addOrderVersion(tx, tenantId, orderIdTaking));
+    return toLine({ ...line, status: "active", voidReason: null, modifiers });
   });

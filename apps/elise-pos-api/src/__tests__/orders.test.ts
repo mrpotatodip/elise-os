@@ -106,6 +106,10 @@ describe("adding a line", () => {
     const sent = lineOf(ball.skuId, { quantity: 2 });
     const line = {
       id: sent.id,
+      orderId: order,
+      status: "active",
+      voidReason: null,
+      splitFromLineId: null,
       skuId: ball.skuId,
       quantity: 2,
       modifiers: [],
@@ -140,14 +144,6 @@ describe("adding a line", () => {
     const line = lineOf(tee.skuId);
     await addLine(till, first, line);
     expect(await addLine(till, second, line)).toMatchObject(refused(409, "ORDER_LINE_ID_TAKEN"));
-  });
-
-  it("refuses a line on an order that is paid or void", async () => {
-    const till = await newTill();
-    const tee = await shop.priced(1000);
-    const order = await openOrder(till);
-    await test.query(sql`update pos_orders set status = 'paid' where id = ${order}`);
-    expect(await addLine(till, order, lineOf(tee.skuId))).toMatchObject(refused(409, "ORDER_CLOSED"));
   });
 
   it("refuses an add-on as a line of its own", async () => {
@@ -597,6 +593,7 @@ describe("opening an order", () => {
       customerId: null,
       orderGroupId: null,
       channelId: counter,
+      linkedOrderId: null,
       openedBy: cashier,
       openedAt: "2027-01-15T02:00:00.000Z",
       total: 0,

@@ -6,12 +6,16 @@ import type { findOrder, listOrderLines } from "@repo/db";
 export type OrderRow = NonNullable<Awaited<ReturnType<typeof findOrder>>>;
 export type LineRow = Awaited<ReturnType<typeof listOrderLines>>[number];
 
-type LineFields = Omit<LineRow, "tenantId" | "orderId" | "modifiers"> & {
+type LineFields = Omit<LineRow, "tenantId" | "requestedOrderId" | "voidedBy" | "voidedAt" | "modifiers"> & {
   readonly modifiers: readonly Omit<LineRow["modifiers"][number], "tenantId" | "lineId" | "position">[];
 };
 
 export const toLine = (row: LineFields): OrderLine => ({
   id: row.id,
+  orderId: row.orderId,
+  status: row.status,
+  voidReason: row.voidReason,
+  splitFromLineId: row.splitFromLineId,
   skuId: row.skuId,
   quantity: row.quantity,
   modifiers: row.modifiers.map(({ choiceId, skuId, taxClassId, standardPrice, unitPrice, priceRowId }) => ({
@@ -42,6 +46,7 @@ export const toOrder = (row: OrderRow, lines: readonly LineRow[]): Order => ({
   customerId: row.customerId,
   orderGroupId: row.orderGroupId,
   channelId: row.channelId,
+  linkedOrderId: row.linkedOrderId,
   openedBy: row.openedBy,
   openedAt: row.openedAt.toISOString(),
   total: orderTotal(lines),

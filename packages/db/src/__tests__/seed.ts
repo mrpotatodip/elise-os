@@ -279,6 +279,7 @@ async function seedOrder({ db }: TestDb, tenant: number, ids: SeededTenant) {
     tenantId,
     id: lineId,
     orderId,
+    requestedOrderId: orderId,
     skuId: ids.greenFee18,
     quantity: 1,
     taxClassId: ids.taxClassId,

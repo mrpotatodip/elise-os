@@ -21,7 +21,6 @@ const SKIPPED_DOCS = new Set([
   "docs/standards/effect.md",
   "docs/standards/contracts.md",
   "docs/standards/database.md",
-  "docs/standards/env.md",
   "docs/standards/shared-packages.md",
   "docs/standards/worker-frontend.md",
 ]);

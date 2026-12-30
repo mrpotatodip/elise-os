@@ -49,6 +49,7 @@ function NameForm({ queue, onAdded, onClose }: NameFormProps) {
             <label className="block space-y-1">
               <span className="block text-sm font-medium">Customer name</span>
               <Input
+                className="min-h-12"
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}

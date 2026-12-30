@@ -35,22 +35,30 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
   const [chosen, setChosen] = useState<string | null>(null);
   const [customerId, setCustomerId] = useState("");
   const [search, setSearch] = useState("");
+  const [externalId, setExternalId] = useState("");
   const [change, setChange] = useState<number | null>(null);
   const order = orders.find((each) => each.id === chosen);
   const picked = copy.customers.find((each) => each.id === customerId);
   const nameOf = (each: TillOrder) =>
     copy.customers.find((customer) => customer.id === each.customerId)?.name ?? "Walk-in";
   const wanted = search.trim().toLowerCase();
-  const found = orders.filter((each) => `${each.number} ${nameOf(each)}`.toLowerCase().includes(wanted));
+  const found = orders.filter((each) =>
+    `${each.number} ${nameOf(each)} ${each.externalId ?? ""}`.toLowerCase().includes(wanted),
+  );
   const choose = (orderId: string | null) => {
     setChange(null);
     setChosen(orderId);
   };
   const openOrder = () => {
     const orderId = newId();
-    const action = { type: "order.open" as const, orderId, customerId: picked?.id ?? null };
+    const action = { type: "order.open" as const, orderId, customerId: picked?.id ?? null, externalId };
     setSearch("");
-    queue.mutate(action, { onSuccess: () => choose(orderId) });
+    queue.mutate(action, {
+      onSuccess: () => {
+        setExternalId("");
+        choose(orderId);
+      },
+    });
   };
 
   return (
@@ -91,6 +99,16 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
             </label>
           )}
           <TerminalNewCustomer queue={queue} onAdded={setCustomerId} />
+          <label className="block space-y-1">
+            <span className="block text-sm font-medium">External ID</span>
+            <Input
+              className="min-h-12"
+              maxLength={64}
+              autoComplete="off"
+              value={externalId}
+              onChange={(event) => setExternalId(event.target.value)}
+            />
+          </label>
           <ul className="-mx-6 grid min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-y-auto px-6 pt-1 pb-8">
             {found.map((each) => (
               <li key={each.id}>
@@ -107,6 +125,9 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
                 >
                   <span className="truncate text-[15px] font-semibold">{nameOf(each)}</span>
                   <span className="truncate text-xs text-muted-foreground">{each.number}</span>
+                  {each.externalId === null ? null : (
+                    <span className="truncate text-xs font-semibold">{each.externalId}</span>
+                  )}
                   <span className="text-[15px] font-semibold tabular-nums">{formatAmount(dueOf(each))}</span>
                   <span className="text-xs text-muted-foreground">
                     {unitsOf(each) === 1 ? "1 item" : `${unitsOf(each)} items`}

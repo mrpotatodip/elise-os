@@ -16,6 +16,7 @@ export type TillOrder = {
   readonly id: string;
   readonly number: string;
   readonly customerId: string | null;
+  readonly externalId: string | null;
   readonly channelId: string | null;
   readonly version: number;
   readonly paid: number;
@@ -44,6 +45,7 @@ const fromCopy = (copy: TerminalCopy): TillView => ({
     id: order.id,
     number: order.number,
     customerId: order.customerId,
+    externalId: order.externalId,
     channelId: order.channelId,
     version: order.version,
     paid: order.paid,
@@ -88,8 +90,8 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
     case "shift.close":
       return view.shiftId === command.shiftId ? { ...view, shiftId: null } : view;
     case "order.open": {
-      const { id, number, customerId, channelId = counterChannel(copy) } = command.body;
-      const order = { id, number, customerId, channelId, version: 1, paid: 0, lines: [] };
+      const { id, number, customerId, externalId, channelId = counterChannel(copy) } = command.body;
+      const order = { id, number, customerId, externalId, channelId, version: 1, paid: 0, lines: [] };
       return { ...view, orders: [...view.orders, order] };
     }
     case "order.add_line": {

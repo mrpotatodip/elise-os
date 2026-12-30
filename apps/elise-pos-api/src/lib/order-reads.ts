@@ -53,6 +53,7 @@ export const toOrder = (row: OrderRow, lines: readonly LineRow[]): Order => ({
   orderGroupId: row.orderGroupId,
   channelId: row.channelId,
   linkedOrderId: row.linkedOrderId,
+  externalId: row.externalId,
   openedBy: row.openedBy,
   openedAt: row.openedAt.toISOString(),
   total: orderTotal(lines),

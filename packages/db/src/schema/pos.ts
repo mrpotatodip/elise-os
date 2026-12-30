@@ -375,6 +375,7 @@ export const posOrders = pgTable(
     openedBy: uuid().notNull(),
     openedAt: timestamp({ withTimezone: true }).notNull(),
     linkedOrderId: uuid(),
+    externalId: text(),
     voidedBy: uuid(),
     voidedAt: timestamp({ withTimezone: true }),
   },
@@ -405,6 +406,9 @@ export const posOrders = pgTable(
       foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
     }),
     unique("pos_orders_number_per_terminal").on(table.tenantId, table.terminalId, table.number),
+    uniqueIndex("pos_orders_open_external_id")
+      .on(table.tenantId, sql`lower(${table.externalId})`)
+      .where(sql`${table.status} = 'open'`),
     index().on(table.tenantId, table.storeId, table.status),
     index().on(table.tenantId, table.orderGroupId),
     check("pos_orders_status", sql`${table.status} in ('open', 'paid', 'void')`),

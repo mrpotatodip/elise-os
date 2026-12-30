@@ -11,6 +11,7 @@ const REASONS = new Map([
   ["SHIFT_CLOSED", "the shift was already closed"],
   ["CUSTOMER_REQUIRED", "the item needs a customer on the order"],
   ["MODIFIER_PICKS", "the choices do not fit the item"],
+  ["EXTERNAL_ID_TAKEN", "an open order already had this external ID"],
   ["PRICE_NOT_SYNCED", "the price differed from the server's"],
   ["LINKED_ORDER", "the order was closed, so it went on a linked order"],
   ["PAYMENT_UNALLOCATED", "part of the payment became store credit"],

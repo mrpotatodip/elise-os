@@ -53,4 +53,13 @@ describe("sign-out", () => {
     expect((await session.call("POST", "/auth/sign-out")).body).toEqual({ data: { ok: true }, error: null });
     expect((await session.call("GET", "/me")).status).toBe(401);
   });
+
+  it.each([
+    ["the web app's origin", "http://web.localhost", 200],
+    ["another origin", "http://elsewhere.localhost", 403],
+  ])("checks the session cookie sent from %s", async (_, origin, status) => {
+    const session = await test.signIn("acme@example.com");
+    const answer = await session.call("POST", "/auth/sign-out", undefined, { origin });
+    expect(answer.status).toBe(status);
+  });
 });

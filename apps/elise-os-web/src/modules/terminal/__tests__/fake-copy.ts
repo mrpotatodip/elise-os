@@ -45,6 +45,7 @@ export const partPaidShare = (): TerminalCopy["openOrders"][number] => {
     orderGroupId: null,
     channelId: IDS.channel,
     linkedOrderId: null,
+    externalId: null,
     openedBy: id("0a"),
     openedAt: "2026-12-30T01:00:00.000Z",
     total: 15000,

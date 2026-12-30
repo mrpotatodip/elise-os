@@ -1,3 +1,8 @@
+// @vitest-environment node
+// -----
+// A Worker runs the proxy. The default environment is a browser, which drops
+// `cookie`, `origin` and `set-cookie`, so no test of them would mean anything.
+// -----
 import { describe, expect, it } from "vitest";
 
 import { forwardToApi } from "../api/terminal-proxy.ts";
@@ -35,7 +40,52 @@ describe("the web app's way to the API", () => {
     expect(await sent?.text()).toBe('{"pin":"4821"}');
   });
 
-  it.each(["/api/auth/sign-in/email", "/api/terminals", "/api/staff", "/api/terminal/../me", "/api/health"])(
+  it.each([
+    ["POST", "/api/auth/sign-in/email"],
+    ["POST", "/api/auth/sign-out"],
+    ["POST", "/api/invites/acceptance"],
+    ["GET", "/api/me"],
+    ["PUT", "/api/me/tenant"],
+    ["GET", "/api/stores"],
+    ["PUT", "/api/stores/s1/holidays/2027-01-01"],
+    ["PATCH", "/api/staff/s1"],
+    ["DELETE", "/api/staff/s1/pin-lock"],
+    ["GET", "/api/parties?q=an"],
+    ["POST", "/api/customers"],
+    ["PATCH", "/api/customer-groups/g1"],
+    ["GET", "/api/permission-roles"],
+    ["POST", "/api/terminals"],
+    ["GET", "/api/pos/price-lists"],
+  ])(
+    "forwards the dashboard's %s %s with the session cookie and origin, and no device credential",
+    async (method, path) => {
+      const { api, received } = apiThatRecords();
+      const headers = { cookie: "session=1", origin: "https://terminal.test", "content-type": "application/json" };
+      const request = from(path, {
+        method,
+        headers: { ...headers, authorization: "Bearer abc", "x-staff-session": "s1" },
+        body: method === "GET" ? null : "{}",
+      });
+      const response = await forwardToApi(api, request);
+
+      expect(response.status).toBe(201);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      const [sent] = received;
+      expect(sent?.method).toBe(method);
+      expect(sent && `/api${new URL(sent.url).pathname}${new URL(sent.url).search}`).toBe(path);
+      expect(sent && Object.fromEntries(sent.headers)).toEqual(headers);
+    },
+  );
+
+  it("answers with the session cookie the API sets", async () => {
+    const api = {
+      fetch: async () => new Response("{}", { headers: { "set-cookie": "session=1; HttpOnly" } }),
+    };
+    const response = await forwardToApi(api, from("/api/auth/sign-in/email", { method: "POST", body: "{}" }));
+    expect(response.headers.getSetCookie()).toEqual(["session=1; HttpOnly"]);
+  });
+
+  it.each(["/api/auth/sign-up/email", "/api/staffing", "/api/terminal/../health", "/api/me/../health", "/api/health"])(
     "answers not found for %s, and sends the API nothing",
     async (path) => {
       const { api, received } = apiThatRecords();

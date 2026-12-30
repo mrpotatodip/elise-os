@@ -18,6 +18,7 @@ const SCREENS = [
   { path: "tender-types", title: "Tender types", group: "Selling", module: "pos", needs: [] },
   { path: "daily-summary", title: "Daily summary", group: "Trading", module: "pos", needs: ["report.view"] },
   { path: "shifts", title: "Shifts", group: "Trading", module: "pos", needs: ["report.view"] },
+  { path: "golf-report", title: "Golf report", group: "Trading", module: "golf", needs: ["report.view"] },
   { path: "refused-actions", title: "Refused actions", group: "Trading", module: "pos", needs: [] },
   { path: "customers", title: "Customers", group: "People", needs: [] },
   { path: "staff", title: "Staff", group: "People", needs: ["staff.manage"] },

@@ -14,6 +14,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardDailySummaryRouteImport } from './routes/dashboard/daily-summary'
+import { Route as DashboardGolfReportRouteImport } from './routes/dashboard/golf-report'
 import { Route as DashboardHolidaysRouteImport } from './routes/dashboard/holidays'
 import { Route as DashboardImportRouteImport } from './routes/dashboard/import'
 import { Route as DashboardOutletsRouteImport } from './routes/dashboard/outlets'
@@ -60,6 +61,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
 const DashboardDailySummaryRoute = DashboardDailySummaryRouteImport.update({
   id: '/daily-summary',
   path: '/daily-summary',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardGolfReportRoute = DashboardGolfReportRouteImport.update({
+  id: '/golf-report',
+  path: '/golf-report',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardHolidaysRoute = DashboardHolidaysRouteImport.update({
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/dashboard/daily-summary': typeof DashboardDailySummaryRoute
+  '/dashboard/golf-report': typeof DashboardGolfReportRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
   '/dashboard/outlets': typeof DashboardOutletsRoute
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
   '/dashboard/daily-summary': typeof DashboardDailySummaryRoute
+  '/dashboard/golf-report': typeof DashboardGolfReportRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
   '/dashboard/outlets': typeof DashboardOutletsRoute
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/dashboard/daily-summary': typeof DashboardDailySummaryRoute
+  '/dashboard/golf-report': typeof DashboardGolfReportRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
   '/dashboard/outlets': typeof DashboardOutletsRoute
@@ -275,6 +284,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/$'
     | '/dashboard/daily-summary'
+    | '/dashboard/golf-report'
     | '/dashboard/holidays'
     | '/dashboard/import'
     | '/dashboard/outlets'
@@ -303,6 +313,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/$'
     | '/dashboard/daily-summary'
+    | '/dashboard/golf-report'
     | '/dashboard/holidays'
     | '/dashboard/import'
     | '/dashboard/outlets'
@@ -332,6 +343,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/$'
     | '/dashboard/daily-summary'
+    | '/dashboard/golf-report'
     | '/dashboard/holidays'
     | '/dashboard/import'
     | '/dashboard/outlets'
@@ -399,6 +411,13 @@ declare module '@tanstack/react-router' {
       path: '/daily-summary'
       fullPath: '/dashboard/daily-summary'
       preLoaderRoute: typeof DashboardDailySummaryRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/golf-report': {
+      id: '/dashboard/golf-report'
+      path: '/golf-report'
+      fullPath: '/dashboard/golf-report'
+      preLoaderRoute: typeof DashboardGolfReportRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/holidays': {
@@ -560,6 +579,7 @@ declare module '@tanstack/react-router' {
 
 interface DashboardRouteChildren {
   DashboardDailySummaryRoute: typeof DashboardDailySummaryRoute
+  DashboardGolfReportRoute: typeof DashboardGolfReportRoute
   DashboardHolidaysRoute: typeof DashboardHolidaysRoute
   DashboardImportRoute: typeof DashboardImportRoute
   DashboardOutletsRoute: typeof DashboardOutletsRoute
@@ -586,6 +606,7 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardDailySummaryRoute: DashboardDailySummaryRoute,
+  DashboardGolfReportRoute: DashboardGolfReportRoute,
   DashboardHolidaysRoute: DashboardHolidaysRoute,
   DashboardImportRoute: DashboardImportRoute,
   DashboardOutletsRoute: DashboardOutletsRoute,

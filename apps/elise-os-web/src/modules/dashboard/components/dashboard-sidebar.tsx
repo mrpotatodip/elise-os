@@ -6,6 +6,7 @@ import {
   Clock,
   CreditCard,
   FileUp,
+  Flag,
   LayoutDashboard,
   LogOut,
   MonitorSmartphone,
@@ -41,6 +42,7 @@ const ICONS = {
   roles: ShieldCheck,
   terminals: MonitorSmartphone,
   outlets: Utensils,
+  "golf-report": Flag,
   holidays: CalendarDays,
 } satisfies Record<DashboardScreen["path"], LucideIcon>;
 

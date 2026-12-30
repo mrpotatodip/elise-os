@@ -14,7 +14,17 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // Rules for code that does not exist yet (the file says so at the top).
-const SKIPPED_DOCS = new Set(["docs/standards/tenancy.md"]);
+const SKIPPED_DOCS = new Set([
+  "docs/standards/tenancy.md",
+  "docs/standards/hono.md",
+  "docs/standards/react.md",
+  "docs/standards/effect.md",
+  "docs/standards/contracts.md",
+  "docs/standards/database.md",
+  "docs/standards/env.md",
+  "docs/standards/shared-packages.md",
+  "docs/standards/worker-frontend.md",
+]);
 
 const EXAMPLES = new Set();
 

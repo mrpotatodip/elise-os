@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { TerminalMain } from "../components/terminal-main.tsx";
 import { deviceStore } from "../utils/terminal-device-store.ts";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
-import { partPaidShare } from "./fake-copy.ts";
+import { partPaidShare, withPersonRule } from "./fake-copy.ts";
 import { fakeLocks } from "./fake-locks.ts";
 import { actions, cleanup, connection, press, signIn, type } from "./till.ts";
 
@@ -252,6 +252,30 @@ describe("a refused action", () => {
     await screen.findByRole("heading", { name: "Ana Reyes is signed in" });
     await waitFor(() => expect(actions()).toEqual(["Open shift · refused: a shift was already open"]));
     expect(screen.queryByRole("button", { name: "Seen" })).toBeNull();
+  });
+});
+
+describe("an item that needs a person, for an organisation, with no connection", () => {
+  const organisation = { id: "01900000-0000-7000-8000-000000000030", name: "Acme", customerGroupId: null };
+
+  it.each(["item", "choice", "bundle part"] as const)("refuses the sale when the %s needs one", async (needs) => {
+    const api = fakeApi();
+    api.data.copy = {
+      ...withPersonRule(api.data.copy, needs),
+      customers: [{ ...organisation, kind: "organisation" }],
+    };
+    await atTheTill(api);
+    connection(api.network, true);
+    await openShift("0");
+    fireEvent.change(screen.getByLabelText("Customer"), { target: { value: organisation.id } });
+    await press("New order");
+    await press("Ball 250.50");
+    if (needs === "choice") {
+      await press("Engraving");
+      await press("Add Ball");
+    }
+    expect((await screen.findByRole("alert")).textContent).toBe("This item needs a named person on the order");
+    expect(actions()).toEqual(["Open order FD1-00001 · waiting", "Open shift · waiting"]);
   });
 });
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const TextSchema = z.string().trim().min(1);
-const PartyKindSchema = z.enum(["person", "organisation"]);
+export const PartyKindSchema = z.enum(["person", "organisation"]);
 const RelationshipKindSchema = z.enum(["contact_for", "works_for"]);
 
 export const ContactBodySchema = z.discriminatedUnion("kind", [

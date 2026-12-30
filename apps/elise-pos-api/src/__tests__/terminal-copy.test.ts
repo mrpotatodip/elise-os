@@ -265,7 +265,7 @@ describe("what a terminal needs to take payment offline", () => {
 const RawCopySchema = z.object({ data: z.looseObject({ customers: z.array(z.record(z.string(), z.unknown())) }) });
 
 describe("the copy's customers", () => {
-  it("holds name and customer group only, never ID numbers or addresses", async () => {
+  it("holds name, party kind and customer group only, never ID numbers or addresses", async () => {
     const shop = await openShop();
     const group = (key: string, isDefault: boolean) =>
       make(shop.manager, "/customer-groups", { key, name: key, isDefault });
@@ -286,11 +286,13 @@ describe("the copy's customers", () => {
     const ben = await person("Ben");
     const gone = await person("Gone");
     await shop.manager.call("PATCH", `/parties/${gone}`, { archived: true });
+    const club = await make(shop.manager, "/parties", { kind: "organisation", name: "Club", customer: true });
 
     const answer = await download(shop.till);
     expect(RawCopySchema.parse(answer.body).data.customers).toEqual([
-      { id: ana, name: "Ana", customerGroupId: member },
-      { id: ben, name: "Ben", customerGroupId: guest },
+      { id: ana, name: "Ana", kind: "person", customerGroupId: member },
+      { id: ben, name: "Ben", kind: "person", customerGroupId: guest },
+      { id: club, name: "Club", kind: "organisation", customerGroupId: guest },
     ]);
     expect(JSON.stringify(answer.body)).not.toMatch(/SC-12345|SC12345|Fairway|1950-01-01|ana@example\.com/u);
     expect((await copyOf(shop.till)).customerGroups).toMatchObject([

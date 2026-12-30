@@ -5,6 +5,7 @@ import { ChannelSchema } from "../channel/index.ts";
 import { CustomerGroupSchema } from "../customer-group/index.ts";
 import { ModifierGroupSchema } from "../modifier-group/index.ts";
 import { OrderGroupSchema, OrderSchema } from "../order/index.ts";
+import { PartyKindSchema } from "../party/index.ts";
 import { PriceListSchema } from "../price-list/index.ts";
 import { PriceRowSchema } from "../price-row/index.ts";
 import { ProductSchema } from "../product/index.ts";
@@ -44,6 +45,7 @@ const CopyPriceListSchema = PriceListSchema.omit({ name: true, active: true, arc
 const CopyCustomerSchema = z.strictObject({
   id: z.uuid(),
   name: z.string(),
+  kind: PartyKindSchema,
   customerGroupId: z.uuid().nullable(),
 });
 

@@ -45,6 +45,21 @@ const openShiftOf = (view: TillView) => {
   return view.shiftId;
 };
 
+// -----
+// The customer rule of the item, of each choice and of each bundle part, as the
+// server applies it. A customer the copy does not hold is left to the server.
+// -----
+const checkCustomer = (copy: TerminalCopy, order: TillOrder, skuIds: readonly string[]) => {
+  const customer = copy.customers.find((each) => each.id === order.customerId);
+  if (order.customerId !== null && customer === undefined) return;
+  const kind = customer?.kind ?? null;
+  const skus = copy.catalogue.skus.filter((sku) => skuIds.includes(sku.id));
+  if (skus.every((sku) => meetsCustomerRule(sku.customerRule, kind))) return;
+  throw new TillRefusal(
+    kind === null ? "This item needs a customer on the order" : "This item needs a named person on the order",
+  );
+};
+
 const addItem = (
   copy: TerminalCopy,
   order: TillOrder,
@@ -53,13 +68,16 @@ const addItem = (
 ) => {
   const sku = copy.catalogue.skus.find((each) => each.id === skuId);
   if (sku === undefined) throw new TillRefusal("That item is not in the terminal copy");
-  if (order.customerId === null && !meetsCustomerRule(sku.customerRule, null)) {
-    throw new TillRefusal("This item needs a customer on the order");
-  }
   const prices = orderPrices(copy, order, at);
   const sold = { id: newId(), skuId, quantity: 1, priceDataVersion: copy.prices.version };
   const label = `Add ${skuName(copy, skuId)} to ${order.number}`;
-  if (copy.catalogue.bundles.some((bundle) => bundle.skuId === skuId)) {
+  const ofBundle = copy.catalogue.bundles.find((bundle) => bundle.skuId === skuId);
+  const picked = copy.catalogue.modifierGroups
+    .flatMap((group) => group.choices)
+    .filter((choice) => choiceIds.includes(choice.id));
+  const parts = [...picked, ...(ofBundle?.components ?? [])].map((part) => part.skuId);
+  checkCustomer(copy, order, [skuId, ...parts]);
+  if (ofBundle !== undefined) {
     const bundle = prices.bundle(skuId);
     if (bundle === null) throw new TillRefusal("This bundle has no price");
     const lines = bundle.lines.map(({ amount, ...line }) => ({ ...line, id: newId(), net: amount }));

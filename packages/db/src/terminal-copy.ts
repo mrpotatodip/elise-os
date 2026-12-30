@@ -58,7 +58,12 @@ export function listOrderGroups(tx: Tx, tenantId: Id<"Tenant">, groupIds: readon
 // -----
 export function listCopyCustomers(tx: Tx, tenantId: Id<"Tenant">) {
   return tx
-    .select({ id: parties.id, name: parties.displayName, customerGroupId: partyCustomers.customerGroupId })
+    .select({
+      id: parties.id,
+      name: parties.displayName,
+      kind: parties.kind,
+      customerGroupId: partyCustomers.customerGroupId,
+    })
     .from(partyCustomers)
     .innerJoin(parties, and(eq(parties.tenantId, partyCustomers.tenantId), eq(parties.id, partyCustomers.partyId)))
     .where(and(eq(partyCustomers.tenantId, tenantId), eq(parties.archived, false)))

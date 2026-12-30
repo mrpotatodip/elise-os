@@ -57,6 +57,52 @@ export const partPaidShare = (): TerminalCopy["openOrders"][number] => {
 };
 
 // -----
+// The ball needs a named person itself, or through a choice it requires or a
+// part of the bundle it is.
+// -----
+export const withPersonRule = (copy: TerminalCopy, needs: "item" | "choice" | "bundle part"): TerminalCopy => {
+  const { catalogue } = copy;
+  const [ball] = catalogue.skus;
+  const [product] = catalogue.products;
+  if (ball === undefined || product === undefined) return copy;
+  if (needs === "item") return { ...copy, catalogue: { ...catalogue, skus: [{ ...ball, customerRule: "person" }] } };
+  const extra = {
+    ...ball,
+    id: id("31"),
+    code: "ENGRAVE",
+    variant: "",
+    soldAlone: false,
+    customerRule: "person",
+  } as const;
+  const skus = [ball, extra];
+  if (needs === "bundle part") {
+    const components = [{ skuId: extra.id, quantity: 1, pricing: "share" as const }];
+    const bundles = [{ skuId: ball.id, allOrNothing: false, components }];
+    const rows = copy.prices.rows.flatMap((row) => [row, { ...row, id: id("34"), skuId: extra.id }]);
+    return { ...copy, catalogue: { ...catalogue, skus, bundles }, prices: { ...copy.prices, rows } };
+  }
+  const group = {
+    id: id("32"),
+    name: "Extras",
+    required: false,
+    minPicks: 0,
+    maxPicks: 1,
+    choices: [{ id: id("33"), skuId: extra.id }],
+  };
+  const products = [
+    { ...product, modifierGroupIds: [group.id] },
+    { ...product, id: id("35"), name: "Engraving" },
+  ];
+  const named = [ball, { ...extra, productId: id("35") }];
+  const rows = copy.prices.rows.flatMap((row) => [row, { ...row, id: id("34"), skuId: extra.id }]);
+  return {
+    ...copy,
+    catalogue: { ...catalogue, products, skus: named, modifierGroups: [group] },
+    prices: { ...copy.prices, rows },
+  };
+};
+
+// -----
 // The next terminal copy holds what the server accepted, as far as these tests
 // read it back.
 // -----

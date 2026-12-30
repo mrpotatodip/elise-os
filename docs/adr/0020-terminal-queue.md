@@ -12,7 +12,7 @@
 - **Invariant:** a refused action stays on the terminal until a signed-in staff member marks it seen. Of the other answered actions only the latest 50 are kept.
 - **Invariant:** once the server refuses the device credential, the terminal keeps that it is revoked. With or without a connection it then signs no one in and queues nothing, until it is paired again.
 - **An order number** is the terminal's code and the device's counter (ADR 0015). The counter starts again only with a new pairing, which has a new code.
-- **The terminal copy carries** the tenant's tender types and what each open order has been paid.
+- **The terminal copy carries** the tenant's tender types, what each open order has been paid and each customer's party kind.
 
 ## Why
 
@@ -23,7 +23,7 @@
 
 - A terminal revoked while it holds unsent actions cannot be paired again from the app. A manager records them by hand, then the site's data is cleared on the device.
 - An action queued waits for a copy download in progress, for at most 10 seconds.
-- A customer's kind is not in the terminal copy, so offline a SKU that needs a person asks only for a customer.
+- A customer the terminal copy does not hold, such as an archived one on an open order, is not checked against a SKU's customer rule at the till.
 
 ## Options not taken
 

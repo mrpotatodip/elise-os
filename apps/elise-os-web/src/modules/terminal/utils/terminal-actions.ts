@@ -188,7 +188,18 @@ const setBagTag = (view: TillView, action: BagTagAction) => {
   return bagTagCommand(passport.number, { ...action, bagTag });
 };
 
-const openPassport = (view: TillView, action: PassportAction, number: string, passportNumber: string) => {
+const setCaddie = (order: TillOrder, caddieId: string) => {
+  if (order.passport === null) throw new TillRefusal("That order is not a passport");
+  const label = `Set the caddie of passport ${order.passport.number}`;
+  return { label, type: "golf.set_caddie" as const, orderId: order.id, body: { caddieId } };
+};
+
+const openPassport = (
+  view: TillView,
+  action: Extract<PassportAction, { type: "passport.open" }>,
+  number: string,
+  passportNumber: string,
+) => {
   const passports = view.orders.flatMap((order) => (order.passport === null ? [] : [order.passport]));
   const holder = serialHolder(passports, action.paperSerial);
   if (holder !== null) throw new TillRefusal(`Passport ${holder.number} already has this paper serial`);
@@ -204,6 +215,8 @@ const draft = (copy: TerminalCopy, view: TillView, action: TillAction, next: Nex
   switch (action.type) {
     case "passport.open":
       return openPassport(view, action, number, next.passport);
+    case "passport.set_caddie":
+      return setCaddie(orderIn(view, action.orderId), action.caddieId);
     case "passport.tag":
       return setBagTag(view, action);
     case "shift.open":

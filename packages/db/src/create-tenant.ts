@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { CORE_PERMISSIONS, parseId } from "@repo/core";
+import { GOLF_PERMISSIONS } from "@repo/golf";
 import { POS_PERMISSIONS } from "@repo/pos";
 
 import type { Id, LocalTime, TimeZone } from "@repo/core";
@@ -78,7 +79,11 @@ export function createTenant<Database extends Db>(db: Database, tenant: NewTenan
     const { partyId, roleId } = manager;
     await tx.insert(parties).values({ tenantId, id: partyId, kind: "person", displayName: manager.name });
     await tx.insert(partyPersons).values({ tenantId, partyId, loginId });
-    const permissions = [...CORE_PERMISSIONS, ...(modules.includes("pos") ? POS_PERMISSIONS : [])];
+    const permissions = [
+      ...CORE_PERMISSIONS,
+      ...(modules.includes("pos") ? POS_PERMISSIONS : []),
+      ...(modules.includes("golf") ? GOLF_PERMISSIONS : []),
+    ];
     await tx.insert(accessRoles).values({ tenantId, id: roleId, name: "Manager", permissions });
     await tx.insert(partyStaff).values({ tenantId, partyId, roleId });
     return { loginId };

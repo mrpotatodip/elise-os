@@ -8,16 +8,24 @@ export type PassportDetails = {
   readonly holes: Holes | null;
   readonly cartNumber: string | null;
   readonly teeTime: number | null;
+  readonly caddieId: string | null;
 };
 
-export type PassportAction = PassportDetails & { readonly type: "passport.open"; readonly orderId: string };
+export type PassportAction =
+  | (PassportDetails & { readonly type: "passport.open"; readonly orderId: string })
+  | { readonly type: "passport.set_caddie"; readonly orderId: string; readonly caddieId: string };
 
 export type BagTagAction = { readonly type: "passport.tag"; readonly orderId: string; readonly bagTag: string };
 
 // -----
 // What the register shows of an order's passport.
 // -----
-export type TillPassport = { readonly number: string; readonly paperSerial: string; readonly roundOver: boolean };
+export type TillPassport = {
+  readonly number: string;
+  readonly paperSerial: string;
+  readonly caddieId: string | null;
+  readonly roundOver: boolean;
+};
 
 export const NO_PASSPORTS: PassportCount = { date: "", count: 0 };
 
@@ -27,7 +35,7 @@ export const passportIn = (copy: TerminalCopy, orderId: string): TillPassport | 
   const passport = copy.golf?.passports.find((each) => each.orderId === orderId);
   if (passport === undefined) return null;
   const { number, paperSerial, round } = passport;
-  return { number, paperSerial, roundOver: OVER.has(round.state) };
+  return { number, paperSerial, caddieId: round.caddieId, roundOver: OVER.has(round.state) };
 };
 
 // -----
@@ -38,6 +46,7 @@ export const paidPassportOrders = (copy: TerminalCopy) => copy.golf?.closedOrder
 export const queuedPassport = ({ body }: Extract<SyncCommand, { type: "golf.open_passport" }>): TillPassport => ({
   number: body.passportNumber,
   paperSerial: body.paperSerial,
+  caddieId: body.caddieId,
   roundOver: false,
 });
 

@@ -74,7 +74,7 @@ describe("opening a passport", () => {
       number: body.passportNumber,
       paperSerial: "A-0001",
       playerId,
-      round: { state: "checked_in", holes: 18, cartNumber: "7", teeTime: 390 },
+      round: { state: "checked_in", holes: 18, cartNumber: "7", teeTime: 390, caddieId: null },
     });
   });
 
@@ -125,7 +125,7 @@ describe("opening a passport", () => {
   it("puts the passports of open orders in the terminal copy", async () => {
     const { till, passport, open, copy } = await desk(globex);
     const body = passport("E-0001");
-    expect((await copy()).golf).toEqual({ passports: [], closedOrders: [] });
+    expect((await copy()).golf).toEqual({ passports: [], caddies: [], closedOrders: [] });
     await till.sync(open(body));
     expect((await copy()).golf?.passports).toEqual([
       expect.objectContaining({ orderId: body.id, number: body.passportNumber, paperSerial: "E-0001" }),

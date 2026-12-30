@@ -1,5 +1,5 @@
 {
-  "id": "80f6a338-ef66-4c82-95a5-805e34f57105",
+  "id": "3c720661-b64e-422e-98f3-4de7cf612bfa",
   "prevId": "4bc6c9fc-dde7-4f9f-85f6-d886cf7102ee",
   "version": "7",
   "dialect": "postgresql",
@@ -173,6 +173,109 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.golf_caddies": {
+      "name": "golf_caddies",
+      "schema": "",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "party_id": {
+          "name": "party_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        }
+      },
+      "indexes": {
+        "golf_caddies_active_number": {
+          "name": "golf_caddies_active_number",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"number\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"golf_caddies\".\"status\" = 'active'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "golf_caddies_tenant_id_tenants_id_fk": {
+          "name": "golf_caddies_tenant_id_tenants_id_fk",
+          "tableFrom": "golf_caddies",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "golf_caddies_tenant_id_party_id_parties_tenant_id_id_fk": {
+          "name": "golf_caddies_tenant_id_party_id_parties_tenant_id_id_fk",
+          "tableFrom": "golf_caddies",
+          "tableTo": "parties",
+          "columnsFrom": [
+            "tenant_id",
+            "party_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "golf_caddies_tenant_id_party_id_pk": {
+          "name": "golf_caddies_tenant_id_party_id_pk",
+          "columns": [
+            "tenant_id",
+            "party_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "golf_caddies_status": {
+          "name": "golf_caddies_status",
+          "value": "\"golf_caddies\".\"status\" in ('active', 'ended')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.golf_passports": {
       "name": "golf_passports",
       "schema": "",
@@ -318,6 +421,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "caddie_id": {
+          "name": "caddie_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -346,6 +455,21 @@
           "columnsTo": [
             "tenant_id",
             "order_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "golf_rounds_tenant_id_caddie_id_golf_caddies_tenant_id_party_id_fk": {
+          "name": "golf_rounds_tenant_id_caddie_id_golf_caddies_tenant_id_party_id_fk",
+          "tableFrom": "golf_rounds",
+          "tableTo": "golf_caddies",
+          "columnsFrom": [
+            "tenant_id",
+            "caddie_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "party_id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -3311,12 +3435,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "void_reason": {
-          "name": "void_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "voided_by": {
           "name": "voided_by",
           "type": "uuid",
@@ -3587,10 +3705,6 @@
         "pos_orders_version": {
           "name": "pos_orders_version",
           "value": "\"pos_orders\".\"version\" >= 1"
-        },
-        "pos_orders_void_reason": {
-          "name": "pos_orders_void_reason",
-          "value": "\"pos_orders\".\"void_reason\" is null or \"pos_orders\".\"status\" = 'void'"
         }
       },
       "isRLSEnabled": false

@@ -23,6 +23,8 @@ const REASONS = new Map([
   ["LINE_VOID", "the line was already void"],
   ["PAPER_SERIAL_TAKEN", "another passport already had this paper serial"],
   ["PASSPORT_NUMBER_TAKEN", "another passport already had this number"],
+  ["CADDIE_NOT_ACTIVE", "the caddie was no longer active"],
+  ["ROUND_ENDED", "the round had already ended"],
   ["MODULE_OFF", "the module is off for this business"],
 ]);
 

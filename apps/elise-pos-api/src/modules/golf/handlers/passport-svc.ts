@@ -6,10 +6,12 @@ import {
   insertPassport,
   isModuleOn,
   listActivePassports,
+  listCaddies,
   listPaidPassportOrders,
+  setRoundCaddie,
   sumChargesByOrder,
 } from "@repo/db";
-import { isPassportNumberOf, PASSPORT_ORDER_TYPE } from "@repo/golf";
+import { isPassportNumberOf, mayChooseCaddie, PASSPORT_ORDER_TYPE } from "@repo/golf";
 import { HolesSchema } from "@repo/contracts";
 
 import type { GolfCopy, OpenPassportBody, Passport } from "@repo/contracts";
@@ -21,10 +23,12 @@ import { toOrder } from "#/lib/order-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 import { openOrderSvc } from "#/modules/orders/handlers/orders-svc";
 
+import { requireActiveCaddie } from "./caddie-svc";
+
 const toPassport = (row: PassportRow): Passport => {
-  const { orderId, number, paperSerial, playerId, state, holes, cartNumber, teeTime } = row;
+  const { orderId, number, paperSerial, playerId, state, holes, cartNumber, teeTime, caddieId } = row;
   if (playerId === null) throw new Error("A passport's order has no customer");
-  const round = { state, holes: HolesSchema.nullable().parse(holes), cartNumber, teeTime };
+  const round = { state, holes: HolesSchema.nullable().parse(holes), cartNumber, teeTime, caddieId };
   return { orderId, number, paperSerial, playerId, round };
 };
 
@@ -55,7 +59,7 @@ export const openPassportSvc = (
 ): Effect.Effect<Passport, WriteError> =>
   Effect.gen(function* () {
     const { tenantId } = terminal;
-    const { id, number, playerId, passportNumber, paperSerial, holes, cartNumber, teeTime } = body;
+    const { id, number, playerId, passportNumber, paperSerial, holes, cartNumber, teeTime, caddieId } = body;
     const code = yield* dbQuery(() => findTerminalCode(tx, terminal));
     if (code === null || !isPassportNumberOf(passportNumber, code)) {
       const message = "A passport number carries its terminal's code";
@@ -63,13 +67,31 @@ export const openPassportSvc = (
     }
     const player = yield* dbQuery(() => findOrderCustomer(tx, tenantId, playerId));
     if (player === null) return yield* new NotFound();
+    if (caddieId !== null) yield* requireActiveCaddie(tx, tenantId, caddieId);
     const order = { id, number, customerId: playerId, orderGroupId: null, externalId: null };
     yield* openOrderSvc(deps, tx, terminal, staff, { ...order, orderType: PASSPORT_ORDER_TYPE });
     const passport = { orderId: id, number: passportNumber, paperSerial };
-    yield* writeQuery(() => insertPassport(tx, tenantId, passport, { holes, cartNumber, teeTime }));
+    yield* writeQuery(() => insertPassport(tx, tenantId, passport, { holes, cartNumber, teeTime, caddieId }));
     const opened = yield* getPassportSvc(tx, terminal, id);
     const same = opened.number === passportNumber && opened.paperSerial === paperSerial && opened.playerId === playerId;
     return same ? opened : yield* idTaken();
+  });
+
+export const setCaddieSvc = (
+  tx: Tx,
+  terminal: TerminalRef,
+  orderId: string,
+  caddieId: string,
+): Effect.Effect<Passport, WriteError> =>
+  Effect.gen(function* () {
+    const { tenantId } = terminal;
+    const passport = yield* getPassportSvc(tx, terminal, orderId);
+    yield* requireActiveCaddie(tx, tenantId, caddieId);
+    if (!mayChooseCaddie(passport.round.state)) {
+      return yield* new Refused({ status: 409, code: "ROUND_ENDED", message: "This round has ended" });
+    }
+    yield* writeQuery(() => setRoundCaddie(tx, tenantId, orderId, caddieId));
+    return { ...passport, round: { ...passport.round, caddieId } };
   });
 
 // -----
@@ -79,6 +101,7 @@ export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCo
   Effect.gen(function* () {
     const { tenantId, storeId } = terminal;
     if (!(yield* dbQuery(() => isModuleOn(tx, tenantId, "golf")))) return null;
+    const caddies = yield* dbQuery(() => listCaddies(tx, tenantId));
     const rows = yield* dbQuery(() => listActivePassports(tx, tenantId, storeId));
     const closed = yield* dbQuery(() => listPaidPassportOrders(tx, tenantId, storeId));
     const paid = yield* dbQuery(() =>
@@ -92,5 +115,5 @@ export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCo
       ...toOrder(order, lines),
       paid: paid.get(order.id) ?? 0,
     }));
-    return { passports: rows.map(toPassport), closedOrders };
+    return { passports: rows.map(toPassport), caddies, closedOrders };
   });

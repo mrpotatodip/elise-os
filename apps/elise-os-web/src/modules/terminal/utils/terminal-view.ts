@@ -117,6 +117,13 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
       const opened = { id, number, customerId, externalId: null, channelId: counterChannel(copy), passport };
       return { ...view, orders: [...view.orders, { ...opened, version: 1, paid: 0, lines: [], closed: false }] };
     }
+    case "golf.set_caddie": {
+      const { caddieId } = command.body;
+      return onOrder(view, command.orderId, (order) => ({
+        ...order,
+        passport: order.passport === null ? null : { ...order.passport, caddieId },
+      }));
+    }
     case "golf.set_bag_tag":
       return onOrder(view, command.orderId, (order) => ({ ...order, externalId: command.body.bagTag }));
     case "order.add_line": {

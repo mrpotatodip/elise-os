@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
 
 import { parseId } from "@repo/core";
 
@@ -112,6 +112,27 @@ export async function insertTerminal(tx: Tx, tenantId: Id<"Tenant">, terminal: N
     .onConflictDoNothing({ target: [tenantTerminals.tenantId, tenantTerminals.code] })
     .returning({ id: tenantTerminals.id });
   return added.length > 0;
+}
+
+export async function listTerminals(tx: Tx, tenantId: Id<"Tenant">, storeId: string) {
+  const terminals = await tx
+    .select({
+      id: tenantTerminals.id,
+      code: tenantTerminals.code,
+      credentialHash: tenantTerminals.credentialHash,
+      pairingExpiresAt: tenantTerminals.pairingExpiresAt,
+      revokedAt: tenantTerminals.revokedAt,
+    })
+    .from(tenantTerminals)
+    .where(and(eq(tenantTerminals.tenantId, tenantId), eq(tenantTerminals.storeId, storeId)))
+    .orderBy(asc(tenantTerminals.code));
+  return terminals.map(({ id, code, credentialHash, pairingExpiresAt, revokedAt }) => ({
+    id: parseId<"Terminal">(id),
+    code,
+    paired: credentialHash !== null,
+    pairingExpiresAt,
+    revoked: revokedAt !== null,
+  }));
 }
 
 const terminalOf = (tenantId: Id<"Tenant">, terminalId: string) =>

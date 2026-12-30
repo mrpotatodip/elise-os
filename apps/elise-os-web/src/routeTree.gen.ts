@@ -20,6 +20,7 @@ import { Route as DashboardImportRouteImport } from './routes/dashboard/import'
 import { Route as DashboardRolesRouteImport } from './routes/dashboard/roles'
 import { Route as DashboardStaffRouteImport } from './routes/dashboard/staff'
 import { Route as DashboardTenderTypesRouteImport } from './routes/dashboard/tender-types'
+import { Route as DashboardTerminalsRouteImport } from './routes/dashboard/terminals'
 import { Route as DashboardInviteRouteImport } from './routes/dashboard_.invite'
 import { Route as DashboardCatalogueIndexRouteImport } from './routes/dashboard/catalogue.index'
 import { Route as DashboardCatalogueProductIdRouteImport } from './routes/dashboard/catalogue.$productId'
@@ -87,6 +88,11 @@ const DashboardStaffRoute = DashboardStaffRouteImport.update({
 const DashboardTenderTypesRoute = DashboardTenderTypesRouteImport.update({
   id: '/tender-types',
   path: '/tender-types',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardTerminalsRoute = DashboardTerminalsRouteImport.update({
+  id: '/terminals',
+  path: '/terminals',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardInviteRoute = DashboardInviteRouteImport.update({
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/tender-types': typeof DashboardTenderTypesRoute
+  '/dashboard/terminals': typeof DashboardTerminalsRoute
   '/dashboard/invite': typeof DashboardInviteRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/tender-types': typeof DashboardTenderTypesRoute
+  '/dashboard/terminals': typeof DashboardTerminalsRoute
   '/dashboard/invite': typeof DashboardInviteRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/tender-types': typeof DashboardTenderTypesRoute
+  '/dashboard/terminals': typeof DashboardTerminalsRoute
   '/dashboard_/invite': typeof DashboardInviteRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/dashboard/roles'
     | '/dashboard/staff'
     | '/dashboard/tender-types'
+    | '/dashboard/terminals'
     | '/dashboard/invite'
     | '/dashboard/'
     | '/dashboard/catalogue/$productId'
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
     | '/dashboard/roles'
     | '/dashboard/staff'
     | '/dashboard/tender-types'
+    | '/dashboard/terminals'
     | '/dashboard/invite'
     | '/dashboard'
     | '/dashboard/catalogue/$productId'
@@ -304,6 +315,7 @@ export interface FileRouteTypes {
     | '/dashboard/roles'
     | '/dashboard/staff'
     | '/dashboard/tender-types'
+    | '/dashboard/terminals'
     | '/dashboard_/invite'
     | '/dashboard/'
     | '/dashboard/catalogue/$productId'
@@ -404,6 +416,13 @@ declare module '@tanstack/react-router' {
       path: '/tender-types'
       fullPath: '/dashboard/tender-types'
       preLoaderRoute: typeof DashboardTenderTypesRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/terminals': {
+      id: '/dashboard/terminals'
+      path: '/terminals'
+      fullPath: '/dashboard/terminals'
+      preLoaderRoute: typeof DashboardTerminalsRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard_/invite': {
@@ -508,6 +527,7 @@ interface DashboardRouteChildren {
   DashboardRolesRoute: typeof DashboardRolesRoute
   DashboardStaffRoute: typeof DashboardStaffRoute
   DashboardTenderTypesRoute: typeof DashboardTenderTypesRoute
+  DashboardTerminalsRoute: typeof DashboardTerminalsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardCatalogueProductIdRoute: typeof DashboardCatalogueProductIdRoute
   DashboardCatalogueSetupRoute: typeof DashboardCatalogueSetupRoute
@@ -531,6 +551,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardRolesRoute: DashboardRolesRoute,
   DashboardStaffRoute: DashboardStaffRoute,
   DashboardTenderTypesRoute: DashboardTenderTypesRoute,
+  DashboardTerminalsRoute: DashboardTerminalsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardCatalogueProductIdRoute: DashboardCatalogueProductIdRoute,
   DashboardCatalogueSetupRoute: DashboardCatalogueSetupRoute,

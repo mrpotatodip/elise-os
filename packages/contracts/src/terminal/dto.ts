@@ -17,6 +17,14 @@ export const CreatedTerminalSchema = z.object({
   pairingExpiresAt: z.iso.datetime(),
 });
 
+export const TerminalQuerySchema = z.object({ storeId: z.uuid() });
+export const TerminalListItemSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  status: z.enum(["unpaired", "paired", "revoked"]),
+  pairingExpiresAt: z.iso.datetime().nullable(),
+});
+
 export const TerminalParamSchema = z.object({ terminalId: z.uuid() });
 export const UpdateTerminalBodySchema = z.object({ status: z.literal("revoked") });
 export const RevokedTerminalSchema = z.object({
@@ -26,6 +34,7 @@ export const RevokedTerminalSchema = z.object({
   status: z.literal("revoked"),
   revokedAt: z.iso.datetime(),
   pinResetStaffIds: z.array(z.uuid()),
+  pinResetStaff: z.array(z.object({ id: z.uuid(), name: z.string() })).optional(),
 });
 export const PairTerminalBodySchema = z.object({
   code: z
@@ -55,6 +64,8 @@ export const CurrentStaffSessionSchema = z.object({
 });
 
 export type CreateTerminalBody = z.infer<typeof CreateTerminalBodySchema>;
+export type TerminalQuery = z.infer<typeof TerminalQuerySchema>;
+export type TerminalListItem = z.infer<typeof TerminalListItemSchema>;
 export type TerminalStaffListItem = z.infer<typeof TerminalStaffListItemSchema>;
 export type SignInStaffBody = z.infer<typeof SignInStaffBodySchema>;
 export type StaffSession = z.infer<typeof StaffSessionSchema>;

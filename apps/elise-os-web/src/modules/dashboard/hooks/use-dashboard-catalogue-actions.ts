@@ -1,7 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type {
+  CreateBundleBody,
   CreateCategoryBody,
+  CreateModifierGroupBody,
   CreateProductBody,
   CreateSkuBody,
   CreateTaxClassBody,
@@ -45,5 +47,29 @@ export function useDashboardCatalogueActions() {
     mutationFn: (change: { skuId: string; body: UpdateSkuBody }) => api.catalogue.updateSku(change.skuId, change.body),
     onSuccess,
   });
-  return { addCategory, addTaxClass, addProduct, updateProduct, addSku, updateSku };
+  const addModifierGroup = useMutation({
+    mutationFn: (body: CreateModifierGroupBody) => api.catalogue.addModifierGroup(body),
+    onSuccess,
+  });
+  const offerModifierGroup = useMutation({
+    mutationFn: (offer: { productId: string; groupId: string; position: number }) =>
+      api.catalogue.offerModifierGroup(offer.productId, offer.groupId, offer.position),
+    onSuccess,
+  });
+  const addBundle = useMutation({
+    mutationFn: (change: { skuId: string; body: CreateBundleBody }) =>
+      api.catalogue.addBundle(change.skuId, change.body),
+    onSuccess,
+  });
+  return {
+    addCategory,
+    addTaxClass,
+    addProduct,
+    updateProduct,
+    addSku,
+    updateSku,
+    addModifierGroup,
+    offerModifierGroup,
+    addBundle,
+  };
 }

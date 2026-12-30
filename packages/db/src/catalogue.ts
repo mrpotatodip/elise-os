@@ -71,6 +71,24 @@ export async function insertBundle(
     );
 }
 
+export async function findBundle(tx: Tx, tenantId: Id<"Tenant">, skuId: string) {
+  const [bundle] = await tx
+    .select({ skuId: posBundles.skuId, allOrNothing: posBundles.allOrNothing })
+    .from(posBundles)
+    .where(and(eq(posBundles.tenantId, tenantId), eq(posBundles.skuId, skuId)));
+  if (bundle === undefined) return null;
+  const components = await tx
+    .select({
+      skuId: posBundleComponents.skuId,
+      quantity: posBundleComponents.quantity,
+      pricing: posBundleComponents.pricing,
+    })
+    .from(posBundleComponents)
+    .where(and(eq(posBundleComponents.tenantId, tenantId), eq(posBundleComponents.bundleSkuId, skuId)))
+    .orderBy(asc(posBundleComponents.position));
+  return { ...bundle, components };
+}
+
 const productColumns = {
   id: posProducts.id,
   categoryId: posProducts.categoryId,
@@ -201,15 +219,38 @@ export async function insertModifierGroup(
     .values(choices.map((choice, index) => ({ tenantId, ...choice, modifierGroupId: group.id, position: index + 1 })));
 }
 
+const modifierGroupColumns = {
+  id: posModifierGroups.id,
+  name: posModifierGroups.name,
+  required: posModifierGroups.required,
+  minPicks: posModifierGroups.minPicks,
+  maxPicks: posModifierGroups.maxPicks,
+};
+
+export async function listModifierGroups(tx: Tx, tenantId: Id<"Tenant">) {
+  const groups = await tx
+    .select(modifierGroupColumns)
+    .from(posModifierGroups)
+    .where(and(eq(posModifierGroups.tenantId, tenantId), eq(posModifierGroups.archived, false)))
+    .orderBy(asc(posModifierGroups.name), asc(posModifierGroups.id));
+  const choices = await tx
+    .select({
+      id: posModifierChoices.id,
+      skuId: posModifierChoices.skuId,
+      groupId: posModifierChoices.modifierGroupId,
+    })
+    .from(posModifierChoices)
+    .where(and(eq(posModifierChoices.tenantId, tenantId), eq(posModifierChoices.archived, false)))
+    .orderBy(asc(posModifierChoices.position));
+  return groups.map((group) => ({
+    ...group,
+    choices: choices.filter((choice) => choice.groupId === group.id).map(({ id, skuId }) => ({ id, skuId })),
+  }));
+}
+
 export async function findModifierGroup(tx: Tx, tenantId: Id<"Tenant">, groupId: string) {
   const [group] = await tx
-    .select({
-      id: posModifierGroups.id,
-      name: posModifierGroups.name,
-      required: posModifierGroups.required,
-      minPicks: posModifierGroups.minPicks,
-      maxPicks: posModifierGroups.maxPicks,
-    })
+    .select(modifierGroupColumns)
     .from(posModifierGroups)
     .where(and(eq(posModifierGroups.tenantId, tenantId), eq(posModifierGroups.id, groupId)));
   if (group === undefined) return null;

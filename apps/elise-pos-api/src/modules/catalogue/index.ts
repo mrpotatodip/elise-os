@@ -7,10 +7,12 @@ import {
   createProductAPI,
   createSkuAPI,
   createTaxClassAPI,
+  detailBundleAPI,
   detailModifierGroupAPI,
   detailProductAPI,
   offerModifierGroupAPI,
   listCategoriesAPI,
+  listModifierGroupsAPI,
   listProductsAPI,
   listTaxClassesAPI,
   updateProductAPI,
@@ -25,7 +27,9 @@ app.route("/", createProductAPI);
 app.route("/", detailProductAPI);
 app.route("/", createSkuAPI);
 app.route("/", createBundleAPI);
+app.route("/", detailBundleAPI);
 app.route("/", createModifierGroupAPI);
+app.route("/", listModifierGroupsAPI);
 app.route("/", detailModifierGroupAPI);
 app.route("/", offerModifierGroupAPI);
 app.route("/", listCategoriesAPI);

@@ -9,6 +9,7 @@ import {
   insertTaxClass,
   offerModifierGroup,
   listCategories,
+  listModifierGroups,
   listProducts,
   listTaxClasses,
   updateProduct,
@@ -92,6 +93,9 @@ export const getModifierGroupSvc = (
     const group = yield* dbQuery(() => findModifierGroup(tx, staff.tenantId, groupId));
     return group ?? (yield* new NotFound());
   });
+
+export const listModifierGroupsSvc = (tx: Tx, staff: StaffContext): Effect.Effect<ModifierGroup[], DbError> =>
+  dbQuery(() => listModifierGroups(tx, staff.tenantId));
 
 export const offerModifierGroupSvc = (
   tx: Tx,

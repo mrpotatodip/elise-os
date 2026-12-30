@@ -67,6 +67,13 @@ const catalogueWrites = [
     send: () => session.call("PUT", `/pos/products/${ids.productId}/modifier-groups/${ids.groupId}`, {}),
   },
   {
+    route: "POST a bundle",
+    send: () =>
+      session.call("POST", `/pos/skus/${ids.skuId}/bundle`, {
+        components: [{ skuId: ids.skuId, quantity: 1, pricing: "share" }],
+      }),
+  },
+  {
     route: "PATCH a product",
     send: () => session.call("PATCH", `/pos/products/${ids.productId}`, { name: "Changed" }),
   },
@@ -131,6 +138,7 @@ describe("a role without the permission", () => {
   it("can still read", async () => {
     expect(await session.call("GET", `/pos/products/${ids.productId}`)).toMatchObject({ status: 200 });
     expect(await session.call("GET", "/pos/price-lists")).toMatchObject({ status: 200 });
+    expect(await session.call("GET", "/pos/modifier-groups")).toMatchObject({ status: 200 });
   });
 });
 

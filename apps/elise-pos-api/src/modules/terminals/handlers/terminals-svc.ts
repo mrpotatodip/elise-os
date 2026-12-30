@@ -1,8 +1,16 @@
 import { Effect } from "effect";
 import { coversStores } from "@repo/core";
-import { findStore, findTerminal, insertTerminal, resetStoreStaffPins, setTerminalRevoked } from "@repo/db";
+import {
+  findStore,
+  findTerminal,
+  insertTerminal,
+  listStaffNames,
+  listTerminals,
+  resetStoreStaffPins,
+  setTerminalRevoked,
+} from "@repo/db";
 
-import type { CreatedTerminal, CreateTerminalBody, RevokedTerminal } from "@repo/contracts";
+import type { CreatedTerminal, CreateTerminalBody, RevokedTerminal, TerminalListItem } from "@repo/contracts";
 import type { StaffContext, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
@@ -10,6 +18,21 @@ import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { hashSecretToken, newPairingCode } from "#/lib/secret-token";
 
 const PAIRING_LIFETIME_MS = 24 * 60 * 60 * 1000;
+
+export const listTerminalsSvc = (
+  tx: Tx,
+  manager: StaffContext,
+  storeId: string,
+): Effect.Effect<TerminalListItem[], DbError | NotFound> =>
+  Effect.gen(function* () {
+    const store = yield* dbQuery(() => findStore(tx, manager.tenantId, manager.storeIds, storeId));
+    if (store === null) return yield* new NotFound();
+    const terminals = yield* dbQuery(() => listTerminals(tx, manager.tenantId, store.id));
+    return terminals.map(({ id, code, paired, pairingExpiresAt, revoked }) => {
+      const status = revoked ? "revoked" : paired ? "paired" : "unpaired";
+      return { id, code, status, pairingExpiresAt: pairingExpiresAt?.toISOString() ?? null };
+    });
+  });
 
 export const revokeTerminalSvc = (
   deps: AppDeps,
@@ -28,7 +51,9 @@ export const revokeTerminalSvc = (
     yield* dbQuery(() => setTerminalRevoked(tx, manager.tenantId, terminalId, at));
     const { storeId, code, paired } = terminal;
     const pinResetStaffIds = paired ? yield* dbQuery(() => resetStoreStaffPins(tx, manager.tenantId, storeId)) : [];
-    return { id: terminalId, storeId, code, status: "revoked", revokedAt: at.toISOString(), pinResetStaffIds };
+    const pinResetStaff = yield* dbQuery(() => listStaffNames(tx, manager.tenantId, pinResetStaffIds));
+    const revokedAt = at.toISOString();
+    return { id: terminalId, storeId, code, status: "revoked", revokedAt, pinResetStaffIds, pinResetStaff };
   });
 
 export const createTerminalSvc = (

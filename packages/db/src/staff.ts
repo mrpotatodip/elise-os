@@ -1,4 +1,4 @@
-import { and, arrayContains, asc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, arrayContains, asc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 
 import { parseId } from "@repo/core";
 
@@ -196,6 +196,14 @@ export async function resetStoreStaffPins(tx: Tx, tenantId: Id<"Tenant">, storeI
     )
     .returning({ id: partyStaff.partyId });
   return reset.map((staff) => staff.id);
+}
+
+export function listStaffNames(tx: Tx, tenantId: Id<"Tenant">, staffIds: readonly string[]) {
+  return tx
+    .select({ id: parties.id, name: parties.displayName })
+    .from(parties)
+    .where(and(eq(parties.tenantId, tenantId), inArray(parties.id, [...staffIds])))
+    .orderBy(asc(parties.displayName), asc(parties.id));
 }
 
 export async function insertPerson(tx: Tx, tenantId: Id<"Tenant">, partyId: Id<"Staff">, name: string) {

@@ -481,3 +481,99 @@ export const posOrderLineModifiers = pgTable(
     check("pos_order_line_modifiers_amounts", sql`${table.standardPrice} >= 0 and ${table.unitPrice} >= 0`),
   ],
 );
+
+export const posTenderTypes = pgTable(
+  "pos_tender_types",
+  {
+    tenantId: tenantId(),
+    id: uuid().notNull(),
+    key: text().notNull(),
+    name: text().notNull(),
+    kind: text({ enum: ["cash", "card", "e_wallet", "bank", "custom"] }).notNull(),
+    opensDrawer: boolean().notNull(),
+    needsReference: boolean().notNull(),
+    givesChange: boolean().notNull(),
+    takesTips: boolean().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    unique().on(table.tenantId, table.key),
+    check("pos_tender_types_kind", sql`${table.kind} in ('cash', 'card', 'e_wallet', 'bank', 'custom')`),
+  ],
+);
+
+export const posPayments = pgTable(
+  "pos_payments",
+  {
+    tenantId: tenantId(),
+    id: uuid().notNull(),
+    storeId: uuid().notNull(),
+    terminalId: uuid().notNull(),
+    shiftId: uuid().notNull(),
+    kind: text({ enum: ["sale", "paid_in", "payout"] }).notNull(),
+    tenderTypeId: uuid().notNull(),
+    amount: bigint({ mode: "number" }).notNull(),
+    tendered: bigint({ mode: "number" }),
+    change: bigint({ mode: "number" }),
+    reference: text(),
+    reason: text(),
+    payeeCategory: text(),
+    enteredBy: uuid().notNull(),
+    occurredAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    foreignKey({ columns: [table.tenantId, table.storeId], foreignColumns: [tenantStores.tenantId, tenantStores.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.terminalId],
+      foreignColumns: [tenantTerminals.tenantId, tenantTerminals.id],
+    }),
+    foreignKey({ columns: [table.tenantId, table.shiftId], foreignColumns: [posShifts.tenantId, posShifts.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.tenderTypeId],
+      foreignColumns: [posTenderTypes.tenantId, posTenderTypes.id],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.enteredBy],
+      foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
+    }),
+    index().on(table.tenantId, table.shiftId),
+    check("pos_payments_kind", sql`${table.kind} in ('sale', 'paid_in', 'payout')`),
+    check(
+      "pos_payments_direction",
+      sql`case when ${table.kind} = 'payout' then ${table.amount} < 0 else ${table.amount} > 0 end`,
+    ),
+    check(
+      "pos_payments_fields",
+      sql`case when ${table.kind} = 'sale'
+        then num_nulls(${table.tendered}, ${table.change}) = 0 and ${table.change} >= 0
+          and ${table.tendered} - ${table.change} = ${table.amount}
+          and num_nulls(${table.reason}, ${table.payeeCategory}) = 2
+        else num_nulls(${table.tendered}, ${table.change}) = 2
+          and num_nulls(${table.reason}, ${table.payeeCategory}) = 0
+      end`,
+    ),
+  ],
+);
+
+export const posAllocations = pgTable(
+  "pos_allocations",
+  {
+    tenantId: tenantId(),
+    paymentId: uuid().notNull(),
+    orderId: uuid().notNull(),
+    kind: text({ enum: ["charge", "tip"] }).notNull(),
+    amount: bigint({ mode: "number" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.paymentId, table.orderId, table.kind] }),
+    foreignKey({
+      columns: [table.tenantId, table.paymentId],
+      foreignColumns: [posPayments.tenantId, posPayments.id],
+    }),
+    foreignKey({ columns: [table.tenantId, table.orderId], foreignColumns: [posOrders.tenantId, posOrders.id] }),
+    index().on(table.tenantId, table.orderId),
+    check("pos_allocations_kind", sql`${table.kind} in ('charge', 'tip')`),
+    check("pos_allocations_amount", sql`${table.amount} > 0`),
+  ],
+);

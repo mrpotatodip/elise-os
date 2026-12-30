@@ -70,6 +70,18 @@ export async function addOrderVersion(tx: Tx, tenantId: Id<"Tenant">, orderId: s
     .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
 }
 
+export async function advanceOrder(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  orderId: string,
+  status: "open" | "paid",
+): Promise<void> {
+  await tx
+    .update(posOrders)
+    .set({ status, version: sql`${posOrders.version} + 1` })
+    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
+}
+
 export type NewOrderLine = Owned<typeof posOrderLines>;
 export type NewLineModifier = Omit<Owned<typeof posOrderLineModifiers>, "lineId" | "position">;
 

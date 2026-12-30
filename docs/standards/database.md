@@ -17,7 +17,7 @@
 
 **1.3 `[House]` A migration is generated, then completed by hand in the same file.** Run `pnpm --filter @repo/db db:generate`, then append the owner (`OWNER TO elise_owner`), grants, row-level security, policies and triggers for every table it creates (tenancy 1.3). Never edit a migration that has run on a shared database; add a new one.
 
-**1.4 `[House]` `elise_app` never gets `delete`,** and an append-only table (price rows, bundle components, and later payments and ledgers) gets only `select` and `insert`. A record leaves use by being archived.
+**1.4 `[House]` `elise_app` never gets `delete`,** and an append-only table (price rows, bundle components, payments, allocations, and later ledgers) gets only `select` and `insert`. A record leaves use by being archived.
 
 **1.5 `[House]` Column types follow the domain.** Money is `bigint` minor units, a business date is `date` read as a string, a moment is `timestamptz`, a minute of the day is an `integer` with a range check. A short list of kinds is a tenant table with a `key` (`pos_channels`) or a `text` column with a check, never a Postgres enum.
 

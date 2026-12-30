@@ -201,6 +201,19 @@ _Avoid_: pass (except as the name of a product that grants one)
 Money received or paid out, on one tender, which is allocated to orders or a house account.
 _Avoid_: checkout, transaction
 
+**Tender type**:
+A way money moves, set up by the tenant, such as cash, card or an e-wallet; each says whether it opens the drawer, needs a reference, gives change and takes tips.
+_Avoid_: payment method
+
+**Paid in**:
+Cash put into the drawer that pays for no order, with a reason and a payee category.
+
+**Payout**:
+Cash taken from the drawer that pays for no order, with a reason and a payee category.
+
+**Payee category**:
+What kind of party cash came from or went to in a paid in or a payout, such as a supplier.
+
 **Allocation**:
 The part of a payment applied to one order or one house account payment; a tip is an allocation outside the order's total.
 

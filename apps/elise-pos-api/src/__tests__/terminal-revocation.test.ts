@@ -75,11 +75,13 @@ describe("revoking a terminal", () => {
       "GET /terminal/session",
       "GET /terminal/shifts/current",
       "GET /terminal/staff",
+      "GET /terminal/tender-types",
       "PATCH /terminal/shifts/:shiftId",
       "POST /terminal/customers",
       "POST /terminal/order-groups",
       "POST /terminal/orders",
       "POST /terminal/orders/:orderId/lines",
+      "POST /terminal/payments",
       "POST /terminal/session",
       "POST /terminal/shifts",
     ]);

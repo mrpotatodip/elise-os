@@ -76,6 +76,10 @@ A manager email that already has a login gets the new tenant on that login, and 
 | `GET /terminal/orders/:orderId` | A device credential and `x-staff-session`, POS on | One order of the store, with its lines and total |
 | `POST /terminal/orders/:orderId/lines` | A device credential and `x-staff-session`, POS on; `price.open` for a typed price | Adds a line, priced by the price lists, and keeps what it was sold at |
 | `POST /terminal/order-groups` | A device credential and `x-staff-session`, POS on | Makes a named group, with an optional organiser |
+| `GET /pos/tender-types` | A dashboard session, POS on | The tender types |
+| `POST /pos/tender-types` | A dashboard session, POS on; `tender.manage` | Adds a tender type and what it does at the till |
+| `GET /terminal/tender-types` | A device credential and `x-staff-session`, POS on | The tender types |
+| `POST /terminal/payments` | A device credential and `x-staff-session`, POS on; an open shift | Records a sale with its allocations, a paid in or a payout, and answers its orders |
 | `GET /terminal/customers?q=` | A device credential and `x-staff-session` | Looks up customers by name |
 | `POST /terminal/customers` | A device credential and `x-staff-session` | The quick add, at the till |
 

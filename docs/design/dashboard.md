@@ -122,6 +122,9 @@ Rules:
 - A blank cell keeps what a known SKU has; a new SKU takes the default.
 - A known SKU's row renames its product and moves it to the row's category. A new SKU joins the product of that name in that category.
 
+- A price file names a price list by its name, and a customer group or channel by its key. A blank group or channel means all of them. An archived list, or a name two lists share, refuses the row.
+- A price file is judged as a whole: two rows for one sale, or a group price and a channel price with no price for both together, refuse the rows.
+
 Needs: `POST /pos/imports`, with a preview mode.
 
 ### 4.6 Customers

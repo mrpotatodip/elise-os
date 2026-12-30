@@ -1,32 +1,20 @@
 import { parseId } from "@repo/core";
-import { findBundlesBrokenBy, rowsInForce, standardListOf } from "@repo/pos";
+import { rowsInForce, standardListOf } from "@repo/pos";
 
-import type { BusinessDate, Id } from "@repo/core";
-import type { ImportRow } from "@repo/contracts";
+import type { Id } from "@repo/core";
 import type { insertSku, loadImportCatalogue } from "@repo/db";
-import type { PriceData, PriceRow } from "@repo/pos";
+import type { PriceRow } from "@repo/pos";
 
 import type { AppDeps } from "#/lib/app-deps";
 
 import { readCatalogueRow, type CatalogueColumn } from "./catalogue-row";
 import type { ImportLine } from "./import-table";
+import { type PlannedRow, type Prices, refuseBrokenBundles, toImportRow } from "./planned-rows";
 
 type Catalogue = Awaited<ReturnType<typeof loadImportCatalogue>>;
 type Sku = Catalogue["skus"][number];
 type Fields = ReturnType<typeof readCatalogueRow>["fields"];
 type Name = { readonly category: string; readonly product: string };
-
-export type Prices = { readonly data: PriceData; readonly today: BusinessDate; readonly from: BusinessDate };
-
-type PlannedRow = {
-  readonly line: number;
-  readonly key: string;
-  readonly problems: string[];
-  readonly notes: string[];
-  created: boolean;
-  changed: boolean;
-  price?: PriceRow;
-};
 
 const nameKey = ({ category, product }: Name) => JSON.stringify([category, product]);
 
@@ -196,26 +184,13 @@ export function planCatalogue(
   }
 
   const priceRows = read.flatMap(({ row }) => (row.price === undefined ? [] : [row.price]));
-  const data = { ...prices.data, rows: [...prices.data.rows, ...priceRows] };
-  const broken = findBundlesBrokenBy(priceRows, data, prices.today);
-  for (const { row } of read) {
-    const skuId = row.price?.skuId;
-    const breaks = broken.some(
-      (bundle) =>
-        bundle.skuId === skuId || bundle.components.some((part) => part.pricing === "fixed" && part.skuId === skuId),
-    );
-    if (breaks) row.problems.push("This price would put a bundle below the sum of its fixed parts");
-  }
-
-  const rows: ImportRow[] = read.map(({ row }) => {
-    const { line, key } = row;
-    if (row.problems.length > 0) return { line, key, outcome: "refused", notes: row.problems };
-    const outcome = row.created ? "created" : row.changed ? "changed" : "unchanged";
-    return { line, key, outcome, notes: row.notes };
-  });
+  refuseBrokenBundles(
+    read.map(({ row }) => row),
+    prices,
+  );
 
   return {
-    rows,
+    rows: read.map(({ row }) => toImportRow(row)),
     categories,
     products: [...newProducts.values()],
     productChanges: [...productChanges].filter(([, change]) => Object.keys(change.changes).length > 0),

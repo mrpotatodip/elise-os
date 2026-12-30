@@ -50,6 +50,14 @@ A manager email that already has a login gets the new tenant on that login, and 
 | `POST /pos/price-lists/:priceListId/price-rows` | `price.manage` | Adds a price from a date |
 | `POST /pos/channels` | `price.manage` | Adds a channel |
 | `GET /pos/quote` | A picked tenant, POS on | What a SKU costs at a store, time, customer group and channel |
+| `GET /parties?q=`, `GET /parties/:partyId` | A picked tenant | Looks up parties by name, or reads one; ID numbers only with `party.view_ids` |
+| `POST /parties`, `PATCH /parties/:partyId` | A picked tenant | Records a person or an organisation, with a duplicate warning; renames or archives it |
+| `POST /parties/:partyId/contacts`, `/addresses`, `/tax-ids` | A picked tenant | Adds a detail to a party |
+| `POST /parties/:partyId/relationships`, `PATCH /parties/:partyId/relationships/:relationshipId` | A picked tenant | Ties two parties from a date; ends the tie |
+| `PUT /parties/:partyId/customer` | `customer.manage` | Makes a party a customer, in a group or in none |
+| `POST /customers` | A picked tenant | The quick add: a person and customer from a command ID, a party ID and a name |
+| `GET /customer-groups` | A picked tenant | The tenant's customer groups |
+| `POST /customer-groups`, `PATCH /customer-groups/:groupId` | `customer.manage` | Adds a group; makes one the default |
 | `POST /staff` | `staff.manage` | A new staff role, with its staff PIN, for a new or a named person |
 | `PUT /staff/:staffId/pin` | `staff.manage` | Sets or resets the staff PIN |
 | `PATCH /staff/:staffId` | `staff.manage` | Ends the staff role |

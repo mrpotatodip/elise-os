@@ -5,6 +5,7 @@ import {
   date,
   foreignKey,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -18,6 +19,21 @@ export const tenants = pgTable("tenants", {
   currency: text().notNull(),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+export type CommandAnswer = Readonly<Record<string, string | number | boolean | null>>;
+
+export const tenantCommands = pgTable(
+  "tenant_commands",
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    commandId: uuid().notNull(),
+    answer: jsonb().$type<CommandAnswer>().notNull(),
+    at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.tenantId, table.commandId] })],
+);
 
 export const tenantModules = pgTable(
   "tenant_modules",

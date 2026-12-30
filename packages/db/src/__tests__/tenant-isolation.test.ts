@@ -19,7 +19,13 @@ let otherRows: Map<string, string>;
 type Tx = TxOf<TestDb["db"]>;
 
 const NEVER_INSERTED = new Set(["tenants", "tenant_modules"]);
-const NEVER_UPDATED = new Set([...NEVER_INSERTED, "pos_price_rows", "pos_bundle_components", "audit_log"]);
+const NEVER_UPDATED = new Set([
+  ...NEVER_INSERTED,
+  "pos_price_rows",
+  "pos_bundle_components",
+  "audit_log",
+  "tenant_commands",
+]);
 
 const insertRefusal = (table: string) =>
   NEVER_INSERTED.has(table)

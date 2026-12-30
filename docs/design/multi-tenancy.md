@@ -44,7 +44,7 @@ Rules:
 
 Grants to `elise_app`:
 - `select, insert, update` on mutable tables: open orders, lines while open, catalogue, prices, customers, settings.
-- `select, insert` only on append-only tables: `payments`, `allocations`, `store_credit_movements`, `house_account_ledger`, `stock_movements`, `audit_log`, `document_numbers`, `entitlement_uses`. No `update` or `delete`, so the database itself enforces core-and-modules 3.1.
+- `select, insert` only on append-only tables: `payments`, `allocations`, `store_credit_movements`, `house_account_ledger`, `stock_movements`, `audit_log`, `document_numbers`, `entitlement_uses`, `tenant_commands`. No `update` or `delete`, so the database itself enforces core-and-modules 3.1.
 - No `delete` anywhere. A void or a removal is a status change or a new row.
 - `select` on `platform_*` tables.
 

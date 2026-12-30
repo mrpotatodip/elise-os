@@ -50,6 +50,13 @@
       "when": 1798620499841,
       "tag": "0006_price_routes",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798620741899,
+      "tag": "0007_parties_and_customers",
+      "breakpoints": true
     }
   ]
 }

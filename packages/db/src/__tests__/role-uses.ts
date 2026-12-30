@@ -3,19 +3,40 @@ type RoleUse = { readonly uses: number; readonly reason: string };
 // -----
 // The reviewed list of tenancy 2.4. A file that reaches a database role, or
 // reaches one more often, fails role-uses.test.ts until it is listed here with
-// its reason. elise_auth has no use yet.
+// its reason. A function's own definition counts as one use.
 // -----
 export const ROLE_USES: ReadonlyMap<string, RoleUse> = new Map([
   [
     "packages/db/src/create-tenant.ts",
     {
-      uses: 1,
-      reason: "elise_platform: a new tenant has no tenant setting yet, so the platform inserts it and its first store",
+      uses: 2,
+      reason:
+        "elise_platform: a new tenant has no tenant setting yet, so the platform inserts it, its first store and its first manager",
     },
   ],
-  ["packages/db/src/with-platform.ts", { uses: 1, reason: "Opens the elise_platform transaction the others use" }],
+  ["packages/db/src/with-platform.ts", { uses: 2, reason: "Opens the elise_platform transaction the others use" }],
+  ["packages/db/src/with-auth.ts", { uses: 3, reason: "Opens the elise_auth transaction the others use" }],
+  [
+    "packages/db/src/staff-tenants.ts",
+    { uses: 2, reason: "elise_auth: lists a login's tenants and records the one its session picked" },
+  ],
   [
     "packages/db/src/with-tenant.ts",
     { uses: 1, reason: "elise_app: the one tenant transaction, which makes the tenant settings (tenancy 2.1)" },
+  ],
+  ["packages/db/src/connect.ts", { uses: 6, reason: "Opens a connection; the connection string picks the role" }],
+  [
+    "apps/elise-pos-api/src/lib/app-deps.ts",
+    { uses: 13, reason: "The API's two connections: HYPERDRIVE as elise_app, HYPERDRIVE_AUTH for elise_auth" },
+  ],
+  ["apps/elise-pos-api/src/lib/auth.ts", { uses: 1, reason: "elise_auth: better-auth runs before a tenant is known" }],
+  ["apps/elise-pos-api/src/lib/require-session.ts", { uses: 1, reason: "elise_auth: session lookup" }],
+  [
+    "apps/elise-pos-api/src/modules/auth/handlers/forward-to-auth-svc.ts",
+    { uses: 1, reason: "elise_auth: sign-in and sign-out" },
+  ],
+  [
+    "apps/elise-pos-api/src/cli/create-tenant.ts",
+    { uses: 2, reason: "elise_platform: the operator's create-tenant command" },
   ],
 ]);

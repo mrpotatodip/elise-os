@@ -1,8 +1,11 @@
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import type { Id } from "@repo/core";
+
 import type { TxOf } from "../database.ts";
-import { posPriceRows, tenantModules } from "../schema/index.ts";
+import { partyPersons, partyStaff, posPriceRows, tenantModules, tenants } from "../schema/index.ts";
+import { withAuth } from "../with-auth.ts";
 import { withTenant } from "../with-tenant.ts";
 import { idFor, seedTenant, type SeededTenant } from "./seed.ts";
 import { openTestDb, type TestDb } from "./test-db.ts";
@@ -16,7 +19,7 @@ let otherRows: Map<string, string>;
 type Tx = TxOf<TestDb["db"]>;
 
 const NEVER_INSERTED = new Set(["tenants", "tenant_modules"]);
-const NEVER_UPDATED = new Set([...NEVER_INSERTED, "pos_price_rows", "pos_bundle_components"]);
+const NEVER_UPDATED = new Set([...NEVER_INSERTED, "pos_price_rows", "pos_bundle_components", "audit_log"]);
 
 const insertRefusal = (table: string) =>
   NEVER_INSERTED.has(table)
@@ -95,7 +98,8 @@ describe("every tenant table", () => {
       select c.relname as name, c.relrowsecurity as enabled, c.relforcerowsecurity as forced,
         exists (select 1 from pg_policies p where p.tablename = c.relname and p.policyname = 'tenant_isolation') as policy
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'public' and c.relkind = 'r' and c.relname <> '__drizzle_migrations'`);
+      where n.nspname = 'public' and c.relkind = 'r' and c.relname <> '__drizzle_migrations'
+        and not starts_with(c.relname, 'platform_')`);
     await test.asApp();
     const unprotected = found.rows.filter((row) => !(row["enabled"] && row["forced"] && row["policy"]));
     expect(unprotected.map((row) => row["name"])).toEqual([]);
@@ -114,6 +118,49 @@ describe("every tenant table", () => {
     await test.asApp();
     expect(found.rows.filter((row) => !row["scoped"])).toEqual([]);
     expect(found.rows.length).toBeGreaterThan(0);
+  });
+});
+
+describe("every platform table", () => {
+  it("has no tenant_id, and elise_app has no grant on it", async () => {
+    await test.asOwner();
+    const found = await test.db.execute(sql`
+      select c.relname as name,
+        exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'tenant_id') as tenanted,
+        has_table_privilege('elise_app', c.oid, 'select, insert, update, delete')
+          or has_any_column_privilege('elise_app', c.oid, 'select, insert, update') as granted
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r' and starts_with(c.relname, 'platform_')
+      order by 1`);
+    await test.asApp();
+    expect(found.rows).toEqual([
+      { name: "platform_accounts", tenanted: false, granted: false },
+      { name: "platform_logins", tenanted: false, granted: false },
+      { name: "platform_sessions", tenanted: false, granted: false },
+    ]);
+  });
+});
+
+describe("elise_auth, before a tenant is picked", () => {
+  const seenBy = (loginId: Id<"Login"> | null) =>
+    withAuth(test.db, loginId, async (tx) => ({
+      tenants: (await tx.select({ id: tenants.id }).from(tenants)).map((row) => row.id),
+      persons: (await tx.select({ id: partyPersons.partyId }).from(partyPersons)).map((row) => row.id),
+      staff: (await tx.select({ id: partyStaff.partyId }).from(partyStaff)).map((row) => row.id),
+    }));
+
+  it("reads of the tenant tables only the rows of the one login it names", async () => {
+    expect(await seenBy(acme.loginId)).toEqual({
+      tenants: [acme.tenantId],
+      persons: [acme.staffId],
+      staff: [acme.staffId],
+    });
+    expect(await seenBy(null)).toEqual({ tenants: [], persons: [], staff: [] });
+  });
+
+  it("reads no other column of a tenant table", async () => {
+    const read = withAuth(test.db, acme.loginId, (tx) => tx.select().from(partyStaff));
+    expect(await postgresError(read)).toBe("permission denied for table party_staff");
   });
 });
 

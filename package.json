@@ -14,6 +14,7 @@
     "format:check": "oxfmt --check \"**/*.{ts,tsx,js,mjs,css}\"",
     "lint:branch": "node scripts/lint-branch-name.mjs",
     "standards:check": "node scripts/check-standards.mjs",
+    "env:check": "node scripts/env-schema.mjs check",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -22,6 +23,7 @@
     "oxfmt": "0.80.0",
     "oxlint": "1.79.0",
     "typescript": "^5.4.5",
+    "varlock": "1.26.0",
     "vitest": "^4.1.7"
   },
   "pnpm": {

@@ -1,8 +1,35 @@
+import { eq } from "drizzle-orm";
+
+import { CORE_PERMISSIONS, parseId } from "@repo/core";
+
 import type { Id, LocalTime, TimeZone } from "@repo/core";
 
-import type { Db } from "./database.ts";
-import { tenants, tenantStores } from "./schema/index.ts";
+import type { Db, Tx } from "./database.ts";
+import type { ModuleName } from "./modules.ts";
+import {
+  accessRoles,
+  parties,
+  partyPersons,
+  partyStaff,
+  platformAccounts,
+  platformLogins,
+  tenantModules,
+  tenants,
+  tenantStores,
+} from "./schema/index.ts";
 import { withPlatform } from "./with-platform.ts";
+
+export type NewManager = {
+  readonly partyId: Id<"Staff">;
+  readonly name: string;
+  readonly roleId: Id<"Role">;
+  readonly login: {
+    readonly id: Id<"Login">;
+    readonly accountId: Id<"Account">;
+    readonly email: string;
+    readonly passwordHash: string;
+  };
+};
 
 export type NewTenant = {
   readonly tenantId: Id<"Tenant">;
@@ -14,9 +41,37 @@ export type NewTenant = {
     readonly timezone: TimeZone;
     readonly dayCutoff: LocalTime;
   };
+  readonly modules: readonly ModuleName[];
+  readonly manager: NewManager;
 };
 
-export function createTenant<Database extends Db>(db: Database, { tenantId, name, currency, store }: NewTenant) {
+async function findOrCreateLogin(tx: Tx, { name, login }: NewManager): Promise<Id<"Login">> {
+  const email = login.email.toLowerCase();
+  const [created] = await tx
+    .insert(platformLogins)
+    .values({ id: login.id, name, email })
+    .onConflictDoNothing({ target: platformLogins.email })
+    .returning({ id: platformLogins.id });
+  if (created === undefined) {
+    const [existing] = await tx
+      .select({ id: platformLogins.id })
+      .from(platformLogins)
+      .where(eq(platformLogins.email, email));
+    if (existing === undefined) throw new Error("The login insert and lookup both returned no row");
+    return parseId<"Login">(existing.id);
+  }
+  await tx.insert(platformAccounts).values({
+    id: login.accountId,
+    userId: login.id,
+    accountId: login.id,
+    providerId: "credential",
+    password: login.passwordHash,
+  });
+  return login.id;
+}
+
+export function createTenant<Database extends Db>(db: Database, tenant: NewTenant) {
+  const { tenantId, name, currency, store, modules, manager } = tenant;
   return withPlatform(db, async (tx) => {
     await tx.insert(tenants).values({ id: tenantId, name, currency });
     await tx.insert(tenantStores).values({
@@ -26,5 +81,15 @@ export function createTenant<Database extends Db>(db: Database, { tenantId, name
       timezone: store.timezone,
       dayCutoffMinutes: store.dayCutoff,
     });
+    if (modules.length > 0) {
+      await tx.insert(tenantModules).values(modules.map((module) => ({ tenantId, module })));
+    }
+    const loginId = await findOrCreateLogin(tx, manager);
+    const { partyId, roleId } = manager;
+    await tx.insert(parties).values({ tenantId, id: partyId, kind: "person", displayName: manager.name });
+    await tx.insert(partyPersons).values({ tenantId, partyId, loginId });
+    await tx.insert(accessRoles).values({ tenantId, id: roleId, name: "Manager", permissions: [...CORE_PERMISSIONS] });
+    await tx.insert(partyStaff).values({ tenantId, partyId, roleId });
+    return { loginId };
   });
 }

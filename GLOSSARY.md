@@ -40,6 +40,10 @@ _Avoid_: client, guest, player
 The party role of a person who works for the tenant, with a permission role and the stores it may use.
 _Avoid_: user, employee, member (for staff)
 
+**Permission role**:
+A tenant's named set of permissions, which a staff role holds one of.
+_Avoid_: role (alone), group
+
 **Login**:
 A sign-in to the platform, used for the dashboard. It is not a party; it links to at most one person in each tenant.
 _Avoid_: user, account, person (for a login)

@@ -105,6 +105,8 @@ commit;
 - A terminal's device credential names a terminal row, and only that row names the tenant and store.
 - A staff invite token, a device pairing code.
 
+Listing a login's tenants reads tenant tables with no `app.tenant_id`, so `tenants`, `party_persons` and `party_staff` have a select policy for `elise_auth` that shows only the rows of the login in `app.login_id`, set for the transaction (ADR 0010).
+
 Each resolves the tenant, then the request continues on `elise_app` with the settings above.
 
 **With no request** (`elise_platform`):

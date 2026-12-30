@@ -6,11 +6,12 @@ elise-os: a pnpm workspace for a multi-tenant business platform that grows by mo
 
 - `packages/core` (`@repo/core`): the platform core: tenants, stores, parties (customers, staff; ADR 0007), audit, money, the module registry. It never names a business concept and imports no other package
 - `packages/db` (`@repo/db`): every table (ADR 0008), the migrations, `withTenant`, `createTenant` and the queries that map rows to core and module types. Tests run on pglite as `elise_app`, including the tenant isolation tests
+- `packages/contracts` (`@repo/contracts`): the Zod 4.4.3 shapes of the API's routes
 - `packages/pos` (`@repo/pos`): the POS module, built on the core. Today: the catalogue and price types, `resolvePrice`, `resolveBundle` and the setup checks (ADR 0009). Later modules go in `packages/<module>` (`@repo/golf`, `@repo/bookings`); apps go in `apps/elise-os-<thing>`, unscoped, like elise-lab
 - `packages/oxlint-anti-slop`, `packages/oxlint-effect`: generic lint rules, ported from ts-elise-lab
 - `packages/oxlint-domain`: rules for the core and every module (integer money, no clock or random source)
-- `apps/elise-pos-api`: the POS API, a Hono Worker. Today only `GET /health` and the envelope for every error; `pnpm --filter elise-pos-api dev` serves it. Planned next to it: `apps/elise-os-web` (TanStack Start on Workers: dashboard and offline-first terminal), and `packages/contracts` (Zod 4.4.3). The stack is ts-elise-lab's: `docs/adr/0004-stack-from-elise-lab.md`
-- `docs/standards/`: General, Core and modules, Tenancy and Database are this repo's own. The other stack scopes (Hono JS, React, Worker frontend, Contracts, Shared packages, Effect, Env) are ported from ts-elise-lab and still name its files; fit one when the first code in its scope lands
+- `apps/elise-pos-api`: the POS API, a Hono Worker with Effect 4: dashboard sign-in (better-auth), the tenant request pipeline (ADR 0010) and the envelope for every answer. Setup and `create-tenant` are in its `README.md`. Planned next to it: `apps/elise-os-web` (TanStack Start on Workers: dashboard and offline-first terminal). The stack is ts-elise-lab's: `docs/adr/0004-stack-from-elise-lab.md`
+- `docs/standards/`: General, Core and modules, Tenancy, Database, Hono JS, Effect, Contracts and Env are this repo's own. The other stack scopes (React, Worker frontend, Shared packages) are ported from ts-elise-lab and still name its files; fit one when the first code in its scope lands
 - `GLOSSARY.md`: the domain terms, one word per thing; use them in code, docs and UI
 - `docs/design/platform.md`: the layers, what the core holds, the module list; decision in `docs/adr/0003-platform-core-and-modules.md`
 - `docs/design/pos-design.md`: the POS module design, its extension points and how golf maps onto them
@@ -27,6 +28,7 @@ pnpm install
 pnpm check          # format, lint, standards, typecheck and tests; the pre-commit hook and CI run the same
 pnpm format         # oxfmt rewrites TS, TSX, JS, MJS and CSS (root `.oxfmtrc.json`)
 pnpm lint           # oxlint on apps and packages (root `oxlint.config.ts`)
+pnpm env:check apps/elise-pos-api   # local env values against `.env.schema`
 ```
 
 ## Rules

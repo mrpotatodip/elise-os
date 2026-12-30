@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import * as schema from "../schema/index.ts";
 
 const GROUPS = ["tenant_", "party_", "platform_", "access_", "pos_", "golf_"];
-const ROOTS = new Set(["tenants"]);
+const ROOTS = new Set(["tenants", "parties", "audit_log"]);
 
 describe("table names", () => {
   it("start with their group", () => {

@@ -1,0 +1,48 @@
+# elise-pos-api
+
+The POS API: Hono on Cloudflare Workers.
+
+## Database users
+
+The migrations make the roles `elise_app`, `elise_auth`, `elise_owner` and `elise_platform`, none of which can sign in. The API and the command below connect as users that are members of one role each:
+
+| Used by | Member of | Where its connection string goes |
+|---|---|---|
+| Tenant requests | `elise_app` | The `HYPERDRIVE` binding |
+| Sign-in and sessions | `elise_auth` | The `HYPERDRIVE_AUTH` binding |
+| `create-tenant` | `elise_platform` | `PLATFORM_DATABASE_URL` |
+
+Keep query caching off on both Hyperdrive configs.
+
+## Local development
+
+Put `AUTH_SECRET` and `API_URL` in `.dev.vars` (see `.env.schema`), point the two `localConnectionString` users in `wrangler.jsonc` at your database, then:
+
+```bash
+pnpm --filter elise-pos-api dev
+```
+
+## Making a tenant
+
+`PLATFORM_DATABASE_URL` and `MANAGER_PASSWORD` (12 characters or more) come from the environment, so neither shows in a process list.
+
+```bash
+pnpm --filter elise-pos-api create-tenant \
+  --name "Harbour Shop" --currency PHP --store Main --timezone Asia/Manila --day-cutoff 240 \
+  --module pos --manager-name "Ana Reyes" --manager-email ana@example.com
+```
+
+A manager email that already has a login gets the new tenant on that login, and its password stays.
+
+## Routes
+
+| Route | Needs | Answers |
+|---|---|---|
+| `GET /health` | Nothing | `{ ok: true }` |
+| `POST /auth/sign-in/email` | Email and password | The session cookie |
+| `POST /auth/sign-out` | A session | Ends it |
+| `GET /me` | A session | The login, its tenants and the picked one |
+| `PUT /me/tenant` | A session | Picks a tenant where the login is active staff |
+| `GET /stores`, `GET /stores/:storeId` | A picked tenant | The stores the staff role reaches |
+
+Sign-in has no rate limit yet. Add one before the API is public.

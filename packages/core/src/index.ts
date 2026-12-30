@@ -1,5 +1,7 @@
 export { splitByWeights, type MinorUnits } from "./money.ts";
-export { parseId, type Id } from "./ids.ts";
+export { idAt, parseId, type Id } from "./ids.ts";
+export { CORE_PERMISSIONS } from "./permissions.ts";
+export { isStaffActive } from "./staff.ts";
 export {
   businessDateOf,
   localMomentOf,

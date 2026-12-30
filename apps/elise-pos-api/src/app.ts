@@ -1,18 +1,35 @@
 import { Hono } from "hono";
-import { AppError, NotFoundError } from "#/lib/errors";
 
-export type AppEnv = { Bindings: Record<never, never> };
+import { type AppDeps, type Bindings, depsFromEnv } from "#/lib/app-deps";
+import { AppError, NotFoundError } from "#/lib/errors";
+import { requireSession } from "#/lib/require-session";
+import { tenantSession } from "#/lib/tenant-session";
+import auth from "#/modules/auth";
+import me from "#/modules/me";
+import stores from "#/modules/stores";
+import type { AppEnv } from "#/types/app-env";
 
 // -----
 // Every JSON response is the envelope: `{ data, error: null }` on success and
-// `{ data: null, error: { code, message } }` on failure (Hono JS 4.1). An error
+// `{ data: null, error: { code, message } }` on failure (Hono JS 3.1). An error
 // that is not an AppError answers 500 without its message, which may hold
 // internals.
 // -----
-export const buildApp = () => {
+export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) => {
   const app = new Hono<AppEnv>();
 
+  app.use("*", async (c, next) => {
+    c.set("deps", resolveDeps(c.env));
+    await next();
+  });
+
   app.get("/health", (c) => c.json({ data: { ok: true }, error: null }));
+  app.route("/auth", auth);
+
+  app.use("/me/*", requireSession);
+  app.use("/stores/*", requireSession, tenantSession);
+  app.route("/me", me);
+  app.route("/stores", stores);
 
   app.notFound(() => {
     throw new NotFoundError();

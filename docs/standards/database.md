@@ -11,7 +11,7 @@
 
 ## 1. Database: Tables and migrations
 
-**1.1 `[House]` A table name starts with its group,** and `table-names.test.ts` fails on any other name: `tenant_`, `party_`, `platform_` or `access_` for the platform core, `pos_` for the POS, `golf_` for golf. `tenants` is the root of its group. A new module adds its group to that test.
+**1.1 `[House]` A table name starts with its group,** and `table-names.test.ts` fails on any other name: `tenant_`, `party_`, `platform_` or `access_` for the platform core, `pos_` for the POS, `golf_` for golf. `tenants`, `parties` and `audit_log` are roots with no prefix. A new module adds its group to that test.
 
 **1.2 `[House]` Each group's tables are in one schema file,** such as `src/schema/pos.ts`. A module's package holds no table; `@repo/db` maps rows to the module's types.
 

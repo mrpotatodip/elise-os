@@ -32,18 +32,46 @@ describe("the database roles", () => {
     expect(found.rows).toEqual([]);
   });
 
-  it("grant elise_auth no table, and elise_platform only what its reviewed uses need", async () => {
+  it("grant elise_auth and elise_platform only what their reviewed uses need", async () => {
     const found = await test.db.execute(sql`
-      select r.rolname as role, c.relname as table, a.privilege_type as privilege
-      from pg_class c
-      join pg_namespace n on n.oid = c.relnamespace
-      cross join lateral aclexplode(c.relacl) a
-      join pg_roles r on r.oid = a.grantee
-      where n.nspname = 'public' and r.rolname in ('elise_auth', 'elise_platform')
-      order by 1, 2, 3`);
-    expect(found.rows).toEqual([
-      { role: "elise_platform", table: "tenant_stores", privilege: "INSERT" },
-      { role: "elise_platform", table: "tenants", privilege: "INSERT" },
+      with grants as (
+        select c.oid, c.relname as name, a.grantee, a.privilege_type as privilege, null as column
+        from pg_class c cross join lateral aclexplode(c.relacl) a
+        where c.relnamespace = 'public'::regnamespace
+        union all
+        select c.oid, c.relname, a.grantee, a.privilege_type, t.attname
+        from pg_class c
+        join pg_attribute t on t.attrelid = c.oid
+        cross join lateral aclexplode(t.attacl) a
+        where c.relnamespace = 'public'::regnamespace
+      )
+      select r.rolname || ' ' || privilege || ' ' || name
+          || coalesce('(' || string_agg(g.column, ', ' order by g.column) || ')', '') as grant
+      from grants g join pg_roles r on r.oid = g.grantee
+      where r.rolname in ('elise_auth', 'elise_platform')
+      group by r.rolname, name, privilege
+      order by 1`);
+    expect(found.rows.map((row) => row["grant"])).toEqual([
+      "elise_auth DELETE platform_sessions",
+      "elise_auth INSERT platform_sessions",
+      "elise_auth SELECT party_persons(login_id, party_id, tenant_id)",
+      "elise_auth SELECT party_staff(ended_at, party_id, tenant_id)",
+      "elise_auth SELECT platform_accounts",
+      "elise_auth SELECT platform_logins",
+      "elise_auth SELECT platform_sessions",
+      "elise_auth SELECT tenants(id, name)",
+      "elise_auth UPDATE platform_sessions",
+      "elise_platform INSERT access_roles",
+      "elise_platform INSERT audit_log",
+      "elise_platform INSERT parties",
+      "elise_platform INSERT party_persons",
+      "elise_platform INSERT party_staff",
+      "elise_platform INSERT platform_accounts",
+      "elise_platform INSERT platform_logins",
+      "elise_platform INSERT tenant_modules",
+      "elise_platform INSERT tenant_stores",
+      "elise_platform INSERT tenants",
+      "elise_platform SELECT platform_logins(email, id)",
     ]);
   });
 });

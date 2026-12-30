@@ -20,7 +20,7 @@
 
 **1.4 `[House]` Append-only tables get `select` and `insert` only for `elise_app`.** No table gets `delete` for `elise_app`.
 
-**1.5 `[House]` Shared data with no tenant lives in a `platform_` table,** read-only to `elise_app`. Never a tenant table with a null `tenant_id`.
+**1.5 `[House]` Shared data with no tenant lives in a `platform_` table,** at most read-only to `elise_app`. Logins, sessions and accounts give it no grant at all. Never a tenant table with a null `tenant_id`.
 
 **1.6 `[House]` Uniqueness is per tenant.** A unique index on a business key (an order number, a SKU code, a card number, a command ID) starts with `tenant_id`.
 
@@ -32,7 +32,7 @@
 
 **2.2 `[House]` Queries still filter by `tenant_id`.** RLS is the second check.
 
-**2.3 `[House]` The tenant comes from the credential, never from the request body or a header the client chooses.** A session names a membership, a device token names a terminal; the server reads the tenant from that row.
+**2.3 `[House]` The tenant comes from the credential, never from the request body or a header the client chooses.** A session holds the tenant its login picked and was checked for (ADR 0010), a device token names a terminal; the server reads the tenant from that row.
 
 **2.4 `[House]` `elise_auth` and `elise_platform` are for the cases the design lists only.** A new use is added to the reviewed list (`role-uses.ts`) with its reason, in the same change. A cross-tenant job loops over tenants and runs each tenant's work on `elise_app`.
 

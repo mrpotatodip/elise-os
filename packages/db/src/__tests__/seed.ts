@@ -3,7 +3,12 @@ import { parseId } from "@repo/core";
 import type { Id } from "@repo/core";
 
 import {
+  accessRoles,
+  parties,
   partyCustomerGroups,
+  partyPersons,
+  partyStaff,
+  platformLogins,
   posBundleComponents,
   posBundles,
   posCategories,
@@ -50,6 +55,9 @@ const tenantIds = (tenant: number) => ({
   standardRound27: idFor<"PriceRow">(tenant, 16),
   standardExtraRice: idFor<"PriceRow">(tenant, 17),
   weekendGreenFee18: idFor<"PriceRow">(tenant, 18),
+  loginId: idFor<"Login">(tenant, 20),
+  staffId: idFor<"Staff">(tenant, 21),
+  roleId: idFor<"Role">(tenant, 22),
 });
 
 export async function seedTenant(test: TestDb, tenant: number): Promise<SeededTenant> {
@@ -67,6 +75,11 @@ export async function seedTenant(test: TestDb, tenant: number): Promise<SeededTe
   });
   await db.insert(tenantStoreHolidays).values({ tenantId, storeId: ids.storeId, date: "2027-04-01", name: "Holiday" });
   await db.insert(partyCustomerGroups).values({ tenantId, id: ids.memberGroupId, key: "member", name: "Member" });
+  await db.insert(platformLogins).values({ id: ids.loginId, name: "Manager", email: `manager-${tenant}@example.com` });
+  await db.insert(parties).values({ tenantId, id: ids.staffId, kind: "person", displayName: "Manager" });
+  await db.insert(partyPersons).values({ tenantId, partyId: ids.staffId, loginId: ids.loginId });
+  await db.insert(accessRoles).values({ tenantId, id: ids.roleId, name: "Manager", permissions: ["staff.manage"] });
+  await db.insert(partyStaff).values({ tenantId, partyId: ids.staffId, roleId: ids.roleId });
   await db.insert(posChannels).values({ tenantId, id: ids.channelId, key: "counter", name: "Counter" });
   await db.insert(posCategories).values({ tenantId, id: ids.categoryId, name: "Green fees" });
   await db.insert(posTaxClasses).values({ tenantId, id: ids.taxClassId, key: "vatable", name: "Vatable" });

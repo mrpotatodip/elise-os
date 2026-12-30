@@ -27,7 +27,7 @@
 
 ## Costs
 
-- A bundle cannot be sold until its component lines are built.
+- A bundle is not sold through the line route (ADR 0017).
 - A line cannot be voided, split or moved, and a line for a closed order is refused rather than put on a linked order. Both come with order changes.
 - An order joins a group only when it is opened.
 - The database does not yet refuse an update to a line of a paid order.

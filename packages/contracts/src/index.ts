@@ -1,3 +1,4 @@
+export * from "./bundle/index.ts";
 export * from "./category/index.ts";
 export * from "./channel/index.ts";
 export * from "./customer/index.ts";

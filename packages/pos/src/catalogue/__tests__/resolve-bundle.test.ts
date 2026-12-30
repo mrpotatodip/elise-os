@@ -66,6 +66,36 @@ describe("resolveBundle", () => {
     });
   });
 
+  it("says what each component was priced by: a fixed one by its own row, a share by the bundle's", () => {
+    const data = golfData();
+    const resolved = resolveBundle(saleAt(package18, wednesday10am), data);
+    const rowOf = (skuId: typeof package18) => data.rows.find((entry) => entry.skuId === skuId)?.id;
+    expect(
+      "refused" in resolved
+        ? resolved
+        : resolved.lines.map((line) => [line.standardPrice, line.unitPrice, line.priceRowId]),
+    ).toEqual([
+      [300000, 233333, rowOf(package18)],
+      [120000, 93333, rowOf(package18)],
+      [50000, 50000, rowOf(caddie18)],
+      [30000, 23334, rowOf(package18)],
+    ]);
+  });
+
+  it.each([
+    ["fixed", caddie18],
+    ["share", greenFee18],
+  ])("refuses a sale with an archived %s component", (_, skuId) => {
+    const data = golfData();
+    const sku = data.skus.get(skuId);
+    const skus = new Map(data.skus);
+    if (sku !== undefined) skus.set(skuId, { ...sku, archived: true });
+    expect(resolveBundle(saleAt(package18, wednesday10am), { ...data, skus })).toEqual({
+      refused: "sku_archived",
+      skuId,
+    });
+  });
+
   it("refuses a SKU that is not a bundle", () => {
     expect(resolveBundle(saleAt(towel, wednesday10am), golfData())).toEqual({ refused: "not_a_bundle", skuId: towel });
   });

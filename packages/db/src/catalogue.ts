@@ -4,6 +4,8 @@ import type { Id } from "@repo/core";
 
 import type { Tx } from "./database.ts";
 import {
+  posBundleComponents,
+  posBundles,
   posCategories,
   posModifierChoices,
   posModifierGroups,
@@ -51,6 +53,22 @@ export async function insertProduct(tx: Tx, tenantId: Id<"Tenant">, product: New
 
 export async function insertSku(tx: Tx, tenantId: Id<"Tenant">, sku: NewSku): Promise<void> {
   await tx.insert(posSkus).values({ tenantId, ...sku });
+}
+
+type NewBundleComponent = Omit<typeof posBundleComponents.$inferInsert, "tenantId" | "bundleSkuId" | "position">;
+
+export async function insertBundle(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  bundle: { skuId: string; allOrNothing: boolean; components: readonly NewBundleComponent[] },
+): Promise<void> {
+  const { skuId, allOrNothing, components } = bundle;
+  await tx.insert(posBundles).values({ tenantId, skuId, allOrNothing });
+  await tx
+    .insert(posBundleComponents)
+    .values(
+      components.map((component, index) => ({ tenantId, ...component, bundleSkuId: skuId, position: index + 1 })),
+    );
 }
 
 export async function findProduct(tx: Tx, tenantId: Id<"Tenant">, productId: string) {

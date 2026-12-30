@@ -1,5 +1,5 @@
 {
-  "id": "225c4cac-6780-4bcf-adbc-03f9639b729f",
+  "id": "523e5a3c-3a39-4f3f-964c-b4ef8d3cb88e",
   "prevId": "98d5ea63-35c0-43fc-ab04-4679db0034bc",
   "version": "7",
   "dialect": "postgresql",
@@ -2633,43 +2633,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "requested_order_id": {
-          "name": "requested_order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "split_from_line_id": {
-          "name": "split_from_line_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'active'"
-        },
-        "void_reason": {
-          "name": "void_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "voided_by": {
-          "name": "voided_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "voided_at": {
-          "name": "voided_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "sku_id": {
           "name": "sku_id",
           "type": "uuid",
@@ -2741,9 +2704,54 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
+        },
+        "bundle_id": {
+          "name": "bundle_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bundle_sku_id": {
+          "name": "bundle_sku_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bundle_all_or_nothing": {
+          "name": "bundle_all_or_nothing",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bundle_pricing": {
+          "name": "bundle_pricing",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
+        "pos_order_lines_tenant_id_bundle_id_index": {
+          "name": "pos_order_lines_tenant_id_bundle_id_index",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "bundle_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "pos_order_lines_tenant_id_order_id_index": {
           "name": "pos_order_lines_tenant_id_order_id_index",
           "columns": [
@@ -2791,6 +2799,21 @@
           "columnsTo": [
             "tenant_id",
             "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pos_order_lines_tenant_id_bundle_sku_id_pos_bundles_tenant_id_sku_id_fk": {
+          "name": "pos_order_lines_tenant_id_bundle_sku_id_pos_bundles_tenant_id_sku_id_fk",
+          "tableFrom": "pos_order_lines",
+          "tableTo": "pos_bundles",
+          "columnsFrom": [
+            "tenant_id",
+            "bundle_sku_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "sku_id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -2854,51 +2877,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "pos_order_lines_tenant_id_requested_order_id_pos_orders_tenant_id_id_fk": {
-          "name": "pos_order_lines_tenant_id_requested_order_id_pos_orders_tenant_id_id_fk",
-          "tableFrom": "pos_order_lines",
-          "tableTo": "pos_orders",
-          "columnsFrom": [
-            "tenant_id",
-            "requested_order_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "pos_order_lines_tenant_id_split_from_line_id_pos_order_lines_tenant_id_id_fk": {
-          "name": "pos_order_lines_tenant_id_split_from_line_id_pos_order_lines_tenant_id_id_fk",
-          "tableFrom": "pos_order_lines",
-          "tableTo": "pos_order_lines",
-          "columnsFrom": [
-            "tenant_id",
-            "split_from_line_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "pos_order_lines_tenant_id_voided_by_party_staff_tenant_id_party_id_fk": {
-          "name": "pos_order_lines_tenant_id_voided_by_party_staff_tenant_id_party_id_fk",
-          "tableFrom": "pos_order_lines",
-          "tableTo": "party_staff",
-          "columnsFrom": [
-            "tenant_id",
-            "voided_by"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "party_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -2913,17 +2891,13 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "pos_order_lines_status": {
-          "name": "pos_order_lines_status",
-          "value": "\"pos_order_lines\".\"status\" in ('active', 'void')"
-        },
-        "pos_order_lines_void": {
-          "name": "pos_order_lines_void",
-          "value": "num_nulls(\"pos_order_lines\".\"void_reason\", \"pos_order_lines\".\"voided_by\", \"pos_order_lines\".\"voided_at\") = case \"pos_order_lines\".\"status\" when 'void' then 0 else 3 end"
+        "pos_order_lines_bundle": {
+          "name": "pos_order_lines_bundle",
+          "value": "num_nulls(\"pos_order_lines\".\"bundle_id\", \"pos_order_lines\".\"bundle_sku_id\", \"pos_order_lines\".\"bundle_all_or_nothing\", \"pos_order_lines\".\"bundle_pricing\") in (0, 4)"
         },
         "pos_order_lines_quantity": {
           "name": "pos_order_lines_quantity",
-          "value": "\"pos_order_lines\".\"quantity\" > 0 or (\"pos_order_lines\".\"quantity\" = 0 and \"pos_order_lines\".\"split_from_line_id\" is not null)"
+          "value": "\"pos_order_lines\".\"quantity\" > 0"
         },
         "pos_order_lines_amounts": {
           "name": "pos_order_lines_amounts",
@@ -3009,48 +2983,9 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
-        },
-        "linked_order_id": {
-          "name": "linked_order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "voided_by": {
-          "name": "voided_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "voided_at": {
-          "name": "voided_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
-        "pos_orders_tenant_id_linked_order_id_index": {
-          "name": "pos_orders_tenant_id_linked_order_id_index",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "linked_order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "pos_orders_tenant_id_store_id_status_index": {
           "name": "pos_orders_tenant_id_store_id_status_index",
           "columns": [
@@ -3125,36 +3060,6 @@
           "columnsTo": [
             "tenant_id",
             "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "pos_orders_tenant_id_linked_order_id_pos_orders_tenant_id_id_fk": {
-          "name": "pos_orders_tenant_id_linked_order_id_pos_orders_tenant_id_id_fk",
-          "tableFrom": "pos_orders",
-          "tableTo": "pos_orders",
-          "columnsFrom": [
-            "tenant_id",
-            "linked_order_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "pos_orders_tenant_id_voided_by_party_staff_tenant_id_party_id_fk": {
-          "name": "pos_orders_tenant_id_voided_by_party_staff_tenant_id_party_id_fk",
-          "tableFrom": "pos_orders",
-          "tableTo": "party_staff",
-          "columnsFrom": [
-            "tenant_id",
-            "voided_by"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "party_id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"

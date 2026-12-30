@@ -437,10 +437,23 @@ export const posOrderLines = pgTable(
     serviceTime: timestamp({ withTimezone: true }),
     postedBy: uuid().notNull(),
     postedAt: timestamp({ withTimezone: true }).notNull(),
+    bundleId: uuid(),
+    bundleSkuId: uuid(),
+    bundleAllOrNothing: boolean(),
+    bundlePricing: text({ enum: ["fixed", "share"] }),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
     foreignKey({ columns: [table.tenantId, table.orderId], foreignColumns: [posOrders.tenantId, posOrders.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.bundleSkuId],
+      foreignColumns: [posBundles.tenantId, posBundles.skuId],
+    }),
+    index().on(table.tenantId, table.bundleId),
+    check(
+      "pos_order_lines_bundle",
+      sql`num_nulls(${table.bundleId}, ${table.bundleSkuId}, ${table.bundleAllOrNothing}, ${table.bundlePricing}) in (0, 4)`,
+    ),
     foreignKey({ columns: [table.tenantId, table.skuId], foreignColumns: [posSkus.tenantId, posSkus.id] }),
     foreignKey({
       columns: [table.tenantId, table.taxClassId],

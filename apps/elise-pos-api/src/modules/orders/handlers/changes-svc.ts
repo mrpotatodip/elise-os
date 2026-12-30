@@ -80,14 +80,15 @@ const ORDER_ANSWER = { schema: OrderSchema, orderIdOf: (order: Order) => order.i
 const MOVED_ANSWER = { schema: MovedOrderLineSchema, orderIdOf: (moved: MovedOrderLine) => moved.from.id };
 
 // -----
-// The line's SKU and add-ons must still have the customer they need on the
-// order it moves to.
+// The line's SKU, add-ons and bundle must still have the customer they need on
+// the order it moves to.
 // -----
 const checkTarget = (tx: Tx, terminal: TerminalRef, target: OrderRow, line: LineRow) =>
   Effect.gen(function* () {
     const data = yield* dbQuery(() => loadPriceData(tx, terminal.tenantId, terminal.storeId));
     const customer = yield* customerOf(tx, terminal, target);
-    const skuIds = [line.skuId, ...line.modifiers.map((modifier) => modifier.skuId)];
+    const bundleSkuIds = line.bundleSkuId === null ? [] : [line.bundleSkuId];
+    const skuIds = [line.skuId, ...bundleSkuIds, ...line.modifiers.map((modifier) => modifier.skuId)];
     const skus = skuIds.flatMap((skuId) => data.skus.get(parseId<"Sku">(skuId)) ?? []);
     yield* checkCustomer(skus, customer?.kind ?? null);
   });

@@ -1,4 +1,4 @@
-# 0017: Changing an order: void, split, move, linked orders
+# 0018: Changing an order: void, split, move, linked orders
 
 **Status:** accepted, 2026-12-30. Built with order changes.
 
@@ -7,9 +7,10 @@
 - **State changes are commands.** Voiding an order, and voiding, splitting or moving a line, each take a command ID and the order version the sender saw. A resend answers as the first one did. An old version is refused. Adding a line still checks no version (ADR 0015).
 - **Lines stay.** A voided line is kept with status `void`, its reason, who voided it and when, and is left out of the total.
 - **Split** takes a part off a line into a new line that points to it (`split_from_line_id`) and keeps every price snapshot, modifier choices included. By quantity, the net is split by the units on each share. By amount, the new share holds the amount and a quantity of 0, so the shares' quantities and nets both add up to what was sold.
-- **Move** puts a line on another open order of the same store, which may be part-paid. The line's customer rules must hold for that order's customer. The answer holds both orders.
+- **Move** puts a line on another open order of the same store, which may be part-paid. The line's customer rules, its bundle's included, must hold for that order's customer. The answer holds both orders.
 - **An order with any allocation** (ADR 0016) cannot be voided, and its lines cannot be voided, split or moved. A payment locks the order row before it allocates, as these changes do, so the two never cross.
-- **A line for a paid or void order** goes on that order's open linked order, or on a new one with the same store, customer, order group and channel. Its number is the closed order's with `-L` and a count. `linked_order_id` names the closed order, and its presence is the flag staff see. A line records the order it was asked for (`requested_order_id`), so a resend still finds it.
+- **A line for a paid or void order** goes on that order's open linked order, or on a new one with the same store, customer, order group and channel. Its number is the closed order's with `-L` and a count. `linked_order_id` names the closed order, and its presence is the flag staff see. A line records the order it was asked for (`requested_order_id`), so a resend still finds it. A bundle sale (ADR 0017) does the same with all its lines.
+- **A bundle line** (ADR 0017) is voided, split and moved on its own, `all_or_nothing` or not: that flag limits credits of a paid bundle. A split share keeps its line's bundle.
 - **The database refuses** any update to a line of a paid or void order.
 
 ## Why

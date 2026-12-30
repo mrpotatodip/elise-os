@@ -30,13 +30,13 @@ export const customerOf = (tx: Tx, terminal: TerminalRef, order: OrderRow): Effe
   return dbQuery(() => findOrderCustomer(tx, terminal.tenantId, customerId));
 };
 
-const saleOf = (
+export const saleOf = (
   deps: AppDeps,
   tx: Tx,
   terminal: TerminalRef,
   order: OrderRow,
   customer: Customer,
-  body: AddOrderLineBody,
+  body: Pick<AddOrderLineBody, "skuId" | "serviceTime">,
 ): Effect.Effect<Sale, DbError | NotFound> =>
   Effect.gen(function* () {
     const { tenantId, storeId } = terminal;
@@ -105,6 +105,10 @@ export const addOrderLineSvc = (
       serviceTime: body.serviceTime === undefined ? null : new Date(body.serviceTime),
       postedBy: staff.staffId,
       postedAt: new Date(deps.now()),
+      bundleId: null,
+      bundleSkuId: null,
+      bundleAllOrNothing: null,
+      bundlePricing: null,
     };
     yield* writeQuery(() => insertOrderLine(tx, tenantId, line, modifiers));
     yield* dbQuery(() => addOrderVersion(tx, tenantId, orderIdTaking));

@@ -10,6 +10,11 @@ type LineFields = Omit<LineRow, "tenantId" | "requestedOrderId" | "voidedBy" | "
   readonly modifiers: readonly Omit<LineRow["modifiers"][number], "tenantId" | "lineId" | "position">[];
 };
 
+const bundleOf = ({ bundleId, bundleSkuId, bundleAllOrNothing, bundlePricing }: LineFields): OrderLine["bundle"] =>
+  bundleId === null || bundleSkuId === null || bundleAllOrNothing === null || bundlePricing === null
+    ? null
+    : { id: bundleId, skuId: bundleSkuId, allOrNothing: bundleAllOrNothing, pricing: bundlePricing };
+
 export const toLine = (row: LineFields): OrderLine => ({
   id: row.id,
   orderId: row.orderId,
@@ -36,6 +41,7 @@ export const toLine = (row: LineFields): OrderLine => ({
   serviceTime: row.serviceTime?.toISOString() ?? null,
   postedBy: row.postedBy,
   postedAt: row.postedAt.toISOString(),
+  bundle: bundleOf(row),
 });
 
 export const toOrder = (row: OrderRow, lines: readonly LineRow[]): Order => ({

@@ -1,3 +1,4 @@
+export { default as createBundleAPI } from "./create-bundle";
 export { default as createCategoryAPI } from "./create-category";
 export { default as createModifierGroupAPI } from "./create-modifier-group";
 export { default as createProductAPI } from "./create-product";

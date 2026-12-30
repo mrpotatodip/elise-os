@@ -123,6 +123,7 @@ describe("adding a line", () => {
       serviceTime: null,
       postedBy: cashier,
       postedAt: "2027-01-15T02:00:00.000Z",
+      bundle: null,
     };
     expect(await addLine(till, order, sent)).toEqual({ status: 201, body: { data: line, error: null } });
 
@@ -153,7 +154,7 @@ describe("adding a line", () => {
     expect(await addLine(till, order, lineOf(rice.skuId))).toMatchObject(refused(409, "SKU_NOT_SOLD_ALONE"));
   });
 
-  it("refuses a bundle, which is not sold yet", async () => {
+  it("refuses a bundle as a line of its own", async () => {
     const till = await newTill();
     const fee = await shop.priced(10000);
     const bundle = await shop.priced(15000);
@@ -162,7 +163,7 @@ describe("adding a line", () => {
       insert into pos_bundle_components (tenant_id, bundle_sku_id, position, sku_id, quantity, pricing)
       values (${acme.tenantId}, ${bundle.skuId}, 1, ${fee.skuId}, 1, 'share')`);
     const order = await openOrder(till);
-    expect(await addLine(till, order, lineOf(bundle.skuId))).toMatchObject(refused(409, "BUNDLE_NOT_SOLD_YET"));
+    expect(await addLine(till, order, lineOf(bundle.skuId))).toMatchObject(refused(409, "SKU_IS_BUNDLE"));
   });
 });
 

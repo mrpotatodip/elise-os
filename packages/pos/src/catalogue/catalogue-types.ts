@@ -98,6 +98,11 @@ export type BundleLine = {
   readonly pricing: "fixed" | "share";
   readonly amount: MinorUnits;
   readonly standardPrice: MinorUnits;
+  // -----
+  // A share part's unit price is rounded down: `amount` is what was charged.
+  // -----
+  readonly unitPrice: MinorUnits;
+  readonly priceRowId: Id<"PriceRow">;
 };
 
 export type ResolvedBundle = {

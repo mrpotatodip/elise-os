@@ -8,7 +8,7 @@ import type { Sale } from "@repo/pos";
 
 import type { Tx } from "../database.ts";
 import { addPriceRow, loadPriceData } from "../price-data.ts";
-import { posPriceLists, posSettings, posSkus } from "../schema/index.ts";
+import { posModifierGroups, posPriceLists, posSettings, posSkus } from "../schema/index.ts";
 import { withTenant } from "../with-tenant.ts";
 import { idFor, seedTenant, type SeededTenant } from "./seed.ts";
 import { openTestDb, type TestDb } from "./test-db.ts";
@@ -116,6 +116,15 @@ describe("rules the database keeps", () => {
   it("refuses a change to a SKU code", async () => {
     const changed = asClub((tx) => tx.update(posSkus).set({ code: "GF-18B" }).where(eq(posSkus.id, club.greenFee18)));
     expect(await postgresError(changed)).toBe("A SKU code never changes");
+  });
+
+  it("refuses a required modifier group with no minimum pick", async () => {
+    const added = asClub((tx) =>
+      tx
+        .insert(posModifierGroups)
+        .values({ tenantId: club.tenantId, id: idFor(1, 599), name: "Size", required: true, minPicks: 0, maxPicks: 1 }),
+    );
+    expect(await postgresError(added)).toMatch(/pos_modifier_groups_required/u);
   });
 
   it("refuses to turn the standard list into an ordinary one", async () => {

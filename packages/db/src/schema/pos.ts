@@ -98,6 +98,9 @@ export const posSkus = pgTable(
     discountable: boolean().notNull().default(true),
     soldAlone: boolean().notNull().default(true),
     openPrice: boolean().notNull().default(false),
+    customerRule: text({ enum: ["none", "any", "person"] })
+      .notNull()
+      .default("none"),
     archived: boolean().notNull().default(false),
   },
   (table) => [
@@ -113,6 +116,7 @@ export const posSkus = pgTable(
       .where(sql`${table.barcode} is not null and not ${table.archived}`),
     index().on(table.tenantId, table.productId),
     check("pos_skus_unit_cost", sql`${table.unitCost} is null or ${table.unitCost} >= 0`),
+    check("pos_skus_customer_rule", sql`${table.customerRule} in ('none', 'any', 'person')`),
   ],
 );
 
@@ -130,6 +134,7 @@ export const posModifierGroups = pgTable(
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
     check("pos_modifier_groups_picks", sql`${table.minPicks} >= 0 and ${table.maxPicks} >= ${table.minPicks}`),
+    check("pos_modifier_groups_required", sql`not ${table.required} or ${table.minPicks} >= 1`),
   ],
 );
 

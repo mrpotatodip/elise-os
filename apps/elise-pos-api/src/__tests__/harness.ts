@@ -8,6 +8,7 @@ import { hashPassword } from "better-auth/crypto";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
+import type { z } from "zod";
 
 import { buildApp } from "#/app";
 import type { AppDeps } from "#/lib/app-deps";
@@ -85,7 +86,7 @@ export async function openTestApp(addRoutes: (app: ReturnType<typeof buildApp>) 
     const call = async (
       method: string,
       path: string,
-      body?: Record<string, string | boolean | string[]>,
+      body?: Record<string, z.core.util.JSONType>,
       headers: Record<string, string> = {},
     ) => {
       const response = await app.request(path, {

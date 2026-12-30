@@ -1,3 +1,4 @@
+export * from "./catalogue.ts";
 export * from "./connect.ts";
 export * from "./create-tenant.ts";
 export * from "./database.ts";

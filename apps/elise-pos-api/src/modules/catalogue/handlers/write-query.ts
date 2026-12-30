@@ -1,0 +1,35 @@
+import { Effect } from "effect";
+import { z } from "zod";
+
+import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
+
+const DatabaseErrorSchema = z.object({ cause: z.object({ code: z.string(), constraint: z.string().optional() }) });
+
+const UNIQUE_VIOLATION = "23505";
+const FOREIGN_KEY_VIOLATION = "23503";
+
+const TAKEN: ReadonlyMap<string, { readonly code: string; readonly message: string }> = new Map([
+  ["pos_categories_tenantId_name_unique", { code: "CATEGORY_NAME_TAKEN", message: "A category has this name" }],
+  ["pos_tax_classes_tenantId_key_unique", { code: "TAX_CLASS_KEY_TAKEN", message: "A tax class has this key" }],
+  ["pos_skus_tenantId_code_unique", { code: "SKU_CODE_TAKEN", message: "A SKU has this code" }],
+  ["pos_skus_active_barcode", { code: "BARCODE_TAKEN", message: "An active SKU has this barcode" }],
+]);
+
+// -----
+// The database does the checks (Effect 2.4): a unique index answers a taken
+// business key, and a foreign key, which includes the tenant, answers an ID
+// that this tenant has no row for.
+// -----
+const refusalOf = (failure: DbError): Effect.Effect<never, DbError | NotFound | Refused> => {
+  const found = DatabaseErrorSchema.safeParse(failure.cause);
+  if (!found.success) return Effect.fail(failure);
+  const { code, constraint } = found.data.cause;
+  if (code === FOREIGN_KEY_VIOLATION) return Effect.fail(new NotFound());
+  const taken = code === UNIQUE_VIOLATION ? TAKEN.get(constraint ?? "") : undefined;
+  return Effect.fail(taken === undefined ? failure : new Refused({ status: 409, ...taken }));
+};
+
+export type WriteError = DbError | NotFound | Refused;
+
+export const writeQuery = <Result>(run: () => Promise<Result>): Effect.Effect<Result, WriteError> =>
+  dbQuery(run).pipe(Effect.catchTag("DbError", refusalOf));

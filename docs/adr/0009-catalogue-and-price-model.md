@@ -8,7 +8,7 @@
   - `pos_categories`: each tenant has one flat list, and a product is in exactly one category.
   - `pos_tax_classes`: a key and a name per tenant. The rates come in step 4, once the accountant confirms them.
   - `pos_channels`: a key and a name per tenant, starting with `counter`.
-  - `pos_products`, `pos_skus`: a SKU has a code, a variant label, a tax class, and the flags `discountable`, `sold_alone` and `open_price`.
+  - `pos_products`, `pos_skus`: a SKU has a code, a variant label, a tax class, a customer rule (`none`, `any` or `person`), and the flags `discountable`, `sold_alone` and `open_price`.
   - Modifier groups, whose choices point to SKUs.
   - Bundles, whose components are SKUs.
   - `pos_price_lists`, `pos_price_rows`.
@@ -24,6 +24,8 @@
   - A listed price is never overridden at the sale. Only an open-price SKU takes a typed price, with a note and the `price.open` permission.
   - A fixed bundle component is charged at its own SKU's resolved price. The share components split the rest of the bundle price by their catch-all standard prices. A bundle needs at least one share component with a weight above 0, and contains no bundle.
   - Products, SKUs and price lists are archived, never deleted. A SKU code is unique per tenant and never changes.
+  - A required modifier group has a minimum of at least 1 pick, and no group's minimum is above its maximum.
+  - Every change to the catalogue writes the audit log, by a database trigger, in the same transaction.
   - A bundle's components never change once it is set up: a new set of components is a new bundle SKU. A sold line can then always be credited against the components it was sold with.
   - A price list names its stores as a list of store IDs on the list, checked by the database against the tenant's stores.
 - **Setting:** `prices_include_tax`, true by default. A price row stores the price the customer sees. The accountant confirms the default in step 4.

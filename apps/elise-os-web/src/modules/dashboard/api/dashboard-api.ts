@@ -3,8 +3,11 @@ import {
   MeSchema,
   SelectedTenantSchema,
   SelectTenantBodySchema,
+  ShiftReportListSchema,
+  ShiftReportSchema,
   SignInBodySchema,
   StoreListItemSchema,
+  StoreSchema,
   type Me,
   type SignInBody,
 } from "@repo/contracts";
@@ -12,6 +15,7 @@ import {
 import { ApiFailure, apiClient } from "#/lib/api-client";
 
 import { dashboardCatalogueApi } from "./dashboard-catalogue-api.ts";
+import { dashboardCustomerApi } from "./dashboard-customer-api.ts";
 import { dashboardImportApi } from "./dashboard-import-api.ts";
 import { dashboardInviteApi } from "./dashboard-invite-api.ts";
 import { dashboardPriceApi } from "./dashboard-price-api.ts";
@@ -37,6 +41,7 @@ export const dashboardApi = (send: typeof fetch) => {
 
   return {
     catalogue: dashboardCatalogueApi(send),
+    customers: dashboardCustomerApi(send),
     prices: dashboardPriceApi(send),
     importCsv: dashboardImportApi(send),
     roles: dashboardRoleApi(send),
@@ -47,6 +52,10 @@ export const dashboardApi = (send: typeof fetch) => {
       api(AcknowledgedSchema, "/auth/sign-in/email", json("POST", JSON.stringify(SignInBodySchema.parse(body)))),
     signOut: () => api(AcknowledgedSchema, "/auth/sign-out", { method: "POST" }),
     stores: () => api(StoreListItemSchema.array(), "/stores"),
+    store: (storeId: string) => api(StoreSchema, `/stores/${storeId}`),
+    shifts: (storeId: string, date: string) =>
+      api(ShiftReportListSchema, `/pos/stores/${storeId}/shifts?${new URLSearchParams({ date })}`),
+    shift: (shiftId: string) => api(ShiftReportSchema, `/pos/shifts/${encodeURIComponent(shiftId)}`),
     // -----
     // `null` is nobody signed in. A login with one tenant has nothing to pick,
     // so it is picked here.

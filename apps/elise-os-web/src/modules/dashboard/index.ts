@@ -1,5 +1,8 @@
 export * from "./components/dashboard-catalogue-setup.tsx";
 export * from "./components/dashboard-channels.tsx";
+export * from "./components/dashboard-customer-detail.tsx";
+export * from "./components/dashboard-customer-groups.tsx";
+export * from "./components/dashboard-customers.tsx";
 export * from "./components/dashboard-import.tsx";
 export * from "./components/dashboard-invite-main.tsx";
 export * from "./components/dashboard-price-check.tsx";
@@ -11,5 +14,7 @@ export * from "./components/dashboard-product-list.tsx";
 export * from "./components/dashboard-roles.tsx";
 export * from "./components/dashboard-page-header.tsx";
 export * from "./components/dashboard-placeholder.tsx";
+export * from "./components/dashboard-shift.tsx";
+export * from "./components/dashboard-shifts.tsx";
 export * from "./components/dashboard-staff.tsx";
 export * from "./hooks/use-dashboard-store.ts";

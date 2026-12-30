@@ -8,6 +8,7 @@ import type { DeviceStore } from "./terminal-device-store.ts";
 import type { Locks } from "./terminal-locks.ts";
 import { isSealedPin } from "./terminal-pin.ts";
 import { codeOf } from "./terminal-problems.ts";
+import { heedRevocation } from "./terminal-revocation.ts";
 
 const TRIES = 5;
 
@@ -24,7 +25,8 @@ const locked = () => new ApiFailure("PIN_LOCKED", "Too many wrong tries on this 
 // store, so anyone else is not found.
 // -----
 const checkOnDevice = async (store: DeviceStore, { staffId, pin }: SignInAttempt, noConnection: Error) => {
-  const { copy } = await store.readTill();
+  const { copy, revoked } = await store.readTill();
+  if (revoked) throw new ApiFailure("UNAUTHORIZED", "Pair this terminal first");
   if (copy === null) throw noConnection;
   const member = copy.staff.find((each) => each.id === staffId);
   if (member === undefined) throw new ApiFailure("NOT_FOUND", "Not found");
@@ -40,7 +42,7 @@ const checkOnDevice = async (store: DeviceStore, { staffId, pin }: SignInAttempt
 // -----
 const check = async (api: TerminalApi, store: DeviceStore, credential: string, attempt: SignInAttempt) => {
   try {
-    return (await api.signIn(credential, attempt)).staff;
+    return (await heedRevocation(store, () => api.signIn(credential, attempt))).staff;
   } catch (error) {
     if (!(error instanceof Error) || codeOf(error) !== "OFFLINE") throw error;
     return checkOnDevice(store, attempt, error);

@@ -37,7 +37,10 @@ export function useTerminalActions() {
   });
   const forget = useMutation({
     mutationFn: store.forgetPairing,
-    onSuccess: () => queryClient.setQueryData(terminalKeys.pairing(), null),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: terminalKeys.till() });
+      queryClient.setQueryData(terminalKeys.pairing(), null);
+    },
   });
   const markSeen = useMutation({
     mutationFn: (commandId: string) =>

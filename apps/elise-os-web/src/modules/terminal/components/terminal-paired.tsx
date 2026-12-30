@@ -16,9 +16,10 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
   const [staff, setStaff] = useState<TerminalStaffListItem | null>(null);
   const sync = useTerminalSync(pairing);
   const { markSeen } = useTerminalActions();
-  const queue = useTerminalTill().data?.queue ?? [];
+  const till = useTerminalTill().data;
+  const queue = till?.queue ?? [];
   const unsent = queue.filter((entry) => entry.status === "waiting").length;
-  const revoked = sync.error !== null && codeOf(sync.error) === "UNAUTHORIZED";
+  const revoked = till?.revoked === true;
   const problem = sync.error !== null && codeOf(sync.error) !== "OFFLINE" ? sync.error.message : null;
 
   return (

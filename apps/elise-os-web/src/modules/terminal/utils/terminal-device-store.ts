@@ -12,6 +12,7 @@ const QUEUE = "queue";
 const COUNTER = "counter";
 const PIN_KEY = "pin-key";
 const WRONG_PINS = "wrong-pins";
+const REVOKED = "revoked";
 
 // -----
 // Wrong tries by staff member. Unreadable counts are an error: reading them as
@@ -23,13 +24,17 @@ const CounterSchema = z.int().nonnegative();
 
 // -----
 // What the terminal sells from: its terminal copy, its queue and the last order
-// number it used.
+// number it used. `revoked` is set once the server has refused the device
+// credential, and only a new pairing clears it.
 // -----
 export type Till = {
   readonly copy: TerminalCopy | null;
   readonly queue: readonly QueueEntry[];
   readonly counter: number;
+  readonly revoked: boolean;
 };
+
+const NO_TILL: Till = { copy: null, queue: [], counter: 0, revoked: false };
 
 export class UnsentActions extends Error {
   constructor() {
@@ -82,12 +87,14 @@ const readTill = (store: IDBObjectStore, use: (till: Till) => void) => {
   const copy = store.get(COPY);
   const queue = store.get(QUEUE);
   const counter = store.get(COUNTER);
-  counter.addEventListener("success", () => {
+  const revoked = store.get(REVOKED);
+  revoked.addEventListener("success", () => {
     const parsed = TerminalCopySchema.safeParse(copy.result);
     use({
       copy: parsed.success ? parsed.data : null,
       queue: QueueEntrySchema.array().parse(queue.result ?? []),
       counter: CounterSchema.parse(counter.result ?? 0),
+      revoked: revoked.result !== undefined,
     });
   });
 };
@@ -190,9 +197,15 @@ export function deviceStore(databases: IDBFactory) {
       });
       return tries;
     },
+    markRevoked: async () => {
+      await transact(databases, "readwrite", (store) => {
+        store.put(true, REVOKED);
+        return () => null;
+      });
+    },
     readTill: () =>
       transact(databases, "readonly", (store) => {
-        let found: Till = { copy: null, queue: [], counter: 0 };
+        let found = NO_TILL;
         readTill(store, (till) => {
           found = till;
         });
@@ -204,7 +217,7 @@ export function deviceStore(databases: IDBFactory) {
     // -----
     updateTill: async (change: (till: Till) => Till) => {
       let refusal: Error | null = null;
-      let next: Till = { copy: null, queue: [], counter: 0 };
+      let next = NO_TILL;
       const written = transact(databases, "readwrite", (store) => {
         readTill(store, (till) => {
           try {

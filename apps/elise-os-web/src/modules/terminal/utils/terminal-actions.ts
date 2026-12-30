@@ -145,7 +145,8 @@ export const changeOf = ({ queue }: Till) => {
 export const queueAction =
   (action: TillAction, { staffId, terminalCode }: Signer, at: number) =>
   (till: Till): Till => {
-    const { copy, queue } = till;
+    const { copy, queue, revoked } = till;
+    if (revoked) throw new TillRefusal("A manager revoked this terminal");
     if (copy === null) throw new TillRefusal("This terminal has no terminal copy yet");
     const opening = action.type === "order.open";
     const counter = opening ? till.counter + 1 : till.counter;
@@ -160,5 +161,5 @@ export const queueAction =
       inCopy: false,
       seen: false,
     };
-    return { copy, queue: [...queue, entry], counter };
+    return { copy, queue: [...queue, entry], counter, revoked };
   };

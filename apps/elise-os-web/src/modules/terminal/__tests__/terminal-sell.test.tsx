@@ -3,6 +3,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { TerminalMain } from "../components/terminal-main.tsx";
+import { deviceStore } from "../utils/terminal-device-store.ts";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { partPaidShare } from "./fake-copy.ts";
 import { fakeLocks } from "./fake-locks.ts";
@@ -251,6 +252,50 @@ describe("a refused action", () => {
     await screen.findByRole("heading", { name: "Ana Reyes is signed in" });
     await waitFor(() => expect(actions()).toEqual(["Open shift · refused: a shift was already open"]));
     expect(screen.queryByRole("button", { name: "Seen" })).toBeNull();
+  });
+});
+
+describe("a revoked terminal", () => {
+  const revoked = async () => {
+    const till = await atTheTill();
+    await openShift("0");
+    await press("Sign out");
+    connection(till.api.network, true);
+    till.api.revoke();
+    connection(till.api.network, false);
+    await screen.findByRole("heading", { name: "This terminal is no longer paired" });
+    return till;
+  };
+
+  it("stays revoked when opened again with no connection", async () => {
+    const { api, on, view } = await revoked();
+    view.unmount();
+    connection(api.network, true);
+    open(api, on);
+    expect(await screen.findByRole("heading", { name: "This terminal is no longer paired" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Ana Reyes/u })).toBeNull();
+  });
+
+  it("sells again once paired again", async () => {
+    const { api } = await revoked();
+    await press("Pair again");
+    api.allow();
+    await type("Pairing code", PAIRING_CODE);
+    await press("Pair");
+    expect(await screen.findByRole("button", { name: /Ana Reyes/u })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "This terminal is no longer paired" })).toBeNull();
+  });
+
+  it("queues nothing from a tab that has not heard of it yet", async () => {
+    const { api, on } = await atTheTill();
+    await openShift("0");
+    connection(api.network, true);
+    await deviceStore(on.databases).markRevoked();
+    await press("New order");
+    expect(await screen.findByRole("heading", { name: "This terminal is no longer paired" })).toBeTruthy();
+    expect((await deviceStore(on.databases).readTill()).queue.map((entry) => entry.command.type)).toEqual([
+      "shift.open",
+    ]);
   });
 });
 

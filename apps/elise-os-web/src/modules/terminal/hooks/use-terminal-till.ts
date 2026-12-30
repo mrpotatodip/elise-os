@@ -53,6 +53,7 @@ export function useTerminalQueue(pairing: PairedTerminal, staffId: string) {
       await queryClient.invalidateQueries({ queryKey: terminalKeys.till() });
       void queryClient.invalidateQueries({ queryKey: terminalKeys.sync(pairing.terminal.id) });
     },
+    onError: () => queryClient.invalidateQueries({ queryKey: terminalKeys.till() }),
   });
 }
 

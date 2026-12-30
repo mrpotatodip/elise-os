@@ -54,6 +54,13 @@ export function fakeApi() {
   const revoke = () => {
     revoked = true;
   };
+  // -----
+  // A manager makes the revoked device a new pairing code.
+  // -----
+  const allow = () => {
+    revoked = false;
+    pairingCode = PAIRING_CODE;
+  };
 
   const isPaired = (request: Request) =>
     !revoked && request.headers.get("authorization") === `Bearer ${PAIRED.credential}`;
@@ -126,5 +133,5 @@ export function fakeApi() {
     return notFound();
   };
 
-  return { send, ana, ben, network, revoke, data, received, heldVersions, refusals };
+  return { send, ana, ben, network, revoke, allow, data, received, heldVersions, refusals };
 }

@@ -2,17 +2,8 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import { idAt, parseInstant } from "@repo/core";
 import { useState } from "react";
 
-import { dashboardKeys } from "#/modules/dashboard";
-
 import { golfOutletsApi } from "../api/golf-outlets-api.ts";
-
-// -----
-// Under the dashboard's root, so signing out or switching tenant drops them.
-// -----
-export const golfKeys = {
-  all: [...dashboardKeys.all, "golf"] as const,
-  outlets: (storeId: string) => [...golfKeys.all, "outlets", storeId] as const,
-};
+import { golfKeys } from "./golf-keys.ts";
 
 export const golfQueries = {
   outlets: (send: typeof fetch, storeId: string) =>

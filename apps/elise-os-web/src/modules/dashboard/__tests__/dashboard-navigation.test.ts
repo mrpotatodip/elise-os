@@ -22,6 +22,15 @@ describe("the dashboard's navigation", () => {
     expect(paths(permissions, modules)).toEqual(expected);
   });
 
+  it.each([
+    ["caddies", "caddie.manage"],
+    ["charge-types", "catalogue.manage"],
+  ])("shows %s only with the golf module and %s", (path, permission) => {
+    expect(paths([permission], ["pos", "golf"])).toContain(path);
+    expect(paths([permission], ["pos"])).not.toContain(path);
+    expect(paths([], ["pos", "golf"])).not.toContain(path);
+  });
+
   it("shows the CSV import only with both of its permissions", () => {
     expect(paths(["catalogue.manage"], ["pos"])).not.toContain("import");
     expect(paths(["catalogue.manage", "price.manage"], ["pos"])).toContain("import");

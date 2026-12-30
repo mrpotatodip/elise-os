@@ -1,0 +1,11 @@
+import { dashboardKeys } from "#/modules/dashboard";
+
+// -----
+// Under the dashboard's root, so signing out or switching tenant drops them.
+// -----
+export const golfKeys = {
+  all: [...dashboardKeys.all, "golf"] as const,
+  outlets: (storeId: string) => [...golfKeys.all, "outlets", storeId] as const,
+  caddies: (tenantId: string) => [...golfKeys.all, "caddies", tenantId] as const,
+  chargeTypes: (tenantId: string) => [...golfKeys.all, "charge-types", tenantId] as const,
+};

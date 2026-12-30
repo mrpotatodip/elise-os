@@ -48,6 +48,8 @@ The API enforces every permission. The dashboard only hides what the staff membe
 | Customers | Any dashboard staff; ID numbers need `party.view_ids` | Any dashboard staff; customer groups and a customer's group need `customer.manage` |
 | Holidays | Any dashboard staff | `store.manage` |
 | Tender types | Any dashboard staff | `tender.manage` |
+| Golf charges (golf module) | `catalogue.manage` | `catalogue.manage` |
+| Caddies (golf module) | Screen: `caddie.manage` | `caddie.manage` |
 | Shifts and daily summary | `report.view` (new) | |
 | Refused and flagged actions | Any dashboard staff | Any dashboard staff (ADR 0019) |
 

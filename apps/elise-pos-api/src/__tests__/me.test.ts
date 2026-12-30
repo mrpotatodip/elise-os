@@ -53,6 +53,18 @@ describe("GET /me", () => {
     });
   });
 
+  it.each([
+    ["a UUIDv4", "3f2b6c1e-9a4d-4f7b-8c2a-1d5e6f7a8b9c"],
+    ["an uppercase UUIDv7", "0185ACF7-5000-7000-8000-00000000000A"],
+  ])("refuses %s as a tenant ID", async (_, tenantId) => {
+    await test.addTenant("Old IDs", "v4@example.com");
+    const session = await test.signIn("v4@example.com");
+    expect(await session.call("PUT", "/me/tenant", { tenantId })).toMatchObject({
+      status: 400,
+      body: { data: null, error: { code: "VALIDATION_ERROR" } },
+    });
+  });
+
   it("answers 401 in the envelope with no session", async () => {
     const res = await test.app.request("/me");
     expect({ status: res.status, body: await res.json() }).toEqual({

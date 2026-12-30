@@ -1,7 +1,8 @@
 import { Cause, Data, Effect, Exit, Option } from "effect";
+import { InvalidIdError } from "@repo/core";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
-import { AppError, InternalError, NotFoundError } from "#/lib/errors";
+import { AppError, InternalError, NotFoundError, ValidationError } from "#/lib/errors";
 
 export class DbError extends Data.TaggedError("DbError")<{ cause: unknown }> {}
 export class NotFound extends Data.TaggedError("NotFound") {}
@@ -59,5 +60,7 @@ export async function runEffect<Result>(effect: Effect.Effect<Result, AppFailure
   if (Exit.isSuccess(exit)) return exit.value;
   const failure = Cause.findErrorOption(exit.cause);
   if (Option.isSome(failure)) throw toAppError(failure.value);
-  throw new InternalError({ cause: Cause.squash(exit.cause) });
+  const defect = Cause.squash(exit.cause);
+  if (defect instanceof InvalidIdError) throw new ValidationError("An ID is a lowercase UUIDv7");
+  throw new InternalError({ cause: defect });
 }

@@ -24,8 +24,10 @@ export function idAt<Entity extends string>(at: Instant, random: Uint8Array): Id
   );
 }
 
+export class InvalidIdError extends RangeError {}
+
 export function parseId<Entity extends string>(text: string): Id<Entity> {
-  if (!UUID_V7_PATTERN.test(text)) throw new RangeError(`An ID is a lowercase UUIDv7: ${text}`);
+  if (!UUID_V7_PATTERN.test(text)) throw new InvalidIdError(`An ID is a lowercase UUIDv7: ${text}`);
   // SAFETY: checked above to be a UUIDv7; the caller names the entity it belongs to.
   return text as Id<Entity>;
 }

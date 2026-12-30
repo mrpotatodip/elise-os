@@ -101,6 +101,12 @@ describe("setting up a bundle", () => {
     expect(await setUp(outer, { components: [share(inner)] })).toMatchObject(refused(422, "BUNDLE_IN_BUNDLE"));
   });
 
+  it("refuses a SKU ID that is not a UUIDv7", async () => {
+    const fee = await shop.priced(100);
+    const notOurs = { skuId: "3f2b6c1e-9a4d-4f7b-8c2a-1d5e6f7a8b9c" };
+    expect(await setUp(notOurs, { components: [share(fee)] })).toMatchObject(refused(400, "VALIDATION_ERROR"));
+  });
+
   it("needs the catalogue permission", async () => {
     const till = await newTill();
     const [fee, pack] = [await shop.priced(100), await shop.priced(100)];

@@ -16,8 +16,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { partyCustomerGroups } from "./party.ts";
-import { tenants } from "./tenant.ts";
+import { partyCustomerGroups, partyStaff } from "./party.ts";
+import { tenants, tenantStores, tenantTerminals } from "./tenant.ts";
 
 const tenantId = () =>
   uuid()
@@ -252,6 +252,53 @@ export const posPriceLists = pgTable(
     check(
       "pos_price_lists_standard",
       sql`(${table.standard} and ${table.priority} = 0 and ${table.active} and not ${table.archived} and ${table.validFrom} is null and ${table.validTo} is null and ${table.windowStart} is null and ${table.storeIds} is null and ${table.days} @> array['mon','tue','wed','thu','fri','sat','sun','holiday']::text[]) or (not ${table.standard} and ${table.priority} >= 1)`,
+    ),
+  ],
+);
+
+export const posShifts = pgTable(
+  "pos_shifts",
+  {
+    tenantId: tenantId(),
+    id: uuid().notNull(),
+    storeId: uuid().notNull(),
+    terminalId: uuid().notNull(),
+    openedBy: uuid().notNull(),
+    openingFloat: bigint({ mode: "number" }).notNull(),
+    openedAt: timestamp({ withTimezone: true }).notNull(),
+    closedBy: uuid(),
+    closedAt: timestamp({ withTimezone: true }),
+    countedCash: bigint({ mode: "number" }),
+    expectedCash: bigint({ mode: "number" }),
+    variance: bigint({ mode: "number" }),
+    closeReason: text(),
+    closeCommandId: uuid(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    foreignKey({ columns: [table.tenantId, table.storeId], foreignColumns: [tenantStores.tenantId, tenantStores.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.terminalId],
+      foreignColumns: [tenantTerminals.tenantId, tenantTerminals.id],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.openedBy],
+      foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.closedBy],
+      foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
+    }),
+    uniqueIndex("pos_shifts_open_per_terminal")
+      .on(table.tenantId, table.terminalId)
+      .where(sql`${table.closedAt} is null`),
+    index().on(table.tenantId, table.terminalId),
+    check("pos_shifts_opening_float", sql`${table.openingFloat} >= 0`),
+    check("pos_shifts_counted_cash", sql`${table.countedCash} >= 0`),
+    check("pos_shifts_variance", sql`${table.variance} = ${table.countedCash} - ${table.expectedCash}`),
+    check(
+      "pos_shifts_close",
+      sql`num_nulls(${table.closedBy}, ${table.closedAt}, ${table.countedCash}, ${table.expectedCash}, ${table.variance}, ${table.closeReason}, ${table.closeCommandId}) in (0, 7)`,
     ),
   ],
 );

@@ -26,6 +26,7 @@ import {
   posPriceRows,
   posProductModifierGroups,
   posProducts,
+  posShifts,
   posSkus,
   posTaxClasses,
   tenantCommands,
@@ -68,6 +69,7 @@ const tenantIds = (tenant: number) => ({
   staffId: idFor<"Staff">(tenant, 21),
   roleId: idFor<"Role">(tenant, 22),
   organisationId: idFor<"Party">(tenant, 24),
+  closedShiftId: idFor<"Shift">(tenant, 25),
 });
 
 async function seedParties({ db }: TestDb, tenant: number, ids: SeededTenant) {
@@ -128,6 +130,22 @@ export async function seedTenant(test: TestDb, tenant: number): Promise<SeededTe
     email: `invite-${tenant}@example.com`,
     tokenHash: `token-hash-${tenant}`,
     expiresAt: new Date("2027-02-01T00:00:00Z"),
+  });
+  await db.insert(posShifts).values({
+    tenantId,
+    id: ids.closedShiftId,
+    storeId: ids.storeId,
+    terminalId: idFor<"Terminal">(tenant, 24),
+    openedBy: ids.staffId,
+    openingFloat: 100000,
+    openedAt: new Date("2027-01-14T00:00:00Z"),
+    closedBy: ids.staffId,
+    closedAt: new Date("2027-01-14T09:00:00Z"),
+    countedCash: 100000,
+    expectedCash: 100000,
+    variance: 0,
+    closeReason: "End of day",
+    closeCommandId: idFor<"Command">(tenant, 26),
   });
   await db.insert(posChannels).values({ tenantId, id: ids.channelId, key: "counter", name: "Counter" });
   await db.insert(posCategories).values({ tenantId, id: ids.categoryId, name: "Green fees" });

@@ -1,5 +1,5 @@
 {
-  "id": "8a526610-78d3-492b-bb6a-ea9f5baee8fe",
+  "id": "0375da46-2007-47aa-a792-4d51bf271d1f",
   "prevId": "9a52ecb0-9491-40d7-8490-ac2e9e147b43",
   "version": "7",
   "dialect": "postgresql",
@@ -244,246 +244,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.party_addresses": {
-      "name": "party_addresses",
-      "schema": "",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "party_id": {
-          "name": "party_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "line1": {
-          "name": "line1",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "line2": {
-          "name": "line2",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "city": {
-          "name": "city",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "province": {
-          "name": "province",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "postal_code": {
-          "name": "postal_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "country": {
-          "name": "country",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "party_addresses_tenant_id_party_id_index": {
-          "name": "party_addresses_tenant_id_party_id_index",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "party_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "party_addresses_tenant_id_party_id_parties_tenant_id_id_fk": {
-          "name": "party_addresses_tenant_id_party_id_parties_tenant_id_id_fk",
-          "tableFrom": "party_addresses",
-          "tableTo": "parties",
-          "columnsFrom": [
-            "tenant_id",
-            "party_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "party_addresses_tenant_id_id_pk": {
-          "name": "party_addresses_tenant_id_id_pk",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.party_contacts": {
-      "name": "party_contacts",
-      "schema": "",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "party_id": {
-          "name": "party_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "value": {
-          "name": "value",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "match_key": {
-          "name": "match_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "party_contacts_tenant_id_party_id_index": {
-          "name": "party_contacts_tenant_id_party_id_index",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "party_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "party_contacts_tenant_id_kind_match_key_index": {
-          "name": "party_contacts_tenant_id_kind_match_key_index",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "match_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "party_contacts_tenant_id_party_id_parties_tenant_id_id_fk": {
-          "name": "party_contacts_tenant_id_party_id_parties_tenant_id_id_fk",
-          "tableFrom": "party_contacts",
-          "tableTo": "parties",
-          "columnsFrom": [
-            "tenant_id",
-            "party_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "party_contacts_tenant_id_id_pk": {
-          "name": "party_contacts_tenant_id_id_pk",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "party_contacts_kind": {
-          "name": "party_contacts_kind",
-          "value": "\"party_contacts\".\"kind\" in ('phone', 'email')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.party_customer_groups": {
       "name": "party_customer_groups",
       "schema": "",
@@ -511,33 +271,9 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "is_default": {
-          "name": "is_default",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
-      "indexes": {
-        "party_customer_groups_one_default": {
-          "name": "party_customer_groups_one_default",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"party_customer_groups\".\"is_default\"",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "party_customer_groups_tenant_id_tenants_id_fk": {
           "name": "party_customer_groups_tenant_id_tenants_id_fk",
@@ -572,76 +308,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.party_customers": {
-      "name": "party_customers",
-      "schema": "",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "party_id": {
-          "name": "party_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "customer_group_id": {
-          "name": "customer_group_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "party_customers_tenant_id_party_id_parties_tenant_id_id_fk": {
-          "name": "party_customers_tenant_id_party_id_parties_tenant_id_id_fk",
-          "tableFrom": "party_customers",
-          "tableTo": "parties",
-          "columnsFrom": [
-            "tenant_id",
-            "party_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "party_customers_tenant_id_customer_group_id_party_customer_groups_tenant_id_id_fk": {
-          "name": "party_customers_tenant_id_customer_group_id_party_customer_groups_tenant_id_id_fk",
-          "tableFrom": "party_customers",
-          "tableTo": "party_customer_groups",
-          "columnsFrom": [
-            "tenant_id",
-            "customer_group_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "party_customers_tenant_id_party_id_pk": {
-          "name": "party_customers_tenant_id_party_id_pk",
-          "columns": [
-            "tenant_id",
-            "party_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -773,67 +439,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.party_organisations": {
-      "name": "party_organisations",
-      "schema": "",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "party_id": {
-          "name": "party_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "legal_name": {
-          "name": "legal_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "trade_name": {
-          "name": "trade_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "party_organisations_tenant_id_party_id_parties_tenant_id_id_fk": {
-          "name": "party_organisations_tenant_id_party_id_parties_tenant_id_id_fk",
-          "tableFrom": "party_organisations",
-          "tableTo": "parties",
-          "columnsFrom": [
-            "tenant_id",
-            "party_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "party_organisations_tenant_id_party_id_pk": {
-          "name": "party_organisations_tenant_id_party_id_pk",
-          "columns": [
-            "tenant_id",
-            "party_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.party_persons": {
       "name": "party_persons",
       "schema": "",
@@ -853,24 +458,6 @@
         "login_id": {
           "name": "login_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "given_name": {
-          "name": "given_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "family_name": {
-          "name": "family_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "birth_date": {
-          "name": "birth_date",
-          "type": "date",
           "primaryKey": false,
           "notNull": false
         }
@@ -943,156 +530,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.party_relationships": {
-      "name": "party_relationships",
-      "schema": "",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "from_party_id": {
-          "name": "from_party_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "to_party_id": {
-          "name": "to_party_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "starts_on": {
-          "name": "starts_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ends_on": {
-          "name": "ends_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "party_relationships_tenant_id_from_party_id_index": {
-          "name": "party_relationships_tenant_id_from_party_id_index",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "from_party_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "party_relationships_tenant_id_to_party_id_index": {
-          "name": "party_relationships_tenant_id_to_party_id_index",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "to_party_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "party_relationships_tenant_id_from_party_id_parties_tenant_id_id_fk": {
-          "name": "party_relationships_tenant_id_from_party_id_parties_tenant_id_id_fk",
-          "tableFrom": "party_relationships",
-          "tableTo": "parties",
-          "columnsFrom": [
-            "tenant_id",
-            "from_party_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "party_relationships_tenant_id_to_party_id_parties_tenant_id_id_fk": {
-          "name": "party_relationships_tenant_id_to_party_id_parties_tenant_id_id_fk",
-          "tableFrom": "party_relationships",
-          "tableTo": "parties",
-          "columnsFrom": [
-            "tenant_id",
-            "to_party_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "party_relationships_tenant_id_id_pk": {
-          "name": "party_relationships_tenant_id_id_pk",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "party_relationships_kind": {
-          "name": "party_relationships_kind",
-          "value": "\"party_relationships\".\"kind\" in ('contact_for', 'works_for')"
-        },
-        "party_relationships_two": {
-          "name": "party_relationships_two",
-          "value": "\"party_relationships\".\"from_party_id\" <> \"party_relationships\".\"to_party_id\""
-        },
-        "party_relationships_dates": {
-          "name": "party_relationships_dates",
-          "value": "\"party_relationships\".\"ends_on\" is null or \"party_relationships\".\"ends_on\" >= \"party_relationships\".\"starts_on\""
-        }
-      },
       "isRLSEnabled": false
     },
     "public.party_staff": {
@@ -1229,133 +666,6 @@
         "party_staff_stores": {
           "name": "party_staff_stores",
           "value": "\"party_staff\".\"store_ids\" is null or cardinality(\"party_staff\".\"store_ids\") > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.party_tax_ids": {
-      "name": "party_tax_ids",
-      "schema": "",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "party_id": {
-          "name": "party_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "number": {
-          "name": "number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "match_key": {
-          "name": "match_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "party_tax_ids_tenant_id_party_id_index": {
-          "name": "party_tax_ids_tenant_id_party_id_index",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "party_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "party_tax_ids_tenant_id_kind_match_key_index": {
-          "name": "party_tax_ids_tenant_id_kind_match_key_index",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "match_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "party_tax_ids_tenant_id_party_id_parties_tenant_id_id_fk": {
-          "name": "party_tax_ids_tenant_id_party_id_parties_tenant_id_id_fk",
-          "tableFrom": "party_tax_ids",
-          "tableTo": "parties",
-          "columnsFrom": [
-            "tenant_id",
-            "party_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "party_tax_ids_tenant_id_id_pk": {
-          "name": "party_tax_ids_tenant_id_id_pk",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "party_tax_ids_kind": {
-          "name": "party_tax_ids_kind",
-          "value": "\"party_tax_ids\".\"kind\" in ('tin', 'senior', 'pwd')"
         }
       },
       "isRLSEnabled": false
@@ -2800,6 +2110,246 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.pos_shifts": {
+      "name": "pos_shifts",
+      "schema": "",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "store_id": {
+          "name": "store_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "terminal_id": {
+          "name": "terminal_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opened_by": {
+          "name": "opened_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opening_float": {
+          "name": "opening_float",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opened_at": {
+          "name": "opened_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "closed_by": {
+          "name": "closed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closed_at": {
+          "name": "closed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "counted_cash": {
+          "name": "counted_cash",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expected_cash": {
+          "name": "expected_cash",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "variance": {
+          "name": "variance",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "close_reason": {
+          "name": "close_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "close_command_id": {
+          "name": "close_command_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "pos_shifts_open_per_terminal": {
+          "name": "pos_shifts_open_per_terminal",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "terminal_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"pos_shifts\".\"closed_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pos_shifts_tenant_id_terminal_id_index": {
+          "name": "pos_shifts_tenant_id_terminal_id_index",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "terminal_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pos_shifts_tenant_id_tenants_id_fk": {
+          "name": "pos_shifts_tenant_id_tenants_id_fk",
+          "tableFrom": "pos_shifts",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pos_shifts_tenant_id_store_id_tenant_stores_tenant_id_id_fk": {
+          "name": "pos_shifts_tenant_id_store_id_tenant_stores_tenant_id_id_fk",
+          "tableFrom": "pos_shifts",
+          "tableTo": "tenant_stores",
+          "columnsFrom": [
+            "tenant_id",
+            "store_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pos_shifts_tenant_id_terminal_id_tenant_terminals_tenant_id_id_fk": {
+          "name": "pos_shifts_tenant_id_terminal_id_tenant_terminals_tenant_id_id_fk",
+          "tableFrom": "pos_shifts",
+          "tableTo": "tenant_terminals",
+          "columnsFrom": [
+            "tenant_id",
+            "terminal_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pos_shifts_tenant_id_opened_by_party_staff_tenant_id_party_id_fk": {
+          "name": "pos_shifts_tenant_id_opened_by_party_staff_tenant_id_party_id_fk",
+          "tableFrom": "pos_shifts",
+          "tableTo": "party_staff",
+          "columnsFrom": [
+            "tenant_id",
+            "opened_by"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "party_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pos_shifts_tenant_id_closed_by_party_staff_tenant_id_party_id_fk": {
+          "name": "pos_shifts_tenant_id_closed_by_party_staff_tenant_id_party_id_fk",
+          "tableFrom": "pos_shifts",
+          "tableTo": "party_staff",
+          "columnsFrom": [
+            "tenant_id",
+            "closed_by"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "party_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pos_shifts_tenant_id_id_pk": {
+          "name": "pos_shifts_tenant_id_id_pk",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "pos_shifts_opening_float": {
+          "name": "pos_shifts_opening_float",
+          "value": "\"pos_shifts\".\"opening_float\" >= 0"
+        },
+        "pos_shifts_counted_cash": {
+          "name": "pos_shifts_counted_cash",
+          "value": "\"pos_shifts\".\"counted_cash\" >= 0"
+        },
+        "pos_shifts_variance": {
+          "name": "pos_shifts_variance",
+          "value": "\"pos_shifts\".\"variance\" = \"pos_shifts\".\"counted_cash\" - \"pos_shifts\".\"expected_cash\""
+        },
+        "pos_shifts_close": {
+          "name": "pos_shifts_close",
+          "value": "num_nulls(\"pos_shifts\".\"closed_by\", \"pos_shifts\".\"closed_at\", \"pos_shifts\".\"counted_cash\", \"pos_shifts\".\"expected_cash\", \"pos_shifts\".\"variance\", \"pos_shifts\".\"close_reason\", \"pos_shifts\".\"close_command_id\") in (0, 7)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.pos_skus": {
       "name": "pos_skus",
       "schema": "",
@@ -3075,66 +2625,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.tenant_commands": {
-      "name": "tenant_commands",
-      "schema": "",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "command_id": {
-          "name": "command_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "answer": {
-          "name": "answer",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "at": {
-          "name": "at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "tenant_commands_tenant_id_tenants_id_fk": {
-          "name": "tenant_commands_tenant_id_tenants_id_fk",
-          "tableFrom": "tenant_commands",
-          "tableTo": "tenants",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "tenant_commands_tenant_id_command_id_pk": {
-          "name": "tenant_commands_tenant_id_command_id_pk",
-          "columns": [
-            "tenant_id",
-            "command_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

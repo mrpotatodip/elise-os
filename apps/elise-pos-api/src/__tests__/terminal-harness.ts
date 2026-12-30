@@ -33,7 +33,7 @@ export async function send(
   test: TestApp,
   method: string,
   path: string,
-  body?: Record<string, string>,
+  body?: Record<string, z.core.util.JSONType>,
   headers: Record<string, string> = {},
 ) {
   const response = await test.app.request(path, {

@@ -11,6 +11,7 @@ export * from "./price-row/index.ts";
 export * from "./product/index.ts";
 export * from "./quote/index.ts";
 export * from "./session/index.ts";
+export * from "./shift/index.ts";
 export * from "./sku/index.ts";
 export * from "./staff/index.ts";
 export * from "./store/index.ts";

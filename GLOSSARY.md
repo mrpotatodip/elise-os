@@ -238,6 +238,18 @@ One store's business date, open until it is closed; a closed business day never 
 **Shift**:
 One cashier's accountable period on one terminal, from opening float to counted close.
 
+**Opening float**:
+The cash in the drawer when a shift opens.
+
+**Blind count**:
+The cash a cashier counts at a shift's close, without seeing the expected cash.
+
+**Expected cash**:
+What a shift's drawer should hold: opening float, plus cash sales, minus cash refunds, plus paid in, minus payouts.
+
+**Variance**:
+The blind count minus the expected cash.
+
 **Prior period**:
 The part of a business day's report that shows entries belonging to an earlier, already closed business day.
 

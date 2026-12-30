@@ -1,5 +1,17 @@
 export type MinorUnits = number;
 
+const AMOUNT = /^(\d{1,9})(?:\.(\d{1,2}))?$/u;
+
+// -----
+// Read as whole units and hundredths, so no amount passes through a fraction.
+// -----
+export const parseAmount = (text: string): MinorUnits | null => {
+  const match = AMOUNT.exec(text.trim());
+  if (match === null) return null;
+  const [, units = "", cents = ""] = match;
+  return Number(units) * 100 + Number(cents.padEnd(2, "0"));
+};
+
 export function splitByWeights(total: MinorUnits, weights: readonly number[]): MinorUnits[] {
   if (!Number.isSafeInteger(total)) throw new RangeError(`Total must be an integer amount in minor units: ${total}`);
   if (weights.length === 0) throw new RangeError("Need at least one weight");

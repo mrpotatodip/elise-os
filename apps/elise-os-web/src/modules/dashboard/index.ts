@@ -1,5 +1,6 @@
 export * from "./components/dashboard-catalogue-setup.tsx";
 export * from "./components/dashboard-channels.tsx";
+export * from "./components/dashboard-import.tsx";
 export * from "./components/dashboard-price-check.tsx";
 export * from "./components/dashboard-price-list-detail.tsx";
 export * from "./components/dashboard-price-lists.tsx";

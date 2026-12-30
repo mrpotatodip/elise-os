@@ -8,4 +8,5 @@ export const golfKeys = {
   outlets: (storeId: string) => [...golfKeys.all, "outlets", storeId] as const,
   caddies: (tenantId: string) => [...golfKeys.all, "caddies", tenantId] as const,
   chargeTypes: (tenantId: string) => [...golfKeys.all, "charge-types", tenantId] as const,
+  dailyReport: (storeId: string, date: string) => [...golfKeys.all, "daily-report", storeId, date] as const,
 };

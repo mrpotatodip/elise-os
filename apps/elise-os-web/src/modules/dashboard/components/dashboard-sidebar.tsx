@@ -3,6 +3,7 @@ import {
   BadgeDollarSign,
   CalendarDays,
   ChartColumn,
+  ClipboardList,
   Clock,
   CreditCard,
   FileUp,
@@ -45,6 +46,7 @@ const ICONS = {
   outlets: Utensils,
   caddies: Flag,
   "charge-types": Tag,
+  "golf-report": ClipboardList,
   holidays: CalendarDays,
 } satisfies Record<DashboardScreen["path"], LucideIcon>;
 

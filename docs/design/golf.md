@@ -46,3 +46,11 @@ The paper passport stays. Staff type its pre-printed serial into the system, and
 ## Dashboard
 
 Caddie list, outlet setup, SKU charge types, and a daily report: passports, rounds not ended, caddie fees by caddie and sales by outlet. These screens build on the dashboard's sign-in and layout (`docs/design/dashboard.md`).
+
+The daily report is for one store and one business date, and takes `report.view`.
+
+- **Passports** are those opened on the date. "Check out by" shows once the passport's order is paid and no order linked to it is open: the staff who took the last charge.
+- **Rounds not ended** are those of the date's passports.
+- **Caddie fees** are the active caddie lines posted on the date, by the round's caddie.
+- **Sales by outlet** are the active lines posted on the date, paid or not, walk-in orders too. A terminal in no outlet counts under "No outlet".
+- Lines of a void order count in neither.

@@ -8,6 +8,7 @@ export * from "./daily-summary.ts";
 export * from "./database.ts";
 export * from "./golf.ts";
 export * from "./golf-caddies.ts";
+export * from "./golf-daily-report.ts";
 export * from "./golf-locker-keys.ts";
 export * from "./golf-outlets.ts";
 export * from "./golf-round-lines.ts";

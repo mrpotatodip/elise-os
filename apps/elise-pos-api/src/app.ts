@@ -20,7 +20,7 @@ import parties from "#/modules/parties";
 import payments from "#/modules/payments";
 import permissionRoles from "#/modules/permission-roles";
 import prices from "#/modules/prices";
-import shifts from "#/modules/shifts";
+import shifts, { shiftReports } from "#/modules/shifts";
 import staff from "#/modules/staff";
 import stores from "#/modules/stores";
 import sync, { syncActions } from "#/modules/sync";
@@ -90,6 +90,7 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/pos", tenderTypes);
   app.route("/pos", imports);
   app.route("/pos", syncActions);
+  app.route("/pos", shiftReports);
 
   app.notFound(() => {
     throw new NotFoundError();

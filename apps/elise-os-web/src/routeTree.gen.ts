@@ -24,6 +24,8 @@ import { Route as DashboardPriceListsIndexRouteImport } from './routes/dashboard
 import { Route as DashboardPriceListsPriceListIdRouteImport } from './routes/dashboard/price-lists.$priceListId'
 import { Route as DashboardPriceListsChannelsRouteImport } from './routes/dashboard/price-lists.channels'
 import { Route as DashboardPriceListsCheckRouteImport } from './routes/dashboard/price-lists.check'
+import { Route as DashboardShiftsIndexRouteImport } from './routes/dashboard/shifts.index'
+import { Route as DashboardShiftsShiftIdRouteImport } from './routes/dashboard/shifts.$shiftId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -105,6 +107,16 @@ const DashboardPriceListsCheckRoute =
     path: '/price-lists/check',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardShiftsIndexRoute = DashboardShiftsIndexRouteImport.update({
+  id: '/shifts/',
+  path: '/shifts/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardShiftsShiftIdRoute = DashboardShiftsShiftIdRouteImport.update({
+  id: '/shifts/$shiftId',
+  path: '/shifts/$shiftId',
+  getParentRoute: () => DashboardRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -120,8 +132,10 @@ export interface FileRoutesByFullPath {
   '/dashboard/price-lists/$priceListId': typeof DashboardPriceListsPriceListIdRoute
   '/dashboard/price-lists/channels': typeof DashboardPriceListsChannelsRoute
   '/dashboard/price-lists/check': typeof DashboardPriceListsCheckRoute
+  '/dashboard/shifts/$shiftId': typeof DashboardShiftsShiftIdRoute
   '/dashboard/catalogue/': typeof DashboardCatalogueIndexRoute
   '/dashboard/price-lists/': typeof DashboardPriceListsIndexRoute
+  '/dashboard/shifts/': typeof DashboardShiftsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -136,8 +150,10 @@ export interface FileRoutesByTo {
   '/dashboard/price-lists/$priceListId': typeof DashboardPriceListsPriceListIdRoute
   '/dashboard/price-lists/channels': typeof DashboardPriceListsChannelsRoute
   '/dashboard/price-lists/check': typeof DashboardPriceListsCheckRoute
+  '/dashboard/shifts/$shiftId': typeof DashboardShiftsShiftIdRoute
   '/dashboard/catalogue': typeof DashboardCatalogueIndexRoute
   '/dashboard/price-lists': typeof DashboardPriceListsIndexRoute
+  '/dashboard/shifts': typeof DashboardShiftsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -154,8 +170,10 @@ export interface FileRoutesById {
   '/dashboard/price-lists/$priceListId': typeof DashboardPriceListsPriceListIdRoute
   '/dashboard/price-lists/channels': typeof DashboardPriceListsChannelsRoute
   '/dashboard/price-lists/check': typeof DashboardPriceListsCheckRoute
+  '/dashboard/shifts/$shiftId': typeof DashboardShiftsShiftIdRoute
   '/dashboard/catalogue/': typeof DashboardCatalogueIndexRoute
   '/dashboard/price-lists/': typeof DashboardPriceListsIndexRoute
+  '/dashboard/shifts/': typeof DashboardShiftsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -173,8 +191,10 @@ export interface FileRouteTypes {
     | '/dashboard/price-lists/$priceListId'
     | '/dashboard/price-lists/channels'
     | '/dashboard/price-lists/check'
+    | '/dashboard/shifts/$shiftId'
     | '/dashboard/catalogue/'
     | '/dashboard/price-lists/'
+    | '/dashboard/shifts/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -189,8 +209,10 @@ export interface FileRouteTypes {
     | '/dashboard/price-lists/$priceListId'
     | '/dashboard/price-lists/channels'
     | '/dashboard/price-lists/check'
+    | '/dashboard/shifts/$shiftId'
     | '/dashboard/catalogue'
     | '/dashboard/price-lists'
+    | '/dashboard/shifts'
   id:
     | '__root__'
     | '/'
@@ -206,8 +228,10 @@ export interface FileRouteTypes {
     | '/dashboard/price-lists/$priceListId'
     | '/dashboard/price-lists/channels'
     | '/dashboard/price-lists/check'
+    | '/dashboard/shifts/$shiftId'
     | '/dashboard/catalogue/'
     | '/dashboard/price-lists/'
+    | '/dashboard/shifts/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -323,6 +347,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardPriceListsCheckRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/shifts/': {
+      id: '/dashboard/shifts/'
+      path: '/shifts'
+      fullPath: '/dashboard/shifts/'
+      preLoaderRoute: typeof DashboardShiftsIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/shifts/$shiftId': {
+      id: '/dashboard/shifts/$shiftId'
+      path: '/shifts/$shiftId'
+      fullPath: '/dashboard/shifts/$shiftId'
+      preLoaderRoute: typeof DashboardShiftsShiftIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
   }
 }
 
@@ -337,8 +375,10 @@ interface DashboardRouteChildren {
   DashboardPriceListsPriceListIdRoute: typeof DashboardPriceListsPriceListIdRoute
   DashboardPriceListsChannelsRoute: typeof DashboardPriceListsChannelsRoute
   DashboardPriceListsCheckRoute: typeof DashboardPriceListsCheckRoute
+  DashboardShiftsShiftIdRoute: typeof DashboardShiftsShiftIdRoute
   DashboardCatalogueIndexRoute: typeof DashboardCatalogueIndexRoute
   DashboardPriceListsIndexRoute: typeof DashboardPriceListsIndexRoute
+  DashboardShiftsIndexRoute: typeof DashboardShiftsIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
@@ -352,8 +392,10 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardPriceListsPriceListIdRoute: DashboardPriceListsPriceListIdRoute,
   DashboardPriceListsChannelsRoute: DashboardPriceListsChannelsRoute,
   DashboardPriceListsCheckRoute: DashboardPriceListsCheckRoute,
+  DashboardShiftsShiftIdRoute: DashboardShiftsShiftIdRoute,
   DashboardCatalogueIndexRoute: DashboardCatalogueIndexRoute,
   DashboardPriceListsIndexRoute: DashboardPriceListsIndexRoute,
+  DashboardShiftsIndexRoute: DashboardShiftsIndexRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(

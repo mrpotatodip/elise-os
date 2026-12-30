@@ -6,6 +6,7 @@ import { POS_PERMISSIONS } from "@repo/pos";
 import type { Id, LocalTime, TimeZone } from "@repo/core";
 
 import type { Db, Tx } from "./database.ts";
+import { insertLogin } from "./logins.ts";
 import type { ModuleName } from "./modules.ts";
 import { insertPosSetup, type PosSetup } from "./price-lists.ts";
 import {
@@ -13,7 +14,6 @@ import {
   parties,
   partyPersons,
   partyStaff,
-  platformAccounts,
   platformLogins,
   tenantModules,
   tenants,
@@ -49,28 +49,14 @@ export type NewTenant = {
 };
 
 async function findOrCreateLogin(tx: Tx, { name, login }: NewManager): Promise<Id<"Login">> {
-  const email = login.email.toLowerCase();
-  const [created] = await tx
-    .insert(platformLogins)
-    .values({ id: login.id, name, email })
-    .onConflictDoNothing({ target: platformLogins.email })
-    .returning({ id: platformLogins.id });
-  if (created === undefined) {
-    const [existing] = await tx
-      .select({ id: platformLogins.id })
-      .from(platformLogins)
-      .where(eq(platformLogins.email, email));
-    if (existing === undefined) throw new Error("The login insert and lookup both returned no row");
-    return parseId<"Login">(existing.id);
-  }
-  await tx.insert(platformAccounts).values({
-    id: login.accountId,
-    userId: login.id,
-    accountId: login.id,
-    providerId: "credential",
-    password: login.passwordHash,
-  });
-  return login.id;
+  const created = await insertLogin(tx, name, login);
+  if (created !== null) return created;
+  const [existing] = await tx
+    .select({ id: platformLogins.id })
+    .from(platformLogins)
+    .where(eq(platformLogins.email, login.email.toLowerCase()));
+  if (existing === undefined) throw new Error("The login insert and lookup both returned no row");
+  return parseId<"Login">(existing.id);
 }
 
 export function createTenant<Database extends Db>(db: Database, tenant: NewTenant) {

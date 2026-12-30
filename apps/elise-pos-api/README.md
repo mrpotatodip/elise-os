@@ -50,5 +50,9 @@ A manager email that already has a login gets the new tenant on that login, and 
 | `POST /pos/price-lists/:priceListId/price-rows` | `price.manage` | Adds a price from a date |
 | `POST /pos/channels` | `price.manage` | Adds a channel |
 | `GET /pos/quote` | A picked tenant, POS on | What a SKU costs at a store, time, customer group and channel |
-
+| `POST /staff` | `staff.manage` | A new staff role, with its staff PIN, for a new or a named person |
+| `PUT /staff/:staffId/pin` | `staff.manage` | Sets or resets the staff PIN |
+| `PATCH /staff/:staffId` | `staff.manage` | Ends the staff role |
+| `POST /staff/:staffId/invites` | `staff.manage` | A dashboard invite token for an email or a phone |
+| `POST /invites/acceptance` | The invite token, and a password or a session | Links a new or the signed-in login |
 Sign-in has no rate limit yet. Add one before the API is public.

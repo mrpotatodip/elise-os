@@ -3,12 +3,15 @@ import { Hono } from "hono";
 import { type AppDeps, type Bindings, depsFromEnv } from "#/lib/app-deps";
 import { AppError, NotFoundError } from "#/lib/errors";
 import { requireModule } from "#/lib/require-module";
+import { requirePermission } from "#/lib/require-permission";
 import { requireSession } from "#/lib/require-session";
 import { tenantSession } from "#/lib/tenant-session";
 import auth from "#/modules/auth";
 import catalogue from "#/modules/catalogue";
+import invites from "#/modules/invites";
 import me from "#/modules/me";
 import prices from "#/modules/prices";
+import staff from "#/modules/staff";
 import stores from "#/modules/stores";
 import type { AppEnv } from "#/types/app-env";
 
@@ -28,11 +31,14 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
 
   app.get("/health", (c) => c.json({ data: { ok: true }, error: null }));
   app.route("/auth", auth);
+  app.route("/invites", invites);
 
   app.use("/me/*", requireSession);
   app.use("/stores/*", requireSession, tenantSession);
+  app.use("/staff/*", requireSession, tenantSession, requirePermission("staff.manage"));
   app.route("/me", me);
   app.route("/stores", stores);
+  app.route("/staff", staff);
   app.use("/pos/*", requireSession, tenantSession, requireModule("pos"));
   app.route("/pos", catalogue);
   app.route("/pos", prices);

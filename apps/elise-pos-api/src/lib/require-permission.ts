@@ -9,7 +9,7 @@ import type { AppEnv } from "#/types/app-env";
 export const requirePermission = (permission: CorePermission | PosPermission) =>
   createMiddleware<AppEnv>(async (c, next) => {
     if (!c.get("staff").permissions.includes(permission)) {
-      throw new ForbiddenError("Your role does not allow this");
+      throw new ForbiddenError("Your permission role does not allow this");
     }
     await next();
   });

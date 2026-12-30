@@ -59,6 +59,8 @@ export const partyStaff = pgTable(
       .notNull()
       .default("active"),
     endedAt: timestamp({ withTimezone: true }),
+    pinVerifier: text(),
+    offlinePinVerifier: text(),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.partyId] }),
@@ -73,6 +75,30 @@ export const partyStaff = pgTable(
       sql`${table.status} in ('active', 'ended') and (${table.status} = 'active') = (${table.endedAt} is null)`,
     ),
     check("party_staff_stores", sql`${table.storeIds} is null or cardinality(${table.storeIds}) > 0`),
+  ],
+);
+
+export const partyInvites = pgTable(
+  "party_invites",
+  {
+    tenantId: uuid().notNull(),
+    id: uuid().notNull(),
+    partyId: uuid().notNull(),
+    email: text(),
+    phone: text(),
+    tokenHash: text().notNull().unique(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    acceptedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    index().on(table.tenantId, table.partyId),
+    foreignKey({
+      columns: [table.tenantId, table.partyId],
+      foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
+    }),
+    check("party_invites_to", sql`(${table.email} is null) <> (${table.phone} is null)`),
   ],
 );
 

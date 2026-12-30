@@ -40,8 +40,15 @@
     {
       "idx": 5,
       "version": "7",
-      "when": 1798619951101,
-      "tag": "0005_price_routes",
+      "when": 1798620034508,
+      "tag": "0005_staff_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798620499841,
+      "tag": "0006_price_routes",
       "breakpoints": true
     }
   ]

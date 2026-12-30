@@ -15,6 +15,13 @@ import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardScreenRouteImport } from './routes/dashboard/$screen'
 import { Route as DashboardStaffRouteImport } from './routes/dashboard/staff'
+import { Route as DashboardCatalogueIndexRouteImport } from './routes/dashboard/catalogue.index'
+import { Route as DashboardCatalogueProductIdRouteImport } from './routes/dashboard/catalogue.$productId'
+import { Route as DashboardCatalogueSetupRouteImport } from './routes/dashboard/catalogue.setup'
+import { Route as DashboardPriceListsIndexRouteImport } from './routes/dashboard/price-lists.index'
+import { Route as DashboardPriceListsPriceListIdRouteImport } from './routes/dashboard/price-lists.$priceListId'
+import { Route as DashboardPriceListsChannelsRouteImport } from './routes/dashboard/price-lists.channels'
+import { Route as DashboardPriceListsCheckRouteImport } from './routes/dashboard/price-lists.check'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +53,46 @@ const DashboardStaffRoute = DashboardStaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardCatalogueIndexRoute = DashboardCatalogueIndexRouteImport.update({
+  id: '/catalogue/',
+  path: '/catalogue/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardCatalogueProductIdRoute =
+  DashboardCatalogueProductIdRouteImport.update({
+    id: '/catalogue/$productId',
+    path: '/catalogue/$productId',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardCatalogueSetupRoute = DashboardCatalogueSetupRouteImport.update({
+  id: '/catalogue/setup',
+  path: '/catalogue/setup',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardPriceListsIndexRoute =
+  DashboardPriceListsIndexRouteImport.update({
+    id: '/price-lists/',
+    path: '/price-lists/',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardPriceListsPriceListIdRoute =
+  DashboardPriceListsPriceListIdRouteImport.update({
+    id: '/price-lists/$priceListId',
+    path: '/price-lists/$priceListId',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardPriceListsChannelsRoute =
+  DashboardPriceListsChannelsRouteImport.update({
+    id: '/price-lists/channels',
+    path: '/price-lists/channels',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardPriceListsCheckRoute =
+  DashboardPriceListsCheckRouteImport.update({
+    id: '/price-lists/check',
+    path: '/price-lists/check',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +101,13 @@ export interface FileRoutesByFullPath {
   '/dashboard/$screen': typeof DashboardScreenRoute
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
+  '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
+  '/dashboard/price-lists/$priceListId': typeof DashboardPriceListsPriceListIdRoute
+  '/dashboard/price-lists/channels': typeof DashboardPriceListsChannelsRoute
+  '/dashboard/price-lists/check': typeof DashboardPriceListsCheckRoute
+  '/dashboard/catalogue/': typeof DashboardCatalogueIndexRoute
+  '/dashboard/price-lists/': typeof DashboardPriceListsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -61,6 +115,13 @@ export interface FileRoutesByTo {
   '/dashboard/$screen': typeof DashboardScreenRoute
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
+  '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
+  '/dashboard/price-lists/$priceListId': typeof DashboardPriceListsPriceListIdRoute
+  '/dashboard/price-lists/channels': typeof DashboardPriceListsChannelsRoute
+  '/dashboard/price-lists/check': typeof DashboardPriceListsCheckRoute
+  '/dashboard/catalogue': typeof DashboardCatalogueIndexRoute
+  '/dashboard/price-lists': typeof DashboardPriceListsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -70,6 +131,13 @@ export interface FileRoutesById {
   '/dashboard/$screen': typeof DashboardScreenRoute
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
+  '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
+  '/dashboard/price-lists/$priceListId': typeof DashboardPriceListsPriceListIdRoute
+  '/dashboard/price-lists/channels': typeof DashboardPriceListsChannelsRoute
+  '/dashboard/price-lists/check': typeof DashboardPriceListsCheckRoute
+  '/dashboard/catalogue/': typeof DashboardCatalogueIndexRoute
+  '/dashboard/price-lists/': typeof DashboardPriceListsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -80,8 +148,27 @@ export interface FileRouteTypes {
     | '/dashboard/$screen'
     | '/dashboard/staff'
     | '/dashboard/'
+    | '/dashboard/catalogue/$productId'
+    | '/dashboard/catalogue/setup'
+    | '/dashboard/price-lists/$priceListId'
+    | '/dashboard/price-lists/channels'
+    | '/dashboard/price-lists/check'
+    | '/dashboard/catalogue/'
+    | '/dashboard/price-lists/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/$' | '/dashboard/$screen' | '/dashboard/staff' | '/dashboard'
+  to:
+    | '/'
+    | '/api/$'
+    | '/dashboard/$screen'
+    | '/dashboard/staff'
+    | '/dashboard'
+    | '/dashboard/catalogue/$productId'
+    | '/dashboard/catalogue/setup'
+    | '/dashboard/price-lists/$priceListId'
+    | '/dashboard/price-lists/channels'
+    | '/dashboard/price-lists/check'
+    | '/dashboard/catalogue'
+    | '/dashboard/price-lists'
   id:
     | '__root__'
     | '/'
@@ -90,6 +177,13 @@ export interface FileRouteTypes {
     | '/dashboard/$screen'
     | '/dashboard/staff'
     | '/dashboard/'
+    | '/dashboard/catalogue/$productId'
+    | '/dashboard/catalogue/setup'
+    | '/dashboard/price-lists/$priceListId'
+    | '/dashboard/price-lists/channels'
+    | '/dashboard/price-lists/check'
+    | '/dashboard/catalogue/'
+    | '/dashboard/price-lists/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -142,6 +236,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardStaffRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/catalogue/': {
+      id: '/dashboard/catalogue/'
+      path: '/catalogue'
+      fullPath: '/dashboard/catalogue/'
+      preLoaderRoute: typeof DashboardCatalogueIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/catalogue/$productId': {
+      id: '/dashboard/catalogue/$productId'
+      path: '/catalogue/$productId'
+      fullPath: '/dashboard/catalogue/$productId'
+      preLoaderRoute: typeof DashboardCatalogueProductIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/catalogue/setup': {
+      id: '/dashboard/catalogue/setup'
+      path: '/catalogue/setup'
+      fullPath: '/dashboard/catalogue/setup'
+      preLoaderRoute: typeof DashboardCatalogueSetupRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/price-lists/': {
+      id: '/dashboard/price-lists/'
+      path: '/price-lists'
+      fullPath: '/dashboard/price-lists/'
+      preLoaderRoute: typeof DashboardPriceListsIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/price-lists/$priceListId': {
+      id: '/dashboard/price-lists/$priceListId'
+      path: '/price-lists/$priceListId'
+      fullPath: '/dashboard/price-lists/$priceListId'
+      preLoaderRoute: typeof DashboardPriceListsPriceListIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/price-lists/channels': {
+      id: '/dashboard/price-lists/channels'
+      path: '/price-lists/channels'
+      fullPath: '/dashboard/price-lists/channels'
+      preLoaderRoute: typeof DashboardPriceListsChannelsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/price-lists/check': {
+      id: '/dashboard/price-lists/check'
+      path: '/price-lists/check'
+      fullPath: '/dashboard/price-lists/check'
+      preLoaderRoute: typeof DashboardPriceListsCheckRouteImport
+      parentRoute: typeof DashboardRoute
+    }
   }
 }
 
@@ -149,12 +292,26 @@ interface DashboardRouteChildren {
   DashboardScreenRoute: typeof DashboardScreenRoute
   DashboardStaffRoute: typeof DashboardStaffRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardCatalogueProductIdRoute: typeof DashboardCatalogueProductIdRoute
+  DashboardCatalogueSetupRoute: typeof DashboardCatalogueSetupRoute
+  DashboardPriceListsPriceListIdRoute: typeof DashboardPriceListsPriceListIdRoute
+  DashboardPriceListsChannelsRoute: typeof DashboardPriceListsChannelsRoute
+  DashboardPriceListsCheckRoute: typeof DashboardPriceListsCheckRoute
+  DashboardCatalogueIndexRoute: typeof DashboardCatalogueIndexRoute
+  DashboardPriceListsIndexRoute: typeof DashboardPriceListsIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardScreenRoute: DashboardScreenRoute,
   DashboardStaffRoute: DashboardStaffRoute,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardCatalogueProductIdRoute: DashboardCatalogueProductIdRoute,
+  DashboardCatalogueSetupRoute: DashboardCatalogueSetupRoute,
+  DashboardPriceListsPriceListIdRoute: DashboardPriceListsPriceListIdRoute,
+  DashboardPriceListsChannelsRoute: DashboardPriceListsChannelsRoute,
+  DashboardPriceListsCheckRoute: DashboardPriceListsCheckRoute,
+  DashboardCatalogueIndexRoute: DashboardCatalogueIndexRoute,
+  DashboardPriceListsIndexRoute: DashboardPriceListsIndexRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(

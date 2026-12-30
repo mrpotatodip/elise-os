@@ -9,6 +9,12 @@ export const PriceRowSchema = z.object({
   customerGroupId: z.uuid().nullable(),
   channelId: z.uuid().nullable(),
 });
+export const PriceRowListItemSchema = PriceRowSchema.extend({
+  skuCode: z.string(),
+  variant: z.string(),
+  productName: z.string(),
+  status: z.enum(["current", "scheduled", "past"]),
+});
 export const CreatePriceRowBodySchema = z.object({
   skuId: z.uuidv7(),
   price: z.int().nonnegative(),
@@ -18,4 +24,5 @@ export const CreatePriceRowBodySchema = z.object({
 });
 
 export type PriceRow = z.infer<typeof PriceRowSchema>;
+export type PriceRowListItem = z.infer<typeof PriceRowListItemSchema>;
 export type CreatePriceRowBody = z.infer<typeof CreatePriceRowBodySchema>;

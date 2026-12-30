@@ -22,7 +22,7 @@ const json = (method: string, body: string): RequestInit => ({
 export const dashboardStaffApi = (send: typeof fetch) => {
   const api = apiClient(send);
   return {
-    staff: () => api(StaffListItemSchema.array(), "/staff"),
+    list: () => api(StaffListItemSchema.array(), "/staff"),
     permissionRoles: () => api(PermissionRoleListSchema, "/permission-roles"),
     addStaff: (body: CreateStaffBody) =>
       api(StaffSchema, "/staff", json("POST", JSON.stringify(CreateStaffBodySchema.parse(body)))),

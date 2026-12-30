@@ -11,9 +11,9 @@ export const dashboardStaffKeys = {
 
 export const dashboardStaffQueries = {
   staff: (api: DashboardApi, tenantId: string) =>
-    queryOptions({ queryKey: dashboardStaffKeys.staff(tenantId), queryFn: api.staff }),
+    queryOptions({ queryKey: dashboardStaffKeys.staff(tenantId), queryFn: api.staff.list }),
   roles: (api: DashboardApi, tenantId: string) =>
-    queryOptions({ queryKey: dashboardStaffKeys.roles(tenantId), queryFn: api.permissionRoles }),
+    queryOptions({ queryKey: dashboardStaffKeys.roles(tenantId), queryFn: api.staff.permissionRoles }),
 };
 
 // -----

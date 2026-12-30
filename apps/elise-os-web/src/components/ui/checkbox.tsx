@@ -3,13 +3,11 @@ import { Check } from "lucide-react";
 
 import { cn } from "#/lib/cn";
 
-export type CheckboxProps = CheckboxPrimitive.Root.Props;
-
-export function Checkbox({ className, ...props }: CheckboxProps) {
+export function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   return (
     <CheckboxPrimitive.Root
       className={cn(
-        "mt-0.5 grid size-4 shrink-0 place-items-center rounded-[5px] border border-input bg-background/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[checked]:border-primary data-[checked]:bg-primary",
+        "mt-0.5 grid size-4 shrink-0 place-items-center rounded-[5px] border border-input bg-background/60 transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 data-[checked]:border-primary data-[checked]:bg-primary",
         className,
       )}
       {...props}

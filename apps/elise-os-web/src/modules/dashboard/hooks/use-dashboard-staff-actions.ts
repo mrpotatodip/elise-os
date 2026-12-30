@@ -20,16 +20,17 @@ export function useDashboardStaffActions() {
     ]);
 
   return {
-    addStaff: useMutation({ mutationFn: (body: CreateStaffBody) => api.addStaff(body), onSuccess }),
+    addStaff: useMutation({ mutationFn: (body: CreateStaffBody) => api.staff.addStaff(body), onSuccess }),
     changeStaff: useMutation({
-      mutationFn: ({ staffId, body }: { staffId: string; body: ChangeStaffBody }) => api.changeStaff(staffId, body),
+      mutationFn: ({ staffId, body }: { staffId: string; body: ChangeStaffBody }) =>
+        api.staff.changeStaff(staffId, body),
       onSuccess,
     }),
-    endStaff: useMutation({ mutationFn: (staffId: string) => api.endStaff(staffId), onSuccess }),
+    endStaff: useMutation({ mutationFn: (staffId: string) => api.staff.endStaff(staffId), onSuccess }),
     setStaffPin: useMutation({
-      mutationFn: ({ staffId, pin }: { staffId: string; pin: string }) => api.setStaffPin(staffId, pin),
+      mutationFn: ({ staffId, pin }: { staffId: string; pin: string }) => api.staff.setStaffPin(staffId, pin),
       onSuccess,
     }),
-    unlockStaffPin: useMutation({ mutationFn: (staffId: string) => api.unlockStaffPin(staffId), onSuccess }),
+    unlockStaffPin: useMutation({ mutationFn: (staffId: string) => api.staff.unlockStaffPin(staffId), onSuccess }),
   };
 }

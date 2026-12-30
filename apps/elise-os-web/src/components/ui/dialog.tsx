@@ -8,10 +8,6 @@ export function Dialog(props: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root {...props} />;
 }
 
-// -----
-// The portal leaves the dashboard's element, so the popup carries its scope for
-// the dashboard's tokens and radii.
-// -----
 export function DialogContent({ className, children, ...props }: DialogPrimitive.Popup.Props) {
   return (
     <DialogPrimitive.Portal>
@@ -20,9 +16,8 @@ export function DialogContent({ className, children, ...props }: DialogPrimitive
         className="fixed inset-0 z-50 bg-black/30 backdrop-blur-md transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
       />
       <DialogPrimitive.Popup
-        data-app="dashboard"
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100svh-3rem)] w-[calc(100vw-3rem)] max-w-[30rem] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-foreground shadow-raised transition-[opacity,transform] duration-200 data-[ending-style]:scale-[0.98] data-[starting-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
+          "fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100svh-3rem)] w-[calc(100vw-3rem)] max-w-[40rem] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-foreground shadow-raised transition-[opacity,transform] duration-200 data-[ending-style]:scale-[0.98] data-[starting-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
           className,
         )}
         {...props}
@@ -30,7 +25,7 @@ export function DialogContent({ className, children, ...props }: DialogPrimitive
         {children}
         <DialogPrimitive.Close
           aria-label="Close"
-          className="absolute right-4 top-4 grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute right-4 top-4 grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           <X className="size-4" />
         </DialogPrimitive.Close>
@@ -56,17 +51,17 @@ export function DialogDescription({ className, ...props }: DialogPrimitive.Descr
   );
 }
 
+export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div className={cn("flex items-center justify-end gap-3 border-t bg-muted/40 px-6 py-4", className)} {...props} />
+  );
+}
+
 export function DialogBody({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn("relative -mt-4 min-h-0 flex-1 overflow-y-auto rounded-t-xl border-t bg-popover p-6", className)}
       {...props}
     />
-  );
-}
-
-export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div className={cn("flex items-center justify-end gap-3 border-t bg-muted/40 px-6 py-4", className)} {...props} />
   );
 }

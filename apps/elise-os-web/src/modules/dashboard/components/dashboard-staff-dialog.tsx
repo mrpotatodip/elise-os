@@ -29,7 +29,7 @@ export function DashboardStaffDialog(props: DashboardStaffDialogProps) {
   const { title, description, action, pending, error, onSubmit, onClose, children } = props;
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent>
+      <DialogContent className="max-w-[30rem]">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

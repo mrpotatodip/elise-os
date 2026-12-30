@@ -2,7 +2,7 @@ import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
 
 import { Button } from "#/components/ui/button";
 
-import { useTerminalTill } from "../hooks/use-terminal-till.ts";
+import { useSuspenseTerminalTill } from "../hooks/use-terminal-till.ts";
 import { TerminalSell } from "./terminal-sell.tsx";
 
 export type TerminalSignedInProps = {
@@ -12,7 +12,7 @@ export type TerminalSignedInProps = {
 };
 
 export function TerminalSignedIn({ pairing, staff, onSignOut }: TerminalSignedInProps) {
-  const till = useTerminalTill().data;
+  const till = useSuspenseTerminalTill();
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-4">
@@ -21,13 +21,11 @@ export function TerminalSignedIn({ pairing, staff, onSignOut }: TerminalSignedIn
           Sign out
         </Button>
       </div>
-      {till === undefined ? <p role="status">Loading…</p> : null}
-      {till?.copy === null ? (
+      {till.copy === null ? (
         <p role="status">This terminal has no terminal copy yet. Connect to the network to download it.</p>
-      ) : null}
-      {till?.copy ? (
+      ) : (
         <TerminalSell key={staff.id} pairing={pairing} staffId={staff.id} copy={till.copy} queued={till.queue} />
-      ) : null}
+      )}
     </div>
   );
 }

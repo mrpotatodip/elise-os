@@ -16,8 +16,7 @@ export const terminalKeys = {
 export const terminalQueries = {
   pairing: (store: DeviceStore) =>
     queryOptions({ queryKey: terminalKeys.pairing(), queryFn: store.readPairing, staleTime: Infinity }),
-  till: (store: DeviceStore) =>
-    queryOptions({ queryKey: terminalKeys.till(), queryFn: store.readTill, throwOnError: true }),
+  till: (store: DeviceStore) => queryOptions({ queryKey: terminalKeys.till(), queryFn: store.readTill }),
   staff: (api: TerminalApi, { credential, terminal }: PairedTerminal) =>
     queryOptions({ queryKey: terminalKeys.staff(terminal.id), queryFn: () => api.listStaff(credential) }),
 };

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "#/components/ui/button";
 
 import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
-import { useTerminalTill } from "../hooks/use-terminal-till.ts";
+import { useSuspenseTerminalTill } from "../hooks/use-terminal-till.ts";
 import { UNLOCK_PERMISSION } from "../utils/terminal-sign-in.ts";
 import { TerminalPinPad } from "./terminal-pin-pad.tsx";
 
@@ -17,7 +17,7 @@ export type TerminalLockedProps = {
 export function TerminalLocked({ pairing, staff, onUnlocked }: TerminalLockedProps) {
   const [manager, setManager] = useState<TerminalStaffListItem | null>(null);
   const { unlock } = useTerminalActions();
-  const members = useTerminalTill().data?.copy?.staff ?? [];
+  const members = useSuspenseTerminalTill().copy?.staff ?? [];
   const managers = members.filter((member) => member.id !== staff.id && member.permissions.includes(UNLOCK_PERMISSION));
   return (
     <div className="space-y-4">

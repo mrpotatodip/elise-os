@@ -54,6 +54,49 @@ describe("signing in with the network off", () => {
   });
 });
 
+// -----
+// A device that answers the first read, of the pairing, and holds every later
+// one until released.
+// -----
+class HeldRequest extends EventTarget {
+  result: IDBDatabase | null = null;
+}
+
+const slowDevice = (databases: IDBFactory) => {
+  const gate = Promise.withResolvers<null>();
+  let opened = 0;
+  const openSlowly = (name: string, version?: number) => {
+    opened += 1;
+    if (opened === 1) return databases.open(name, version);
+    const held = new HeldRequest();
+    void gate.promise.then(() => {
+      const request = databases.open(name, version);
+      request.addEventListener("success", () => {
+        held.result = request.result;
+        held.dispatchEvent(new Event("success"));
+      });
+      return null;
+    });
+    return held;
+  };
+  const slow = Object.assign(new IDBFactory(), { open: openSlowly });
+  return { databases: slow, opened: () => opened, release: () => gate.resolve(null) };
+};
+
+describe("opening a paired terminal", () => {
+  it("shows that it is loading until the device has answered what it holds", async () => {
+    const { api, on, view } = await offlineAtSignIn();
+    view.unmount();
+    const slow = slowDevice(on.databases);
+    open(api, { databases: slow.databases, locks: on.locks });
+    await waitFor(() => expect(slow.opened()).toBeGreaterThan(1));
+    expect(screen.getByRole("status").textContent).toBe("Loading…");
+    expect(screen.queryByRole("heading", { name: "Who is signing in?" })).toBeNull();
+    slow.release();
+    expect(await screen.findByRole("heading", { name: "Who is signing in?" })).toBeTruthy();
+  });
+});
+
 describe("signing in while the web app answers and the API does not", () => {
   it.each([
     ["no envelope", () => new Response("Service Unavailable", { status: 503 })],

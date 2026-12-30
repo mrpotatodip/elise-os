@@ -5,7 +5,7 @@ import { Button } from "#/components/ui/button";
 
 import { useTerminalStaff } from "../hooks/use-terminal.ts";
 import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
-import { useTerminalTill } from "../hooks/use-terminal-till.ts";
+import { useSuspenseTerminalTill } from "../hooks/use-terminal-till.ts";
 import { initialsOf } from "../utils/terminal-initials.ts";
 import { codeOf, isUnreachable, signInProblem } from "../utils/terminal-problems.ts";
 import { TerminalLocked } from "./terminal-locked.tsx";
@@ -25,7 +25,7 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
   // -----
   // With no connection, or no API, the names come from the terminal copy.
   // -----
-  const held = useTerminalTill().data?.copy?.staff ?? [];
+  const held = useSuspenseTerminalTill().copy?.staff ?? [];
   const fromCopy = staff.error !== null && isUnreachable(staff.error) && held.length > 0;
   const members: readonly TerminalStaffListItem[] = fromCopy ? held : (staff.data ?? []);
   const [chosen, setChosen] = useState<TerminalStaffListItem | null>(null);

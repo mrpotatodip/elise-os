@@ -1,8 +1,8 @@
-import { useTerminalTill } from "../hooks/use-terminal-till.ts";
+import { useSuspenseTerminalTill } from "../hooks/use-terminal-till.ts";
 import { TerminalActions } from "./terminal-actions.tsx";
 
 export function TerminalStranded() {
-  const queue = useTerminalTill().data?.queue ?? [];
+  const { queue } = useSuspenseTerminalTill();
   return (
     <section className="w-full max-w-2xl space-y-6">
       <div className="space-y-3">

@@ -1,5 +1,5 @@
 import type { PairedTerminal } from "@repo/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 
 import { queueAction, type TillAction } from "../utils/terminal-actions.ts";
 import { copyLock, syncTerminal } from "../utils/terminal-sync.ts";
@@ -9,9 +9,15 @@ import { terminalKeys, terminalQueries } from "./use-terminal.ts";
 
 const SEND_EVERY = 5000;
 
-export function useTerminalTill() {
+// -----
+// A suspense query keeps the last answer when a later read fails, but an
+// unreadable queue has to stop the terminal, so the error is thrown.
+// -----
+export function useSuspenseTerminalTill() {
   const { store } = useTerminalDevice();
-  return useQuery(terminalQueries.till(store));
+  const { data, error } = useSuspenseQuery(terminalQueries.till(store));
+  if (error !== null) throw error;
+  return data;
 }
 
 // -----

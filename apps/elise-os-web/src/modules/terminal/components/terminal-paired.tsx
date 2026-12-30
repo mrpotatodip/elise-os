@@ -2,7 +2,7 @@ import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
 import { useState } from "react";
 
 import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
-import { useTerminalSync, useTerminalTill } from "../hooks/use-terminal-till.ts";
+import { useSuspenseTerminalTill, useTerminalSync } from "../hooks/use-terminal-till.ts";
 import { codeOf } from "../utils/terminal-problems.ts";
 import { TerminalActions } from "./terminal-actions.tsx";
 import { TerminalHeader } from "./terminal-header.tsx";
@@ -16,10 +16,10 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
   const [staff, setStaff] = useState<TerminalStaffListItem | null>(null);
   const sync = useTerminalSync(pairing);
   const { markSeen } = useTerminalActions();
-  const till = useTerminalTill().data;
-  const queue = till?.queue ?? [];
+  const till = useSuspenseTerminalTill();
+  const queue = till.queue;
   const unsent = queue.filter((entry) => entry.status === "waiting").length;
-  const revoked = till?.revoked === true;
+  const revoked = till.revoked === true;
   const problem = sync.error !== null && codeOf(sync.error) !== "OFFLINE" ? sync.error.message : null;
 
   return (

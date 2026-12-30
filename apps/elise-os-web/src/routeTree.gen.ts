@@ -18,6 +18,7 @@ import { Route as DashboardDailySummaryRouteImport } from './routes/dashboard/da
 import { Route as DashboardImportRouteImport } from './routes/dashboard/import'
 import { Route as DashboardRolesRouteImport } from './routes/dashboard/roles'
 import { Route as DashboardStaffRouteImport } from './routes/dashboard/staff'
+import { Route as DashboardInviteRouteImport } from './routes/dashboard_.invite'
 import { Route as DashboardCatalogueIndexRouteImport } from './routes/dashboard/catalogue.index'
 import { Route as DashboardCatalogueProductIdRouteImport } from './routes/dashboard/catalogue.$productId'
 import { Route as DashboardCatalogueSetupRouteImport } from './routes/dashboard/catalogue.setup'
@@ -75,6 +76,11 @@ const DashboardStaffRoute = DashboardStaffRouteImport.update({
   id: '/staff',
   path: '/staff',
   getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardInviteRoute = DashboardInviteRouteImport.update({
+  id: '/dashboard_/invite',
+  path: '/dashboard/invite',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardCatalogueIndexRoute = DashboardCatalogueIndexRouteImport.update({
   id: '/catalogue/',
@@ -153,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/import': typeof DashboardImportRoute
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
+  '/dashboard/invite': typeof DashboardInviteRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
   '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
@@ -175,6 +182,7 @@ export interface FileRoutesByTo {
   '/dashboard/import': typeof DashboardImportRoute
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
+  '/dashboard/invite': typeof DashboardInviteRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
   '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
@@ -199,6 +207,7 @@ export interface FileRoutesById {
   '/dashboard/import': typeof DashboardImportRoute
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
+  '/dashboard_/invite': typeof DashboardInviteRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
   '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
@@ -224,6 +233,7 @@ export interface FileRouteTypes {
     | '/dashboard/import'
     | '/dashboard/roles'
     | '/dashboard/staff'
+    | '/dashboard/invite'
     | '/dashboard/'
     | '/dashboard/catalogue/$productId'
     | '/dashboard/catalogue/setup'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/dashboard/import'
     | '/dashboard/roles'
     | '/dashboard/staff'
+    | '/dashboard/invite'
     | '/dashboard'
     | '/dashboard/catalogue/$productId'
     | '/dashboard/catalogue/setup'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/dashboard/import'
     | '/dashboard/roles'
     | '/dashboard/staff'
+    | '/dashboard_/invite'
     | '/dashboard/'
     | '/dashboard/catalogue/$productId'
     | '/dashboard/catalogue/setup'
@@ -288,6 +300,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRouteWithChildren
   ApiSplatRoute: typeof ApiSplatRoute
+  DashboardInviteRoute: typeof DashboardInviteRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -354,6 +367,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/staff'
       preLoaderRoute: typeof DashboardStaffRouteImport
       parentRoute: typeof DashboardRoute
+    }
+    '/dashboard_/invite': {
+      id: '/dashboard_/invite'
+      path: '/dashboard/invite'
+      fullPath: '/dashboard/invite'
+      preLoaderRoute: typeof DashboardInviteRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/dashboard/catalogue/': {
       id: '/dashboard/catalogue/'
@@ -492,6 +512,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRouteWithChildren,
   ApiSplatRoute: ApiSplatRoute,
+  DashboardInviteRoute: DashboardInviteRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

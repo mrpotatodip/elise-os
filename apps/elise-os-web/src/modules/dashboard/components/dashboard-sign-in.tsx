@@ -12,7 +12,11 @@ import { DashboardAuthPage } from "./dashboard-auth-page.tsx";
 
 const EMPTY: DashboardSignInForm = { email: "", password: "" };
 
-export function DashboardSignIn() {
+export type DashboardSignInProps = {
+  readonly onBack?: () => void;
+};
+
+export function DashboardSignIn({ onBack }: DashboardSignInProps) {
   const { signIn } = useDashboardActions();
   const form = useForm({
     defaultValues: EMPTY,
@@ -57,6 +61,11 @@ export function DashboardSignIn() {
           {signIn.isPending ? "Please wait…" : "Sign in"}
         </Button>
       </form>
+      {onBack === undefined ? null : (
+        <Button variant="ghost" size="compact" onClick={onBack}>
+          Back to the invite
+        </Button>
+      )}
     </DashboardAuthPage>
   );
 }

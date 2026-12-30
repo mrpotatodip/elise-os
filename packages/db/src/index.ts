@@ -15,6 +15,7 @@ export * from "./price-lists.ts";
 export * from "./reset-password.ts";
 export * from "./schema/index.ts";
 export * as schema from "./schema/index.ts";
+export * from "./shift-reports.ts";
 export * from "./shifts.ts";
 export * from "./sign-in-tries.ts";
 export * from "./staff.ts";

@@ -14,6 +14,8 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardScreenRouteImport } from './routes/dashboard/$screen'
+import { Route as DashboardShiftsIndexRouteImport } from './routes/dashboard/shifts.index'
+import { Route as DashboardShiftsShiftIdRouteImport } from './routes/dashboard/shifts.$shiftId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +42,16 @@ const DashboardScreenRoute = DashboardScreenRouteImport.update({
   path: '/$screen',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardShiftsIndexRoute = DashboardShiftsIndexRouteImport.update({
+  id: '/shifts/',
+  path: '/shifts/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardShiftsShiftIdRoute = DashboardShiftsShiftIdRouteImport.update({
+  id: '/shifts/$shiftId',
+  path: '/shifts/$shiftId',
+  getParentRoute: () => DashboardRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,12 +59,16 @@ export interface FileRoutesByFullPath {
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/shifts/$shiftId': typeof DashboardShiftsShiftIdRoute
+  '/dashboard/shifts/': typeof DashboardShiftsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/dashboard/shifts/$shiftId': typeof DashboardShiftsShiftIdRoute
+  '/dashboard/shifts': typeof DashboardShiftsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,13 +77,27 @@ export interface FileRoutesById {
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/shifts/$shiftId': typeof DashboardShiftsShiftIdRoute
+  '/dashboard/shifts/': typeof DashboardShiftsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/dashboard' | '/api/$' | '/dashboard/$screen' | '/dashboard/'
+    | '/'
+    | '/dashboard'
+    | '/api/$'
+    | '/dashboard/$screen'
+    | '/dashboard/'
+    | '/dashboard/shifts/$shiftId'
+    | '/dashboard/shifts/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/$' | '/dashboard/$screen' | '/dashboard'
+  to:
+    | '/'
+    | '/api/$'
+    | '/dashboard/$screen'
+    | '/dashboard'
+    | '/dashboard/shifts/$shiftId'
+    | '/dashboard/shifts'
   id:
     | '__root__'
     | '/'
@@ -75,6 +105,8 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/dashboard/$screen'
     | '/dashboard/'
+    | '/dashboard/shifts/$shiftId'
+    | '/dashboard/shifts/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -120,17 +152,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardScreenRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/shifts/': {
+      id: '/dashboard/shifts/'
+      path: '/shifts'
+      fullPath: '/dashboard/shifts/'
+      preLoaderRoute: typeof DashboardShiftsIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/shifts/$shiftId': {
+      id: '/dashboard/shifts/$shiftId'
+      path: '/shifts/$shiftId'
+      fullPath: '/dashboard/shifts/$shiftId'
+      preLoaderRoute: typeof DashboardShiftsShiftIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
   }
 }
 
 interface DashboardRouteChildren {
   DashboardScreenRoute: typeof DashboardScreenRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardShiftsShiftIdRoute: typeof DashboardShiftsShiftIdRoute
+  DashboardShiftsIndexRoute: typeof DashboardShiftsIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardScreenRoute: DashboardScreenRoute,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardShiftsShiftIdRoute: DashboardShiftsShiftIdRoute,
+  DashboardShiftsIndexRoute: DashboardShiftsIndexRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(

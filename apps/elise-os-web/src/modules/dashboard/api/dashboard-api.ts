@@ -3,8 +3,11 @@ import {
   MeSchema,
   SelectedTenantSchema,
   SelectTenantBodySchema,
+  ShiftReportListSchema,
+  ShiftReportSchema,
   SignInBodySchema,
   StoreListItemSchema,
+  StoreSchema,
   type Me,
   type SignInBody,
 } from "@repo/contracts";
@@ -34,6 +37,10 @@ export const dashboardApi = (send: typeof fetch) => {
       api(AcknowledgedSchema, "/auth/sign-in/email", json("POST", JSON.stringify(SignInBodySchema.parse(body)))),
     signOut: () => api(AcknowledgedSchema, "/auth/sign-out", { method: "POST" }),
     stores: () => api(StoreListItemSchema.array(), "/stores"),
+    store: (storeId: string) => api(StoreSchema, `/stores/${storeId}`),
+    shifts: (storeId: string, date: string) =>
+      api(ShiftReportListSchema, `/pos/stores/${storeId}/shifts?${new URLSearchParams({ date })}`),
+    shift: (shiftId: string) => api(ShiftReportSchema, `/pos/shifts/${encodeURIComponent(shiftId)}`),
     // -----
     // `null` is nobody signed in. A login with one tenant has nothing to pick,
     // so it is picked here.

@@ -19,6 +19,8 @@ const WRONG_PINS = "wrong-pins";
 // -----
 const WrongPinsSchema = z.record(z.string(), z.int());
 
+const CounterSchema = z.int().nonnegative();
+
 // -----
 // What the terminal sells from: its terminal copy, its queue and the last order
 // number it used.
@@ -85,29 +87,54 @@ const readTill = (store: IDBObjectStore, use: (till: Till) => void) => {
     use({
       copy: parsed.success ? parsed.data : null,
       queue: QueueEntrySchema.array().parse(queue.result ?? []),
-      counter: Number(counter.result ?? 0),
+      counter: CounterSchema.parse(counter.result ?? 0),
     });
   });
 };
 
 const isWaiting = (entry: QueueEntry) => entry.status === "waiting";
 
+// -----
+// An unreadable queue may hold sales, so it counts as unsent.
+// -----
+const holdsUnsent = (saved: IDBRequest["result"]) => {
+  const queue = QueueEntrySchema.array().safeParse(saved ?? []);
+  return !queue.success || queue.data.some(isWaiting);
+};
+
 export function deviceStore(databases: IDBFactory) {
   return {
-    readPairing: async (): Promise<PairedTerminal | null> => {
+    // -----
+    // "unreadable" is a stored pairing this app cannot read while actions wait:
+    // pairing again would clear them (ADR 0020).
+    // -----
+    readPairing: async (): Promise<PairedTerminal | "unreadable" | null> => {
       const saved = await transact(databases, "readonly", (store) => {
-        const request = store.get(PAIRING);
-        return () => request.result;
+        const pairing = store.get(PAIRING);
+        const queue = store.get(QUEUE);
+        return () => ({ pairing: pairing.result, queue: queue.result });
       });
-      const pairing = PairedTerminalSchema.safeParse(saved);
-      return pairing.success ? pairing.data : null;
+      if (saved.pairing === undefined) return null;
+      const pairing = PairedTerminalSchema.safeParse(saved.pairing);
+      if (pairing.success) return pairing.data;
+      return holdsUnsent(saved.queue) ? "unreadable" : null;
     },
+    // -----
+    // Checked in the same transaction as the clear, as in `forgetPairing`.
+    // -----
     savePairing: async (pairing: PairedTerminal) => {
-      await transact(databases, "readwrite", (store) => {
-        store.clear();
-        store.put(pairing, PAIRING);
-        return () => null;
+      const saved = await transact(databases, "readwrite", (store) => {
+        let unsent = false;
+        const queue = store.get(QUEUE);
+        queue.addEventListener("success", () => {
+          unsent = holdsUnsent(queue.result);
+          if (unsent) return;
+          store.clear();
+          store.put(pairing, PAIRING);
+        });
+        return () => !unsent;
       });
+      if (!saved) throw new UnsentActions();
     },
     // -----
     // Checked in the same transaction as the delete, so an action queued by

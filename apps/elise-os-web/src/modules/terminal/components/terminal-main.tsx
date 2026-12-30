@@ -8,6 +8,7 @@ import { deviceStore } from "../utils/terminal-device-store.ts";
 import type { Locks } from "../utils/terminal-locks.ts";
 import { TerminalPaired } from "./terminal-paired.tsx";
 import { TerminalPairing } from "./terminal-pairing.tsx";
+import { TerminalStranded } from "./terminal-stranded.tsx";
 
 export type TerminalMainProps = {
   readonly send: typeof fetch;
@@ -43,5 +44,6 @@ export function TerminalMain({ send, databases, locks }: TerminalMainProps) {
 function TerminalView() {
   const pairing = useSuspenseTerminalPairing();
   if (pairing === null) return <TerminalPairing />;
+  if (pairing === "unreadable") return <TerminalStranded />;
   return <TerminalPaired key={pairing.terminal.id} pairing={pairing} />;
 }

@@ -88,7 +88,7 @@ describe("createTenant", () => {
         tenantId,
         staffId: idFor(5, 2),
         storeIds: null,
-        permissions: ["customer.manage", "party.view_ids", "staff.manage", "store.manage"],
+        permissions: ["customer.manage", "party.view_ids", "staff.manage", "store.manage", "terminal.manage"],
       },
     ]);
   });

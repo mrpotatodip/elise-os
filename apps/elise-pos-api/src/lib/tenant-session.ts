@@ -4,7 +4,7 @@ import { withStaffTenant } from "@repo/db";
 import { ForbiddenError } from "#/lib/errors";
 import type { AppEnv } from "#/types/app-env";
 
-class RolledBack extends Error {}
+export class RolledBack extends Error {}
 
 const noTenant = () => new ForbiddenError("Pick a tenant where you are active staff", "NO_TENANT");
 

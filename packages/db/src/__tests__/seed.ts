@@ -33,6 +33,7 @@ import {
   tenantStoreHolidays,
   tenants,
   tenantStores,
+  tenantTerminals,
 } from "../schema/index.ts";
 import type { TestDb } from "./test-db.ts";
 
@@ -106,6 +107,13 @@ export async function seedTenant(test: TestDb, tenant: number): Promise<SeededTe
     dayCutoffMinutes: 240,
   });
   await db.insert(tenantStoreHolidays).values({ tenantId, storeId: ids.storeId, date: "2027-04-01", name: "Holiday" });
+  await db.insert(tenantTerminals).values({
+    tenantId,
+    id: idFor<"Terminal">(tenant, 24),
+    storeId: ids.storeId,
+    code: "FD1",
+    credentialHash: `credential-hash-${tenant}`,
+  });
   await db.insert(partyCustomerGroups).values({ tenantId, id: ids.memberGroupId, key: "member", name: "Member" });
   await db.insert(platformLogins).values({ id: ids.loginId, name: "Manager", email: `manager-${tenant}@example.com` });
   await db.insert(parties).values({ tenantId, id: ids.staffId, kind: "person", displayName: "Manager" });

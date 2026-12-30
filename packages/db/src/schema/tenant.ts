@@ -10,6 +10,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -65,6 +66,28 @@ export const tenantStores = pgTable(
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
     check("tenant_stores_day_cutoff", sql`${table.dayCutoffMinutes} between 0 and 1439`),
+  ],
+);
+
+export const tenantTerminals = pgTable(
+  "tenant_terminals",
+  {
+    tenantId: uuid().notNull(),
+    id: uuid().notNull(),
+    storeId: uuid().notNull(),
+    code: text().notNull(),
+    pairingCodeHash: text().unique(),
+    pairingExpiresAt: timestamp({ withTimezone: true }),
+    credentialHash: text().unique(),
+    revokedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    unique().on(table.tenantId, table.code),
+    foreignKey({ columns: [table.tenantId, table.storeId], foreignColumns: [tenantStores.tenantId, tenantStores.id] }),
+    check("tenant_terminals_code", sql`${table.code} ~ '^[A-Z0-9]{1,8}$'`),
+    check("tenant_terminals_pairing", sql`(${table.pairingCodeHash} is null) = (${table.pairingExpiresAt} is null)`),
   ],
 );
 

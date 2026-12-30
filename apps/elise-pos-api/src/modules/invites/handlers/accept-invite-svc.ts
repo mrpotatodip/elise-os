@@ -9,7 +9,7 @@ import type { Invite } from "@repo/db";
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { findSession } from "#/lib/find-session";
-import { hashInviteToken } from "#/lib/invite-token";
+import { hashSecretToken } from "#/lib/secret-token";
 
 const newLoginSvc = (
   deps: AppDeps,
@@ -48,7 +48,7 @@ export const acceptInviteSvc = (
   { token, password, email }: AcceptInviteBody,
 ): Effect.Effect<Acknowledged, DbError | NotFound | Refused> =>
   Effect.gen(function* () {
-    const tokenHash = yield* Effect.promise(() => hashInviteToken(token));
+    const tokenHash = yield* Effect.promise(() => hashSecretToken(token));
     const at = new Date(deps.now());
     const invite = yield* dbQuery(() => deps.authDb((db) => findInviteByToken(db, tokenHash, at)));
     if (invite === null) return yield* new NotFound();

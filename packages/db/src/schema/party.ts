@@ -161,6 +161,7 @@ export const partyStaff = pgTable(
     endedAt: timestamp({ withTimezone: true }),
     pinVerifier: text(),
     offlinePinVerifier: text(),
+    deadPinVerifier: text(),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.partyId] }),

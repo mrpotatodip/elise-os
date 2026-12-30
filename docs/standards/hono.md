@@ -62,6 +62,8 @@ Ported from ts-elise-lab (ADR 0004).
 
 **4.4 `[House]` A new route that serves a tenant ships with its cross-tenant case** (tenancy 3.2): another tenant's ID answers `NOT_FOUND`.
 
+**4.5 `[House]` A route a terminal calls is under `/terminal`,** behind `terminalDevice` (ADR 0012), which `app.ts` sets on that prefix: the tenant and store come from the device credential's terminal row, and the handler reaches the database only through `c.get("tx")`. A route that needs a signed-in staff member also takes `terminalStaff`.
+
 ---
 
 ## 5. Hono JS: Routes and paths

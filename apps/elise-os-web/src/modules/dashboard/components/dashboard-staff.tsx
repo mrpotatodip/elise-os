@@ -14,6 +14,7 @@ import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardStaffAccess } from "./dashboard-staff-access.tsx";
 import { DashboardStaffAdd } from "./dashboard-staff-add.tsx";
 import { DashboardStaffEnd } from "./dashboard-staff-end.tsx";
+import { DashboardStaffInvite } from "./dashboard-staff-invite.tsx";
 import { DashboardStaffPin } from "./dashboard-staff-pin.tsx";
 import { DashboardStaffTable, type DashboardStaffTask } from "./dashboard-staff-table.tsx";
 
@@ -60,6 +61,7 @@ export function DashboardStaff() {
       {open?.task === "add" ? <DashboardStaffAdd stores={stores} onClose={close} /> : null}
       {open?.task === "access" ? <DashboardStaffAccess staff={open.staff} stores={stores} onClose={close} /> : null}
       {open?.task === "pin" ? <DashboardStaffPin staff={open.staff} onClose={close} /> : null}
+      {open?.task === "invite" ? <DashboardStaffInvite staff={open.staff} onClose={close} /> : null}
       {open?.task === "end" ? <DashboardStaffEnd staff={open.staff} onClose={close} /> : null}
     </>
   );

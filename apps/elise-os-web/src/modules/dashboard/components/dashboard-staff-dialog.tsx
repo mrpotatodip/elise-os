@@ -18,6 +18,7 @@ export type DashboardStaffDialogProps = {
   readonly title: string;
   readonly description: string;
   readonly action: string;
+  readonly cancel?: string;
   readonly pending: boolean;
   readonly error: Error | null;
   readonly onSubmit: () => void;
@@ -26,7 +27,7 @@ export type DashboardStaffDialogProps = {
 };
 
 export function DashboardStaffDialog(props: DashboardStaffDialogProps) {
-  const { title, description, action, pending, error, onSubmit, onClose, children } = props;
+  const { title, description, action, cancel = "Cancel", pending, error, onSubmit, onClose, children } = props;
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent className="max-w-[30rem]">
@@ -48,7 +49,7 @@ export function DashboardStaffDialog(props: DashboardStaffDialogProps) {
           </DialogBody>
           <DialogFooter>
             <Button type="button" variant="ghost" size="compact" onClick={onClose}>
-              Cancel
+              {cancel}
             </Button>
             <Button type="submit" size="compact" disabled={pending}>
               {pending ? "Please wait…" : action}

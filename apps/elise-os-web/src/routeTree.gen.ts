@@ -14,9 +14,11 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardScreenRouteImport } from './routes/dashboard/$screen'
+import { Route as DashboardHolidaysRouteImport } from './routes/dashboard/holidays'
 import { Route as DashboardImportRouteImport } from './routes/dashboard/import'
 import { Route as DashboardRolesRouteImport } from './routes/dashboard/roles'
 import { Route as DashboardStaffRouteImport } from './routes/dashboard/staff'
+import { Route as DashboardTenderTypesRouteImport } from './routes/dashboard/tender-types'
 import { Route as DashboardInviteRouteImport } from './routes/dashboard_.invite'
 import { Route as DashboardCatalogueIndexRouteImport } from './routes/dashboard/catalogue.index'
 import { Route as DashboardCatalogueProductIdRouteImport } from './routes/dashboard/catalogue.$productId'
@@ -56,6 +58,11 @@ const DashboardScreenRoute = DashboardScreenRouteImport.update({
   path: '/$screen',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardHolidaysRoute = DashboardHolidaysRouteImport.update({
+  id: '/holidays',
+  path: '/holidays',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardImportRoute = DashboardImportRouteImport.update({
   id: '/import',
   path: '/import',
@@ -69,6 +76,11 @@ const DashboardRolesRoute = DashboardRolesRouteImport.update({
 const DashboardStaffRoute = DashboardStaffRouteImport.update({
   id: '/staff',
   path: '/staff',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardTenderTypesRoute = DashboardTenderTypesRouteImport.update({
+  id: '/tender-types',
+  path: '/tender-types',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardInviteRoute = DashboardInviteRouteImport.update({
@@ -149,9 +161,11 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
+  '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
+  '/dashboard/tender-types': typeof DashboardTenderTypesRoute
   '/dashboard/invite': typeof DashboardInviteRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
@@ -171,9 +185,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
+  '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
+  '/dashboard/tender-types': typeof DashboardTenderTypesRoute
   '/dashboard/invite': typeof DashboardInviteRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
@@ -195,9 +211,11 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
+  '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
+  '/dashboard/tender-types': typeof DashboardTenderTypesRoute
   '/dashboard_/invite': typeof DashboardInviteRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
@@ -220,9 +238,11 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/$'
     | '/dashboard/$screen'
+    | '/dashboard/holidays'
     | '/dashboard/import'
     | '/dashboard/roles'
     | '/dashboard/staff'
+    | '/dashboard/tender-types'
     | '/dashboard/invite'
     | '/dashboard/'
     | '/dashboard/catalogue/$productId'
@@ -242,9 +262,11 @@ export interface FileRouteTypes {
     | '/'
     | '/api/$'
     | '/dashboard/$screen'
+    | '/dashboard/holidays'
     | '/dashboard/import'
     | '/dashboard/roles'
     | '/dashboard/staff'
+    | '/dashboard/tender-types'
     | '/dashboard/invite'
     | '/dashboard'
     | '/dashboard/catalogue/$productId'
@@ -265,9 +287,11 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/$'
     | '/dashboard/$screen'
+    | '/dashboard/holidays'
     | '/dashboard/import'
     | '/dashboard/roles'
     | '/dashboard/staff'
+    | '/dashboard/tender-types'
     | '/dashboard_/invite'
     | '/dashboard/'
     | '/dashboard/catalogue/$productId'
@@ -328,6 +352,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardScreenRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/holidays': {
+      id: '/dashboard/holidays'
+      path: '/holidays'
+      fullPath: '/dashboard/holidays'
+      preLoaderRoute: typeof DashboardHolidaysRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/import': {
       id: '/dashboard/import'
       path: '/import'
@@ -347,6 +378,13 @@ declare module '@tanstack/react-router' {
       path: '/staff'
       fullPath: '/dashboard/staff'
       preLoaderRoute: typeof DashboardStaffRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/tender-types': {
+      id: '/dashboard/tender-types'
+      path: '/tender-types'
+      fullPath: '/dashboard/tender-types'
+      preLoaderRoute: typeof DashboardTenderTypesRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard_/invite': {
@@ -445,9 +483,11 @@ declare module '@tanstack/react-router' {
 
 interface DashboardRouteChildren {
   DashboardScreenRoute: typeof DashboardScreenRoute
+  DashboardHolidaysRoute: typeof DashboardHolidaysRoute
   DashboardImportRoute: typeof DashboardImportRoute
   DashboardRolesRoute: typeof DashboardRolesRoute
   DashboardStaffRoute: typeof DashboardStaffRoute
+  DashboardTenderTypesRoute: typeof DashboardTenderTypesRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardCatalogueProductIdRoute: typeof DashboardCatalogueProductIdRoute
   DashboardCatalogueSetupRoute: typeof DashboardCatalogueSetupRoute
@@ -465,9 +505,11 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardScreenRoute: DashboardScreenRoute,
+  DashboardHolidaysRoute: DashboardHolidaysRoute,
   DashboardImportRoute: DashboardImportRoute,
   DashboardRolesRoute: DashboardRolesRoute,
   DashboardStaffRoute: DashboardStaffRoute,
+  DashboardTenderTypesRoute: DashboardTenderTypesRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardCatalogueProductIdRoute: DashboardCatalogueProductIdRoute,
   DashboardCatalogueSetupRoute: DashboardCatalogueSetupRoute,

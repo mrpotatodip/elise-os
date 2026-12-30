@@ -265,6 +265,42 @@ describe("a store's holidays", () => {
     });
   });
 
+  it("can be removed, so the date prices as its weekday again", async () => {
+    const storeId = await addStore(acme, "Removing store");
+    const skuId = await addSku(session, "HOL-2");
+    await addPrice(session, await standardListOf(session), skuId, 30000);
+    const holidays = await create(session, "/pos/price-lists", { name: "Removed", priority: 9, days: ["holiday"] });
+    await addPrice(session, holidays, skuId, 36000);
+    const holiday = `/stores/${storeId}/holidays/2027-01-22`;
+    await session.call("PUT", holiday, { name: "Founding day" });
+
+    expect(await session.call("DELETE", holiday)).toMatchObject({
+      status: 200,
+      body: { data: { date: "2027-01-22", name: "Founding day" }, error: null },
+    });
+    expect((await session.call("GET", `/stores/${storeId}`)).body).toMatchObject({ data: { holidays: [] } });
+    expect(await quote(session, { skuId, storeId, soldAt: HOLIDAY_FRIDAY_10AM })).not.toMatchObject({
+      body: { data: { unitPrice: 36000 } },
+    });
+
+    await session.call("PUT", holiday, { name: "Founding day again" });
+    expect((await session.call("GET", `/stores/${storeId}`)).body).toMatchObject({
+      data: { holidays: [{ date: "2027-01-22", name: "Founding day again" }] },
+    });
+  });
+
+  it.each(["2027-01-22", "2027-03-01"])("answer not found on removing %s, which is no holiday", async (date) => {
+    const storeId = await addStore(acme, `Empty store ${date}`);
+    if (date === "2027-01-22") {
+      await session.call("PUT", `/stores/${storeId}/holidays/${date}`, { name: "Once" });
+      await session.call("DELETE", `/stores/${storeId}/holidays/${date}`);
+    }
+    expect(await session.call("DELETE", `/stores/${storeId}/holidays/${date}`)).toMatchObject({
+      status: 404,
+      body: { error: { code: "NOT_FOUND", message: "Not found" } },
+    });
+  });
+
   it("refuse a date that is not on the calendar", async () => {
     expect(await session.call("PUT", `/stores/${acme.storeId}/holidays/2027-02-30`, { name: "No" })).toMatchObject({
       status: 400,
@@ -316,6 +352,7 @@ describe("the price data version", () => {
       change: "a new holiday",
       make: () => session.call("PUT", `/stores/${acme.storeId}/holidays/2027-12-25`, { name: "Christmas" }),
     },
+    { change: "a removed holiday", make: () => session.call("DELETE", `/stores/${acme.storeId}/holidays/2027-12-25`) },
   ])("goes up with $change", async ({ make }) => {
     const before = await version();
     await make();
@@ -505,6 +542,10 @@ describe("another tenant's price IDs answer not found", () => {
     {
       route: "PUT a holiday on their store",
       send: () => session.call("PUT", `/stores/${theirs.storeId}/holidays/2027-12-25`, { name: "Stray" }),
+    },
+    {
+      route: "DELETE a holiday on their store",
+      send: () => session.call("DELETE", `/stores/${theirs.storeId}/holidays/2027-12-25`),
     },
   ])("on $route", async ({ send }) => {
     expect(await send()).toEqual(notFound);

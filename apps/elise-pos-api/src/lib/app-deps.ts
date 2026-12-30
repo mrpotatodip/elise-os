@@ -11,6 +11,7 @@ export type Bindings = {
   HYPERDRIVE_AUTH: Hyperdrive;
   AUTH_SECRET: string;
   API_URL: string;
+  WEB_URL: string;
 };
 
 export type OnDb = <Result>(run: (db: Db) => Promise<Result>) => Promise<Result>;
@@ -20,6 +21,7 @@ export type AppDeps = {
   readonly authDb: OnDb;
   readonly authSecret: string;
   readonly apiUrl: string;
+  readonly webUrl: string;
   readonly now: () => Instant;
   readonly newId: <Entity extends string>() => Id<Entity>;
 };
@@ -37,6 +39,9 @@ export const depsFromEnv = (env: Bindings): AppDeps => ({
   },
   get apiUrl() {
     return env.API_URL;
+  },
+  get webUrl() {
+    return env.WEB_URL;
   },
   now: () => parseInstant(Date.now()),
   newId,

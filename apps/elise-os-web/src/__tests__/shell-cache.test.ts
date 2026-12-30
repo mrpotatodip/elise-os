@@ -45,4 +45,11 @@ describe("the service worker", () => {
   ])("leaves $method $url ($mode) to the network, so no API answer comes from a cache", (request) => {
     expect(answerFromShell(request, ORIGIN, holding({ "/api/terminal/staff": "stale" }), online)).toBeNull();
   });
+
+  it.each([asked("/dashboard", "navigate"), asked("/dashboard/staff", "navigate"), asked("/dashboard/staff")])(
+    "leaves the dashboard's $url ($mode) to the network, online or not",
+    (request) => {
+      expect(answerFromShell(request, ORIGIN, holding({ "/": "the app shell" }), offline)).toBeNull();
+    },
+  );
 });

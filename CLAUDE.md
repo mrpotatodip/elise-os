@@ -18,6 +18,7 @@ elise-os: a pnpm workspace for a multi-tenant business platform that grows by mo
 - `docs/design/pos-design.md`: the POS module design, its extension points and how golf maps onto them
 - `docs/design/dashboard.md`: the dashboard's first release: screens, permissions, API routes and build order
 - `docs/design/multi-tenancy.md`: tenants, stores, database roles and row-level security; decision in `docs/adr/0001-multi-tenant-rls.md`
+- `docs/design/golf.md`: the golf module's first release, the passport; ADR 0024 and 0025
 - `docs/design/golf-pos-design-v5.md`: the earlier golf-specific design
 - The photo of the club's paper passport is kept outside git, in `local/` (ignored)
 - `docs/adr/`: every ADR

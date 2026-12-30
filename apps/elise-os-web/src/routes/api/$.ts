@@ -6,5 +6,5 @@ import { forwardToApi } from "#/modules/terminal";
 const proxy = ({ request }: { request: Request }) => forwardToApi(env.API, request);
 
 export const Route = createFileRoute("/api/$")({
-  server: { handlers: { GET: proxy, POST: proxy, DELETE: proxy } },
+  server: { handlers: { GET: proxy, POST: proxy, PUT: proxy, PATCH: proxy, DELETE: proxy } },
 });

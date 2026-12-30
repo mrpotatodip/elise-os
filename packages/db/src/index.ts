@@ -6,6 +6,7 @@ export * from "./invites.ts";
 export { createLogin, type NewLogin } from "./logins.ts";
 export * from "./modules.ts";
 export * from "./price-data.ts";
+export * from "./price-lists.ts";
 export * from "./schema/index.ts";
 export * as schema from "./schema/index.ts";
 export * from "./staff.ts";

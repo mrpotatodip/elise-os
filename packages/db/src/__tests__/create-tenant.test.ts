@@ -28,6 +28,7 @@ const newTenant = (serial: number) => ({
     dayCutoff: parseLocalTime(240),
   },
   modules: [],
+  pos: { standardPriceListId: idFor<"PriceList">(serial, 6), counterChannelId: idFor<"Channel">(serial, 7) },
   manager: {
     partyId: idFor<"Staff">(serial, 2),
     name: "Ana Reyes",
@@ -87,7 +88,7 @@ describe("createTenant", () => {
         tenantId,
         staffId: idFor(5, 2),
         storeIds: null,
-        permissions: ["party.view_ids", "staff.manage", "terminal.manage"],
+        permissions: ["party.view_ids", "staff.manage", "store.manage", "terminal.manage"],
       },
     ]);
   });

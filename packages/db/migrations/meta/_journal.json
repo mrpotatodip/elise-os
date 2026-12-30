@@ -47,8 +47,15 @@
     {
       "idx": 6,
       "version": "7",
-      "when": 1798620307196,
-      "tag": "0006_terminals",
+      "when": 1798620499841,
+      "tag": "0006_price_routes",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798620811231,
+      "tag": "0007_terminals",
       "breakpoints": true
     }
   ]

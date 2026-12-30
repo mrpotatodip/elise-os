@@ -20,6 +20,22 @@ export function listStores(tx: Tx, tenantId: Id<"Tenant">, storeIds: readonly Id
     .orderBy(asc(tenantStores.name), asc(tenantStores.id));
 }
 
+export async function setStoreHoliday(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  storeId: string,
+  date: string,
+  name: string,
+): Promise<void> {
+  await tx
+    .insert(tenantStoreHolidays)
+    .values({ tenantId, storeId, date, name })
+    .onConflictDoUpdate({
+      target: [tenantStoreHolidays.tenantId, tenantStoreHolidays.storeId, tenantStoreHolidays.date],
+      set: { name, archived: false },
+    });
+}
+
 export async function findStore(
   tx: Tx,
   tenantId: Id<"Tenant">,

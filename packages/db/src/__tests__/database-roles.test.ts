@@ -72,10 +72,16 @@ describe("the database roles", () => {
       "elise_platform INSERT party_staff",
       "elise_platform INSERT platform_accounts",
       "elise_platform INSERT platform_logins",
+      "elise_platform INSERT pos_channels",
+      "elise_platform INSERT pos_price_lists",
+      "elise_platform INSERT pos_settings",
       "elise_platform INSERT tenant_modules",
       "elise_platform INSERT tenant_stores",
       "elise_platform INSERT tenants",
       "elise_platform SELECT platform_logins(email, id)",
+      "elise_platform SELECT pos_settings",
+      "elise_platform SELECT tenant_stores(id, tenant_id)",
+      "elise_platform UPDATE pos_settings",
     ]);
   });
 });

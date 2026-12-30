@@ -1,7 +1,7 @@
 import { Effect } from "effect";
-import { findStore, listStores } from "@repo/db";
+import { findStore, listStores, setStoreHoliday } from "@repo/db";
 
-import type { Store, StoreListItem } from "@repo/contracts";
+import type { Holiday, Store, StoreListItem } from "@repo/contracts";
 import type { StaffContext, Tx } from "@repo/db";
 
 import { type DbError, dbQuery, NotFound } from "#/lib/effect-runner";
@@ -13,4 +13,16 @@ export const getStoreSvc = (tx: Tx, staff: StaffContext, storeId: string): Effec
   Effect.gen(function* () {
     const store = yield* dbQuery(() => findStore(tx, staff.tenantId, staff.storeIds, storeId));
     return store ?? (yield* new NotFound());
+  });
+
+export const setHolidaySvc = (
+  tx: Tx,
+  staff: StaffContext,
+  storeId: string,
+  holiday: Holiday,
+): Effect.Effect<Holiday, DbError | NotFound> =>
+  Effect.gen(function* () {
+    yield* getStoreSvc(tx, staff, storeId);
+    yield* dbQuery(() => setStoreHoliday(tx, staff.tenantId, storeId, holiday.date, holiday.name));
+    return holiday;
   });

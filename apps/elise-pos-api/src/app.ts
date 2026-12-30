@@ -12,6 +12,7 @@ import catalogue from "#/modules/catalogue";
 import invites from "#/modules/invites";
 import me from "#/modules/me";
 import pairings from "#/modules/pairings";
+import prices from "#/modules/prices";
 import staff from "#/modules/staff";
 import stores from "#/modules/stores";
 import terminalSessions from "#/modules/terminal-sessions";
@@ -50,6 +51,7 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/terminal", terminalSessions);
   app.use("/pos/*", requireSession, tenantSession, requireModule("pos"));
   app.route("/pos", catalogue);
+  app.route("/pos", prices);
 
   app.notFound(() => {
     throw new NotFoundError();

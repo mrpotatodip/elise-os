@@ -28,6 +28,8 @@
   - Every change to the catalogue writes the audit log, by a database trigger, in the same transaction.
   - A bundle's components never change once it is set up: a new set of components is a new bundle SKU. A sold line can then always be credited against the components it was sold with.
   - A price list names its stores as a list of store IDs on the list, checked by the database against the tenant's stores.
+  - A write needs a permission of the staff role: `catalogue.manage` for the catalogue, `price.manage` for price lists, price rows and channels, and the platform core's `store.manage` for a store's holidays, which the POS and bookings both read.
+  - A new tenant starts with its standard price list and its `counter` channel.
 - **Setting:** `prices_include_tax`, true by default. A price row stores the price the customer sees. The accountant confirms the default in step 4.
 
 ## Why

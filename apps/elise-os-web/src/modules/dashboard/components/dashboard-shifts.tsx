@@ -6,12 +6,12 @@ import type { Store } from "@repo/contracts";
 import { Card } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { formatAmount } from "#/modules/terminal";
+import { formatAmount } from "#/lib/money";
 
 import { useDashboardShiftList, useDashboardStoreDetail } from "../hooks/use-dashboard-shifts.ts";
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
 import { formatMoment } from "../utils/dashboard-moments.ts";
-import { DashboardLoad } from "./dashboard-load.tsx";
+import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 
 export type DashboardShiftsProps = {
@@ -31,7 +31,7 @@ export function DashboardShifts(props: DashboardShiftsProps) {
 function StoreShifts({ storeId, date, onDateChange }: DashboardShiftsProps & { readonly storeId: string }) {
   const store = useDashboardStoreDetail(storeId);
   if (store.data === undefined) {
-    return <DashboardLoad error={store.error} onRetry={() => void store.refetch()} />;
+    return <DashboardLoadState error={store.error} onRetry={() => void store.refetch()} />;
   }
   const today = businessDateOf(parseInstant(Date.now()), {
     timezone: parseTimeZone(store.data.timezone),
@@ -60,7 +60,7 @@ function StoreShifts({ storeId, date, onDateChange }: DashboardShiftsProps & { r
 function ShiftTable({ store, date }: { readonly store: Store; readonly date: string }) {
   const shifts = useDashboardShiftList(store.id, date);
   if (shifts.data === undefined) {
-    return <DashboardLoad error={shifts.error} onRetry={() => void shifts.refetch()} />;
+    return <DashboardLoadState error={shifts.error} onRetry={() => void shifts.refetch()} />;
   }
   if (shifts.data.length === 0) return <p className="text-sm text-muted-foreground">No shift opened on this date.</p>;
   return (

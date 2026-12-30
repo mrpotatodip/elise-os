@@ -3,12 +3,12 @@ import { Link } from "@tanstack/react-router";
 import type { ShiftReport } from "@repo/contracts";
 
 import { Card } from "#/components/ui/card";
-import { formatAmount } from "#/modules/terminal";
+import { formatAmount } from "#/lib/money";
 
 import { useDashboardShift } from "../hooks/use-dashboard-shifts.ts";
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
 import { formatMoment } from "../utils/dashboard-moments.ts";
-import { DashboardLoad } from "./dashboard-load.tsx";
+import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 
 export type DashboardShiftProps = {
@@ -42,7 +42,7 @@ export function DashboardShift({ shiftId }: DashboardShiftProps) {
   const shift = useDashboardShift(shiftId);
   const store = useDashboardStore();
   if (shift.data === undefined) {
-    return <DashboardLoad error={shift.error} onRetry={() => void shift.refetch()} />;
+    return <DashboardLoadState error={shift.error} onRetry={() => void shift.refetch()} />;
   }
   const { status, businessDate } = shift.data;
   return (

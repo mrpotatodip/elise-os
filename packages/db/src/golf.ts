@@ -1,9 +1,11 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 
 import type { Id } from "@repo/core";
 
 import type { Tx } from "./database.ts";
+import { releaseExternalId } from "./orders.ts";
 import { golfPassports, golfRounds, posOrders } from "./schema/index.ts";
+import { withLines } from "./terminal-copy.ts";
 
 type Owned<Table extends { $inferInsert: object }> = Omit<Table["$inferInsert"], "tenantId">;
 
@@ -58,10 +60,62 @@ export async function findPassport(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"
   return passport ?? null;
 }
 
-export function listOpenPassports(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">) {
+const roundUnderway = inArray(golfRounds.state, ["checked_in", "started"]);
+
+// -----
+// A paid passport stays with the desk until its round ends.
+// -----
+const paidUnderway = and(eq(posOrders.status, "paid"), roundUnderway);
+
+export function listActivePassports(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">) {
   return passportsOf(tx)
-    .where(and(inStore(tenantId, storeId), eq(posOrders.status, "open")))
+    .where(and(inStore(tenantId, storeId), or(eq(posOrders.status, "open"), paidUnderway)))
     .orderBy(asc(golfPassports.number));
+}
+
+// -----
+// The paid orders of those passports, with their lines.
+// -----
+export async function listPaidPassportOrders(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">) {
+  const rows = await tx
+    .select({ order: posOrders })
+    .from(posOrders)
+    .innerJoin(golfRounds, and(eq(golfRounds.tenantId, posOrders.tenantId), eq(golfRounds.orderId, posOrders.id)))
+    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.storeId, storeId), paidUnderway))
+    .orderBy(asc(posOrders.openedAt), asc(posOrders.id));
+  const orders = rows.map((row) => row.order);
+  return withLines(tx, tenantId, orders);
+}
+
+// -----
+// The one place a round changes state: an ended round gives its bag tag back
+// (ADR 0031).
+// -----
+export async function setRoundState(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  orderId: string,
+  state: (typeof golfRounds.$inferSelect)["state"],
+): Promise<void> {
+  const round = and(eq(golfRounds.tenantId, tenantId), eq(golfRounds.orderId, orderId));
+  await tx.update(golfRounds).set({ state }).where(round);
+  if (state !== "checked_in" && state !== "started") await releaseExternalId(tx, tenantId, orderId);
+}
+
+// -----
+// The passport of another order that holds the bag tag, at any store of the
+// tenant.
+// -----
+export async function findBagTagHolder(tx: Tx, tenantId: Id<"Tenant">, bagTag: string, orderId: string) {
+  const [holder] = await passportsOf(tx).where(
+    and(
+      eq(golfPassports.tenantId, tenantId),
+      ne(golfPassports.orderId, orderId),
+      sql`lower(${posOrders.externalId}) = lower(${bagTag})`,
+      or(eq(posOrders.status, "open"), eq(posOrders.externalIdHeld, true)),
+    ),
+  );
+  return holder ?? null;
 }
 
 export type PassportRow = NonNullable<Awaited<ReturnType<typeof findPassport>>>;

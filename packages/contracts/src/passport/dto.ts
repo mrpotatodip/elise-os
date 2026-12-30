@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { OrderSchema } from "../order/index.ts";
+
 // -----
 // The date at the store, the terminal's code and its count of the day, padded to
 // three digits and with no other leading zero.
@@ -27,6 +29,11 @@ export const OpenPassportBodySchema = z.strictObject({
 
 export const PassportParamSchema = z.object({ orderId: z.uuid() });
 
+// -----
+// The bag tag is the order's external ID (ADR 0026), so it has the same limit.
+// -----
+export const SetBagTagBodySchema = z.strictObject({ bagTag: z.string().trim().min(1).max(64) });
+
 export const PassportSchema = z.object({
   orderId: z.uuid(),
   number: z.string(),
@@ -40,11 +47,18 @@ export const PassportSchema = z.object({
   }),
 });
 
-export const GolfCopySchema = z.object({ passports: z.array(PassportSchema) });
+// -----
+// `closedOrders` are the paid orders of passports whose round has not ended.
+// -----
+export const GolfCopySchema = z.object({
+  passports: z.array(PassportSchema),
+  closedOrders: z.array(OrderSchema.extend({ paid: z.int() })).default([]),
+});
 
 export type RoundState = z.infer<typeof RoundStateSchema>;
 export type Holes = z.infer<typeof HolesSchema>;
 export type OpenPassportBody = z.infer<typeof OpenPassportBodySchema>;
 export type PassportParam = z.infer<typeof PassportParamSchema>;
+export type SetBagTagBody = z.infer<typeof SetBagTagBodySchema>;
 export type Passport = z.infer<typeof PassportSchema>;
 export type GolfCopy = z.infer<typeof GolfCopySchema>;

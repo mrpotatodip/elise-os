@@ -22,7 +22,7 @@
 - An order's external ID cannot be changed or added after it is opened. A module that needs that adds it.
 - A linked order is found by its number or customer, not by the external ID.
 
-ADR 0024 lets a module keep the value taken after the order closes. That hook is not built.
+ADR 0024 lets a module keep the value taken after the order closes. ADR 0031 builds that hold, and lets a module set the value after the order is opened.
 
 ## Options not taken
 

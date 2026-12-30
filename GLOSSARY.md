@@ -115,8 +115,12 @@ The golf module's order type for one player's day at the club: exactly one playe
 _Avoid_: using it for any non-golf order
 
 **External ID**:
-A number issued outside the system that staff type on an order, such as a tag handed to a customer. Never generated, and held by at most one open order of a tenant.
+A number issued outside the system that staff type on an order, such as a tag handed to a customer. Never generated, and held by at most one open order of a tenant, or by one a module still holds it for.
 _Avoid_: reference, order number
+
+**Bag tag**:
+The external ID of a passport: the number the master caddie gives the player's bag. Taken until the passport is closed and its round has ended.
+_Avoid_: tag number, locker key
 
 **Order group**:
 A named set of orders, such as a table, a golf flight or an event, with an optional organiser, that can be paid together and listed on one statement.

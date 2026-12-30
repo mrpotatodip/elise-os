@@ -8,6 +8,7 @@ import type { AppDeps } from "#/lib/app-deps";
 import { dbQuery, Refused } from "#/lib/effect-runner";
 import type { WriteError } from "#/lib/write-query";
 
+import { setBagTagSvc } from "./bag-tag-svc";
 import { openPassportSvc } from "./passport-svc";
 
 export type GolfCommand = Extract<SyncCommand, { type: `golf.${string}` }>;
@@ -33,6 +34,9 @@ export const applyGolfCommandSvc = (
     switch (command.type) {
       case "golf.open_passport":
         yield* openPassportSvc(deps, tx, terminal, staff, command.body);
+        return [];
+      case "golf.set_bag_tag":
+        yield* setBagTagSvc(tx, terminal, command.orderId, command.body);
         return [];
     }
   });

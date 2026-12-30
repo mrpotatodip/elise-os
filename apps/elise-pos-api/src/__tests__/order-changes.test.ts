@@ -108,7 +108,7 @@ const voidLine = (till: Till, order: string, line: string, version: number, reas
 
 const split = (till: Till, order: string, line: string, version: number, part: Record<string, number>) => {
   const newLineId = test.deps.newId<"OrderLine">();
-  return till.post(`/terminal/orders/${order}/lines/${line}/split`, { newLineId, ...part, ...command(version) });
+  return till.post(`/terminal/orders/${order}/lines/${line}/splits`, { newLineId, ...part, ...command(version) });
 };
 
 const shares = async (till: Till, order: string) =>
@@ -149,7 +149,7 @@ describe("splitting a line", () => {
     const order = await till.open();
     const line = await addLine(till, order, 3);
     const body = { newLineId: line.id, quantity: 1, ...command(2) };
-    expect(await till.post(`/terminal/orders/${order}/lines/${line.id}/split`, body)).toMatchObject(
+    expect(await till.post(`/terminal/orders/${order}/lines/${line.id}/splits`, body)).toMatchObject(
       refused(409, "ORDER_LINE_ID_TAKEN"),
     );
   });
@@ -178,7 +178,7 @@ describe("splitting a line", () => {
 });
 
 const move = (till: Till, order: string, line: string, toOrderId: string, version: number) =>
-  till.post(`/terminal/orders/${order}/lines/${line}/move`, { toOrderId, ...command(version) });
+  till.post(`/terminal/orders/${order}/lines/${line}/transfers`, { toOrderId, ...command(version) });
 
 describe("moving a line", () => {
   it("takes it to another open order with what it was sold at", async () => {
@@ -187,7 +187,7 @@ describe("moving a line", () => {
     const line = await addLine(till, from, 2);
     const answer = await move(till, from, line.id, to, 2);
     expect(answer).toMatchObject({
-      status: 200,
+      status: 201,
       body: { data: { from: { version: 3, total: 0, lines: [] }, to: { version: 2, total: 2000 } } },
     });
     expect((await orderOf(till, to)).lines).toEqual([{ ...line, orderId: to }]);
@@ -313,7 +313,7 @@ describe("an order with an allocation", () => {
     const moved = await addLine(till, other);
     await allocate(partPaid);
     await addLine(till, partPaid);
-    expect((await move(till, other, moved.id, partPaid, 2)).status).toBe(200);
+    expect((await move(till, other, moved.id, partPaid, 2)).status).toBe(201);
     expect(await orderOf(till, partPaid)).toMatchObject({ total: 2000 });
   });
 });

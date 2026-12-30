@@ -9,7 +9,7 @@ import type { AppEnv } from "#/types/app-env";
 const app = new Hono<AppEnv>();
 
 app.post(
-  "/orders/:orderId/lines/:lineId/split",
+  "/orders/:orderId/lines/:lineId/splits",
   zValidator("param", OrderLineParamSchema),
   zValidator("json", SplitOrderLineBodySchema),
   async (c) => {

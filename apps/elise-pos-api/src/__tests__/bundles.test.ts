@@ -275,7 +275,7 @@ describe("selling a bundle", () => {
 const command = (version: number) => ({ commandId: test.deps.newId<"Command">(), version });
 
 const move = (till: Till, order: string, lineId: string | undefined, toOrderId: string) =>
-  till.post(`/terminal/orders/${order}/lines/${lineId}/move`, { toOrderId, ...command(2) });
+  till.post(`/terminal/orders/${order}/lines/${lineId}/transfers`, { toOrderId, ...command(2) });
 
 describe("changing a bundle's lines", () => {
   it("splits a component line's net and keeps its bundle", async () => {
@@ -287,7 +287,7 @@ describe("changing a bundle's lines", () => {
     await sell(till, order, sent);
     const part = { newLineId: test.deps.newId<"OrderLine">(), quantity: 1, ...command(2) };
     const bundle = { id: sent.id, skuId: pack.skuId };
-    expect(await till.post(`/terminal/orders/${order}/lines/${sent.lineIds[0]}/split`, part)).toMatchObject({
+    expect(await till.post(`/terminal/orders/${order}/lines/${sent.lineIds[0]}/splits`, part)).toMatchObject({
       body: {
         data: {
           total: 2501,
@@ -307,7 +307,7 @@ describe("changing a bundle's lines", () => {
     const [first, second] = [await openOrder(till), await openOrder(till, 2)];
     const sent = saleOf(pack, 3);
     await sell(till, first, sent);
-    expect(await move(till, first, sent.lineIds[0], second)).toMatchObject({ status: 200 });
+    expect(await move(till, first, sent.lineIds[0], second)).toMatchObject({ status: 201 });
     expect(await sell(till, first, sent)).toMatchObject({ status: 201, body: { data: { total: 40000 } } });
   });
 

@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+.output/
+
+# OS files
+.DS_Store
+
+# Local env files
+.env
+.env.local
+.env.*.local
+.dev.vars
+.dev.vars.*
+
+# Databases
+*.db
+*.db-journal
+
+# Caches
+.pnpm-store/
+.turbo/
+.wrangler/
+
+# Local notes and files that must stay private
+*.local.md
+local/
+
+# Local Claude files
+.claude/worktrees/
+.claude/settings.local.json

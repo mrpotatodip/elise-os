@@ -1,0 +1,122 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { defineConfig, type OxlintOverride } from "oxlint";
+
+type Manifest = { name: string; dependencies?: Record<string, string> };
+
+const FORBID_DEEP_IMPORT = {
+  group: ["@repo/*/*", "@repo/*/**"],
+  message:
+    "Import a package from its name only (`@repo/core`), never a file inside it. What a package does not export, others cannot use (core-and-modules 2.2).",
+};
+
+// -----
+// The core and every module are the folders under packages/ that are not lint
+// plugins. Each may import only the @repo packages its package.json lists, so the
+// dependency direction lives in one place: the core lists none, the POS lists the
+// core, and golf lists the core and the POS (core-and-modules 2.1).
+// -----
+const DOMAIN_PACKAGES = readdirSync(new URL("packages", import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && !entry.name.startsWith("oxlint-"))
+  .map((entry) => entry.name);
+
+const domainOverride = (folder: string): OxlintOverride => {
+  const manifest: Manifest = JSON.parse(
+    readFileSync(new URL(`packages/${folder}/package.json`, import.meta.url), "utf8"),
+  );
+  const allowed = Object.keys(manifest.dependencies ?? {}).filter((name) => name.startsWith("@repo/"));
+  const listed = allowed.length
+    ? allowed.map((name) => `\`${name}\``).join(", ")
+    : "none, so it imports no other package";
+  return {
+    files: [`packages/${folder}/**`],
+    rules: {
+      "domain/no-float-money": "error",
+      "domain/no-ambient-time-or-randomness": "error",
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@repo/*", ...allowed.map((name) => `!${name}`)],
+              message: `${manifest.name} imports only the @repo packages its package.json lists: ${listed}. It imports its own files by relative path (core-and-modules 2.1).`,
+            },
+            FORBID_DEEP_IMPORT,
+          ],
+        },
+      ],
+    },
+  };
+};
+
+export default defineConfig({
+  ignorePatterns: ["packages/oxlint-*/**", "**/node_modules/**", "**/dist/**"],
+  plugins: ["typescript", "unicorn", "oxc", "vitest", "promise", "node"],
+  categories: {
+    correctness: "error",
+    suspicious: "error",
+  },
+  jsPlugins: [
+    { name: "anti-slop", specifier: "./packages/oxlint-anti-slop/index.ts" },
+    { name: "anti-slop-effect", specifier: "./packages/oxlint-effect/index.ts" },
+    { name: "domain", specifier: "./packages/oxlint-domain/index.ts" },
+  ],
+  rules: {
+    "anti-slop/no-chained-type-assertions": "error",
+    "anti-slop/no-conditional-empty-object-spread": "error",
+    "anti-slop/no-known-value-widening": "error",
+    "anti-slop/no-module-mocking": "error",
+    "anti-slop/no-object-parameters": "error",
+    "anti-slop/no-reflect-apply": "error",
+    "anti-slop/no-reflect-get": "error",
+    "anti-slop/no-runtime-typeof": "error",
+    "anti-slop/no-shape-in-symbol-names": "error",
+    "anti-slop/no-unknown-parameters": "error",
+    "anti-slop/no-unknown-returns": "error",
+    "anti-slop/no-unknown-type-aliases": "error",
+    "anti-slop/no-unlisted-comments": "error",
+    "anti-slop/no-unsafe-dictionary-type": "error",
+    "anti-slop/no-widen-then-assert": "error",
+    "anti-slop/require-safety-comment-for-type-assertion": "error",
+    "anti-slop-effect/no-effect-catch-all": "error",
+    "anti-slop-effect/no-effect-run-outside-runner": "error",
+    "anti-slop-effect/no-throw-in-effect-gen": "error",
+    "anti-slop-effect/require-try-promise-catch": "error",
+    "anti-slop-effect/require-return-yield-error": "error",
+    "anti-slop-effect/require-tagged-error-name": "error",
+    "typescript/consistent-type-definitions": ["error", "type"],
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    eqeqeq: "error",
+    "no-console": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "node/no-process-env": "error",
+    "no-restricted-imports": ["error", { patterns: [FORBID_DEEP_IMPORT] }],
+  },
+  overrides: [
+    ...DOMAIN_PACKAGES.map(domainOverride),
+    {
+      files: ["**/__tests__/**"],
+      rules: {
+        "domain/no-float-money": "off",
+        "domain/no-ambient-time-or-randomness": "off",
+        "anti-slop-effect/no-effect-catch-all": "off",
+        "anti-slop-effect/no-effect-run-outside-runner": "off",
+        "anti-slop-effect/no-throw-in-effect-gen": "off",
+        "anti-slop-effect/require-try-promise-catch": "off",
+        "vitest/expect-expect": "error",
+        "vitest/no-conditional-expect": "error",
+        "vitest/no-disabled-tests": "error",
+        "vitest/no-focused-tests": "error",
+        "vitest/no-identical-title": "error",
+        "vitest/no-restricted-matchers": [
+          "error",
+          {
+            toMatchSnapshot: "No snapshot tests (General 3.1).",
+            toMatchInlineSnapshot: "No snapshot tests (General 3.1).",
+          },
+        ],
+      },
+    },
+  ],
+});

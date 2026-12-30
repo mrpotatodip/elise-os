@@ -1,7 +1,7 @@
 import { Effect } from "effect";
-import { findDuplicates, insertParty, readParty, searchParties, updateParty } from "@repo/db";
+import { findDuplicates, insertParty, listParties, readParty, updateParty } from "@repo/db";
 
-import type { CreatedParty, CreatePartyBody, Party, PartyListItem, UpdatePartyBody } from "@repo/contracts";
+import type { CreatedParty, CreatePartyBody, Party, PartyListQuery, PartyPage, UpdatePartyBody } from "@repo/contracts";
 import type { NewParty, StaffContext, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
@@ -9,8 +9,12 @@ import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 
 import { toAddress, toContact, toTaxId } from "./party-rows";
 
-export const listPartiesSvc = (tx: Tx, staff: StaffContext, text: string): Effect.Effect<PartyListItem[], DbError> =>
-  dbQuery(() => searchParties(tx, staff.tenantId, text));
+export const listPartiesSvc = (
+  tx: Tx,
+  staff: StaffContext,
+  { q = "", role, page }: PartyListQuery,
+): Effect.Effect<PartyPage, DbError> =>
+  dbQuery(() => listParties(tx, staff.tenantId, { text: q, customersOnly: role === "customer", page }));
 
 export const getPartySvc = (tx: Tx, staff: StaffContext, partyId: string): Effect.Effect<Party, DbError | NotFound> =>
   Effect.gen(function* () {

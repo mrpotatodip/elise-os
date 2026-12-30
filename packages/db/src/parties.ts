@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, ilike, or, sql } from "drizzle-orm";
 
 import type { Id } from "@repo/core";
 
@@ -140,26 +140,35 @@ const namedLike = (tenantId: Id<"Tenant">, text: string) => {
   return and(eq(parties.tenantId, tenantId), eq(parties.archived, false), ilike(parties.displayName, `%${literal}%`));
 };
 
-export function searchParties(tx: Tx, tenantId: Id<"Tenant">, text: string) {
-  return tx
-    .select(lookupColumns)
-    .from(parties)
-    .where(namedLike(tenantId, text))
-    .orderBy(asc(parties.displayName), asc(parties.id))
-    .limit(LOOKUP_LIMIT);
-}
+const isCustomer = and(eq(partyCustomers.tenantId, parties.tenantId), eq(partyCustomers.partyId, parties.id));
 
 export function searchCustomers(tx: Tx, tenantId: Id<"Tenant">, text: string) {
   return tx
     .select(lookupColumns)
     .from(parties)
-    .innerJoin(
-      partyCustomers,
-      and(eq(partyCustomers.tenantId, parties.tenantId), eq(partyCustomers.partyId, parties.id)),
-    )
+    .innerJoin(partyCustomers, isCustomer)
     .where(namedLike(tenantId, text))
     .orderBy(asc(parties.displayName), asc(parties.id))
     .limit(LOOKUP_LIMIT);
+}
+
+type PartyFilter = { readonly text: string; readonly customersOnly: boolean; readonly page: number };
+
+export async function listParties(tx: Tx, tenantId: Id<"Tenant">, { text, customersOnly, page }: PartyFilter) {
+  const customers = tx
+    .select({ found: sql`1` })
+    .from(partyCustomers)
+    .where(isCustomer);
+  const matching = and(namedLike(tenantId, text), customersOnly ? exists(customers) : undefined);
+  const items = await tx
+    .select(lookupColumns)
+    .from(parties)
+    .where(matching)
+    .orderBy(asc(parties.displayName), asc(parties.id))
+    .limit(LOOKUP_LIMIT)
+    .offset((page - 1) * LOOKUP_LIMIT);
+  const [counted] = await tx.select({ total: count() }).from(parties).where(matching);
+  return { items, total: counted?.total ?? 0 };
 }
 
 const relationshipColumns = {

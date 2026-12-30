@@ -15,6 +15,7 @@ import {
 import { ApiFailure, apiClient } from "#/lib/api-client";
 
 import { dashboardCatalogueApi } from "./dashboard-catalogue-api.ts";
+import { dashboardCustomerApi } from "./dashboard-customer-api.ts";
 import { dashboardImportApi } from "./dashboard-import-api.ts";
 import { dashboardPriceApi } from "./dashboard-price-api.ts";
 import { dashboardRoleApi } from "./dashboard-role-api.ts";
@@ -39,6 +40,7 @@ export const dashboardApi = (send: typeof fetch) => {
 
   return {
     catalogue: dashboardCatalogueApi(send),
+    customers: dashboardCustomerApi(send),
     prices: dashboardPriceApi(send),
     importCsv: dashboardImportApi(send),
     roles: dashboardRoleApi(send),

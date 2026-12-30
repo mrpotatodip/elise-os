@@ -33,6 +33,19 @@ export const signIn = async (name: RegExp = /Ana Reyes/u, pin = "4821") => {
   enterPin(pin);
 };
 
+// -----
+// The account menu is drawn again when the terminal copy loads, so wait for it
+// before opening the menu.
+// -----
+export const signOut = async () => {
+  await screen.findByRole("heading", { name: / is signed in$/u });
+  await waitFor(() => {
+    if (screen.queryByText("Loading…") !== null) throw new Error("Still loading");
+  });
+  await press(/, account$/u);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
+};
+
 export const actions = () =>
   within(screen.getByRole("region", { name: "Actions" }))
     .queryAllByRole("listitem")

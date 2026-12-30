@@ -8,7 +8,7 @@ import { deviceRecords } from "./device-records.ts";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { fakeLocks } from "./fake-locks.ts";
 import { verifierHash } from "./fake-verifier.ts";
-import { cleanup, connection, enterPin, press, signIn, type } from "./till.ts";
+import { cleanup, connection, enterPin, press, signIn, signOut, type } from "./till.ts";
 
 afterEach(cleanup);
 
@@ -27,7 +27,7 @@ const offlineAtSignIn = async (api = fakeApi(), on = device()) => {
   await press("Pair");
   await signIn();
   await screen.findByRole("button", { name: "Open shift" });
-  await press("Sign out");
+  await signOut();
   connection(api.network, true);
   return { api, on, view };
 };
@@ -234,7 +234,7 @@ describe("five wrong tries", () => {
     await wrongTries(2, /Ana Reyes/u);
     await signIn(/Ana Reyes/u, "4821");
     await signedIn("Ana Reyes");
-    await press("Sign out");
+    await signOut();
 
     await wrongTries(4, /Ana Reyes/u);
     await signIn(/Ana Reyes/u, "4821");

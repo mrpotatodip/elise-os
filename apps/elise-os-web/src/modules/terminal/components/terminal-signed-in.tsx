@@ -1,31 +1,54 @@
 import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
-
-import { Button } from "#/components/ui/button";
+import type { ReactNode } from "react";
 
 import { useSuspenseTerminalTill } from "../hooks/use-terminal-till.ts";
+import { TerminalAccountMenu } from "./terminal-account-menu.tsx";
+import { TerminalScreen } from "./terminal-screen.tsx";
 import { TerminalSell } from "./terminal-sell.tsx";
+import { TerminalSyncStatus } from "./terminal-sync-status.tsx";
 
 export type TerminalSignedInProps = {
   readonly pairing: PairedTerminal;
   readonly staff: TerminalStaffListItem;
+  readonly offline: boolean;
+  readonly problem: ReactNode;
+  readonly onSeen: (commandId: string) => void;
   readonly onSignOut: () => void;
 };
 
-export function TerminalSignedIn({ pairing, staff, onSignOut }: TerminalSignedInProps) {
+export function TerminalSignedIn({ pairing, staff, offline, problem, onSeen, onSignOut }: TerminalSignedInProps) {
   const till = useSuspenseTerminalTill();
+  const account = (
+    <>
+      <h1 className="sr-only">{staff.name} is signed in</h1>
+      <TerminalSyncStatus queue={till.queue} offline={offline} onSeen={onSeen} />
+      <TerminalAccountMenu
+        name={staff.name}
+        place={`${pairing.store.name} · ${pairing.terminal.code}`}
+        onSignOut={onSignOut}
+      />
+    </>
+  );
+
+  if (till.copy !== null) {
+    return (
+      <TerminalSell
+        key={staff.id}
+        pairing={pairing}
+        staffId={staff.id}
+        copy={till.copy}
+        queued={till.queue}
+        account={account}
+        problem={problem}
+      />
+    );
+  }
+
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">{staff.name} is signed in</h1>
-        <Button variant="secondary" onClick={onSignOut}>
-          Sign out
-        </Button>
-      </div>
-      {till.copy === null ? (
-        <p role="status">This terminal has no terminal copy yet. Connect to the network to download it.</p>
-      ) : (
-        <TerminalSell key={staff.id} pairing={pairing} staffId={staff.id} copy={till.copy} queued={till.queue} />
-      )}
-    </div>
+    <TerminalScreen account={account} problem={problem}>
+      <p role="status" className="p-6">
+        This terminal has no terminal copy yet. Connect to the network to download it.
+      </p>
+    </TerminalScreen>
   );
 }

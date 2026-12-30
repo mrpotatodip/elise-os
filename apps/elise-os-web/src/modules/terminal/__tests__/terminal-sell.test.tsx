@@ -7,7 +7,7 @@ import { deviceStore } from "../utils/terminal-device-store.ts";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { partPaidShare, withPersonRule } from "./fake-copy.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { actions, cleanup, connection, press, signIn, type } from "./till.ts";
+import { actions, cleanup, connection, press, signIn, signOut, type } from "./till.ts";
 
 afterEach(cleanup);
 
@@ -208,7 +208,7 @@ describe("a queue that is not empty", () => {
     const { api } = await atTheTill();
     connection(api.network, true);
     await openShift("0");
-    await press("Sign out");
+    await signOut();
     const unpair = await screen.findByRole("button", { name: "Unpair this terminal" });
     expect(unpair.hasAttribute("disabled")).toBe(true);
     expect(actions()).toEqual(["Open shift · waiting"]);
@@ -240,7 +240,7 @@ describe("a refused action", () => {
     await type("Opening float", "0");
     await press("Open shift");
     await waitFor(() => expect(actions()[0]).toContain("refused"));
-    await press("Sign out");
+    await signOut();
     expect(screen.queryByRole("button", { name: "Seen" })).toBeNull();
 
     await signIn();
@@ -302,7 +302,7 @@ describe("a revoked terminal", () => {
   const revoked = async () => {
     const till = await atTheTill();
     await openShift("0");
-    await press("Sign out");
+    await signOut();
     connection(till.api.network, true);
     till.api.revoke();
     connection(till.api.network, false);

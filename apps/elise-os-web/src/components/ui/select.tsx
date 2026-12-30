@@ -8,7 +8,7 @@ export function Select({ className, ...props }: SelectProps) {
   return (
     <select
       className={cn(
-        "min-h-12 w-full rounded-xl border border-border bg-card px-4 text-base focus-visible:outline-2 focus-visible:outline-ring",
+        "min-h-11 w-full rounded-lg border border-border bg-card px-4 text-base focus-visible:outline-2 focus-visible:outline-ring",
         className,
       )}
       {...props}

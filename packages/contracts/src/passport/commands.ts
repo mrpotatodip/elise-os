@@ -2,10 +2,17 @@ import { z } from "zod";
 
 import { syncEnvelope } from "../sync/envelope.ts";
 import { OpenPassportBodySchema } from "./dto.ts";
+import { LendLockerKeyBodySchema, LostKeyLineBodySchema } from "./locker-key.ts";
+
+const onPassport = { ...syncEnvelope, orderId: z.uuidv7() };
+const onLoan = { ...onPassport, loanId: z.uuidv7() };
 
 // -----
 // The golf module's own queued actions (ADR 0024).
 // -----
 export const GOLF_SYNC_COMMANDS = [
   z.strictObject({ ...syncEnvelope, type: z.literal("golf.open_passport"), body: OpenPassportBodySchema }),
+  z.strictObject({ ...onPassport, type: z.literal("golf.lend_locker_key"), body: LendLockerKeyBodySchema }),
+  z.strictObject({ ...onLoan, type: z.literal("golf.return_locker_key") }),
+  z.strictObject({ ...onLoan, type: z.literal("golf.lose_locker_key"), body: LostKeyLineBodySchema }),
 ] as const;

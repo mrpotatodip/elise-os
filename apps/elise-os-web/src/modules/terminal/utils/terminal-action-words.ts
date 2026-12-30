@@ -19,6 +19,11 @@ const REASONS = new Map([
   ["PAPER_SERIAL_TAKEN", "another passport already had this paper serial"],
   ["PASSPORT_NUMBER_TAKEN", "another passport already had this number"],
   ["MODULE_OFF", "the module is off for this business"],
+  ["LOCKER_KEY_OUT", "a locker key was out, so the order was not paid"],
+  ["LOCKER_KEY_ALREADY_OUT", "the passport already had a locker key out"],
+  ["LOCKER_KEY_RETURNED", "the key had already been returned"],
+  ["LOCKER_KEY_LOST", "the key had already been marked lost"],
+  ["LOST_KEY_SKU_CHANGED", "the lost-key item had changed"],
 ]);
 
 const reason = (code: string) => REASONS.get(code) ?? code;

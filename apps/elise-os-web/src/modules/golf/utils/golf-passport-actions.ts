@@ -1,4 +1,4 @@
-import type { Holes, SyncCommand, TerminalCopy } from "@repo/contracts";
+import type { Holes, LockerKey, SyncCommand, TerminalCopy } from "@repo/contracts";
 import { businessDateOf, parseInstant, parseLocalTime, parseTimeZone } from "@repo/core";
 import { nextPassportCount, passportNumber, type PassportCount } from "@repo/golf";
 
@@ -15,18 +15,25 @@ export type PassportAction = PassportDetails & { readonly type: "passport.open";
 // -----
 // What the register shows of an order's passport.
 // -----
-export type TillPassport = { readonly number: string; readonly paperSerial: string };
+export type TillPassport = {
+  readonly number: string;
+  readonly paperSerial: string;
+  readonly lockerKey: LockerKey | null;
+};
 
 export const NO_PASSPORTS: PassportCount = { date: "", count: 0 };
 
 export const passportIn = (copy: TerminalCopy, orderId: string): TillPassport | null => {
   const passport = copy.golf?.passports.find((each) => each.orderId === orderId);
-  return passport === undefined ? null : { number: passport.number, paperSerial: passport.paperSerial };
+  if (passport === undefined) return null;
+  const { number, paperSerial, lockerKey } = passport;
+  return { number, paperSerial, lockerKey };
 };
 
 export const queuedPassport = ({ body }: Extract<SyncCommand, { type: "golf.open_passport" }>): TillPassport => ({
   number: body.passportNumber,
   paperSerial: body.paperSerial,
+  lockerKey: null,
 });
 
 // -----

@@ -31,7 +31,8 @@ The paper passport stays. Staff type its pre-printed serial into the system, and
 
 - The player pays at check-out. An early payment is allowed; later items go on a linked order.
 - Check-out is the payment. "Check out by" is the staff who took it.
-- Only an unreturned locker key blocks payment. Marking it lost sells the lost-key SKU.
+- Only an unreturned locker key blocks payment. Marking it lost sells the lost-key SKU, which is the SKU with the `lost_key` charge type.
+- A queued payment for an order with a key out is money already taken: it is kept as store credit and flagged.
 - The cart fee is per player. Two players sharing a cart carry the same cart number.
 - **Extending 9 to 18** sells an extension SKU for each fee, priced as the difference, and updates the round's holes. Paid lines are not changed.
 - Cancelling voids the round's lines on an unpaid order. A paid order stays as it is.

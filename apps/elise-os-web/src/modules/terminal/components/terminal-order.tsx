@@ -1,9 +1,12 @@
 import type { TerminalCopy } from "@repo/contracts";
 
+import { GolfLockerKey } from "#/modules/golf";
+
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { cashTender, changeOf } from "../utils/terminal-actions.ts";
 import { skuName } from "../utils/terminal-catalogue.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
+import { paymentRefusalOf } from "../utils/terminal-payment-check.ts";
 import { dueOf, totalOf, type TillLine, type TillOrder } from "../utils/terminal-view.ts";
 import { TerminalAmountForm } from "./terminal-amount-form.tsx";
 
@@ -31,6 +34,8 @@ const cashSuggestions = (due: number) => [
 
 export function TerminalOrder({ copy, order, queue, onPaid }: TerminalOrderProps) {
   const due = dueOf(order);
+  const refusal = paymentRefusalOf(order);
+  const orderId = order.id;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b border-dashed p-5">
@@ -41,6 +46,15 @@ export function TerminalOrder({ copy, order, queue, onPaid }: TerminalOrderProps
           </p>
         )}
         {order.externalId === null ? null : <p className="break-all text-sm">External ID {order.externalId}</p>}
+        {order.passport === null ? null : (
+          <GolfLockerKey
+            lockerKey={order.passport.lockerKey}
+            pending={queue.isPending}
+            onLend={(keyNumber) => queue.mutate({ type: "key.lend", orderId, keyNumber })}
+            onReturn={() => queue.mutate({ type: "key.return", orderId })}
+            onLose={() => queue.mutate({ type: "key.lose", orderId })}
+          />
+        )}
       </div>
       <ul className="min-h-24 flex-1 overflow-y-auto px-5">
         {order.lines
@@ -59,7 +73,9 @@ export function TerminalOrder({ copy, order, queue, onPaid }: TerminalOrderProps
             Paid {formatAmount(order.paid)}, due {formatAmount(due)}
           </p>
         )}
-        {due <= 0 ? null : cashTender(copy) === null ? (
+        {refusal !== null ? (
+          <p role="alert">{refusal.message}</p>
+        ) : due <= 0 ? null : cashTender(copy) === null ? (
           <p role="alert">No cash tender type yet, so no payment can be taken. Ask a manager to add one.</p>
         ) : (
           <TerminalAmountForm

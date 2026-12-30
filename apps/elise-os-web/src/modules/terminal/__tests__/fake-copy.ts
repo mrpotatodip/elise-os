@@ -104,6 +104,22 @@ export const withPersonRule = (copy: TerminalCopy, needs: "item" | "choice" | "b
   };
 };
 
+type LockerKey = NonNullable<NonNullable<TerminalCopy["golf"]>["passports"][number]["lockerKey"]>;
+
+const withLockerKey = (
+  copy: TerminalCopy,
+  orderId: string,
+  change: (key: LockerKey | null) => LockerKey | null,
+): TerminalCopy => {
+  if (copy.golf === null) return copy;
+  const passports = copy.golf.passports.map((passport) =>
+    passport.orderId === orderId ? { ...passport, lockerKey: change(passport.lockerKey) } : passport,
+  );
+  return { ...copy, golf: { ...copy.golf, passports } };
+};
+
+const closedAs = (status: "returned" | "lost") => (key: LockerKey | null) => (key === null ? null : { ...key, status });
+
 // -----
 // The next terminal copy holds what the server accepted, as far as these tests
 // read it back.
@@ -137,9 +153,28 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         lines: [],
       };
       const round = { state: "checked_in" as const, holes, cartNumber, teeTime };
-      const passport = { orderId, number: passportNumber, paperSerial, playerId, round };
-      const golf = { passports: [...(copy.golf?.passports ?? []), passport] };
+      const passport = { orderId, number: passportNumber, paperSerial, playerId, round, lockerKey: null };
+      const golf = {
+        lostKeySkuId: copy.golf?.lostKeySkuId ?? null,
+        passports: [...(copy.golf?.passports ?? []), passport],
+      };
       return { ...copy, golf, openOrders: [...copy.openOrders, order] };
+    }
+    case "golf.lend_locker_key": {
+      const { id: loanId, keyNumber: number } = command.body;
+      return withLockerKey(copy, command.orderId, () => ({ id: loanId, number, status: "out" }));
+    }
+    case "golf.return_locker_key":
+      return withLockerKey(copy, command.orderId, closedAs("returned"));
+    case "golf.lose_locker_key": {
+      const { id: lineId, skuId, unitPrice, standardPrice, priceRowId, priceDataVersion } = command.body;
+      const line = { id: lineId, skuId, unitPrice, standardPrice, priceRowId, priceDataVersion };
+      const body = { ...line, quantity: 1, modifiers: [] };
+      return accepted(withLockerKey(copy, command.orderId, closedAs("lost")), {
+        ...command,
+        type: "order.add_line",
+        body,
+      });
     }
     case "shift.open": {
       const { id: shiftId, openingFloat } = command.body;

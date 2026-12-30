@@ -52,7 +52,13 @@ const currentSale = (
     return { sale, data };
   });
 
-const addLine = (deps: AppDeps, tx: Tx, terminal: TerminalRef, staff: StaffContext, command: LineCommand): Flags =>
+const addLine = (
+  deps: AppDeps,
+  tx: Tx,
+  terminal: TerminalRef,
+  staff: StaffContext,
+  command: Pick<LineCommand, "orderId" | "body">,
+): Flags =>
   Effect.gen(function* () {
     const { orderId, body } = command;
     const { standardPrice, unitPrice, priceRowId, modifiers, ...line } = body;
@@ -101,7 +107,11 @@ export const applyCommandSvc = (
   staff: StaffContext,
   command: SyncCommand,
 ): Effect.Effect<string[], WriteError> => {
-  if (isGolfCommand(command)) return applyGolfCommandSvc(deps, tx, terminal, staff, command);
+  if (isGolfCommand(command)) {
+    return applyGolfCommandSvc(deps, tx, terminal, staff, command, (orderId, body) =>
+      addLine(deps, tx, terminal, staff, { orderId, body }),
+    );
+  }
   const { commandId } = command;
   switch (command.type) {
     case "shift.open":

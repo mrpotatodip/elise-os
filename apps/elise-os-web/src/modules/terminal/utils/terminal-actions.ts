@@ -2,12 +2,20 @@ import { SyncCommandSchema, type TenderType, type TerminalCopy } from "@repo/con
 import { idAt, parseInstant } from "@repo/core";
 import { checkPicks, checkSale, meetsCustomerRule } from "@repo/pos";
 
-import { nextPassport, serialHolder, type PassportAction } from "#/modules/golf";
+import {
+  lockerKeyDraft,
+  LockerKeyRefusal,
+  nextPassport,
+  serialHolder,
+  type LockerKeyAction,
+  type PassportAction,
+} from "#/modules/golf";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 import { skuName } from "./terminal-catalogue.ts";
 import type { Till } from "./terminal-device-store.ts";
 import { formatAmount } from "./terminal-money.ts";
+import { paymentRefusalOf } from "./terminal-payment-check.ts";
 import { orderPrices } from "./terminal-pricing.ts";
 import { dueOf, tillView, type TillOrder, type TillView } from "./terminal-view.ts";
 
@@ -32,7 +40,8 @@ export type TillAction =
     }
   | { readonly type: "item.add"; readonly orderId: string; readonly skuId: string; readonly choiceIds: string[] }
   | { readonly type: "cash.pay"; readonly orderId: string; readonly tendered: number }
-  | PassportAction;
+  | PassportAction
+  | LockerKeyAction;
 
 export type Signer = { readonly staffId: string; readonly terminalCode: string };
 
@@ -110,6 +119,8 @@ const addItem = (
 const payCash = (copy: TerminalCopy, view: TillView, order: TillOrder, tendered: number) => {
   const tender = cashTender(copy);
   if (tender === null) throw new TillRefusal("This business has no cash tender type yet");
+  const refusal = paymentRefusalOf(order);
+  if (refusal !== null) throw new TillRefusal(refusal.message);
   const amount = dueOf(order);
   const allocation = { orderId: order.id, kind: "charge" as const, amount, version: order.version };
   const check = checkSale({ tender, amount, tendered, reference: null, allocations: [allocation] });
@@ -153,6 +164,21 @@ const openPassport = (view: TillView, action: PassportAction, number: string, pa
   return { label: `Open passport ${passportNumber}`, type: "golf.open_passport" as const, body };
 };
 
+const lockerKey = (copy: TerminalCopy, order: TillOrder, action: LockerKeyAction, at: number) => {
+  if (order.passport === null) throw new TillRefusal("Only a passport takes a locker key");
+  const lost = {
+    skuId: copy.golf?.lostKeySkuId ?? null,
+    priceDataVersion: copy.prices.version,
+    price: orderPrices(copy, order, at).price,
+  };
+  try {
+    const drafted = lockerKeyDraft(order.passport.lockerKey, action, lost, newId);
+    return { ...drafted, label: `${drafted.label} on ${order.number}` };
+  } catch (error) {
+    throw error instanceof LockerKeyRefusal ? new TillRefusal(error.message) : error;
+  }
+};
+
 type NextNumbers = { readonly order: string; readonly passport: string };
 
 const draft = (copy: TerminalCopy, view: TillView, action: TillAction, next: NextNumbers, at: number) => {
@@ -184,6 +210,10 @@ const draft = (copy: TerminalCopy, view: TillView, action: TillAction, next: Nex
       return addItem(copy, orderIn(view, action.orderId), action, at);
     case "cash.pay":
       return payCash(copy, view, orderIn(view, action.orderId), action.tendered);
+    case "key.lend":
+    case "key.return":
+    case "key.lose":
+      return lockerKey(copy, orderIn(view, action.orderId), action, at);
   }
 };
 

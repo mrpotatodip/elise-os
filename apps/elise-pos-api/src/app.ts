@@ -11,7 +11,7 @@ import auth from "#/modules/auth";
 import catalogue from "#/modules/catalogue";
 import customerGroups from "#/modules/customer-groups";
 import customers, { tillCustomers } from "#/modules/customers";
-import golf from "#/modules/golf";
+import golf, { golfSetup } from "#/modules/golf";
 import invites from "#/modules/invites";
 import me from "#/modules/me";
 import orders from "#/modules/orders";
@@ -91,6 +91,8 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/pos", prices);
   app.route("/pos", tenderTypes);
   app.route("/pos", syncActions);
+  app.use("/golf/skus/*", requireSession, tenantSession, requireModule("golf"), requirePermission("catalogue.manage"));
+  app.route("/golf", golfSetup);
 
   app.notFound(() => {
     throw new NotFoundError();

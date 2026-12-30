@@ -1,7 +1,7 @@
 import type { TerminalCopy } from "@repo/contracts";
 import { lineNet, orderTotal } from "@repo/pos";
 
-import { passportIn, queuedPassport, type TillPassport } from "#/modules/golf";
+import { type LockerKeyCommand, passportIn, queuedLockerKey, queuedPassport, type TillPassport } from "#/modules/golf";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 
@@ -72,6 +72,13 @@ const onOrder = (view: TillView, orderId: string, change: (order: TillOrder) => 
 const withLines = (view: TillView, orderId: string, lines: readonly TillLine[]) =>
   onOrder(view, orderId, (order) => ({ ...order, version: order.version + 1, lines: [...order.lines, ...lines] }));
 
+const withLockerKey = (view: TillView, command: LockerKeyCommand) =>
+  onOrder(view, command.orderId, (order) => {
+    const { passport } = order;
+    if (passport === null) return order;
+    return { ...order, passport: { ...passport, lockerKey: queuedLockerKey(passport.lockerKey, command) } };
+  });
+
 // -----
 // A customer added at the counter has no group of their own, so the tenant
 // default prices them (ADR 0014).
@@ -103,6 +110,15 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
       const passport = queuedPassport(command);
       const opened = { id, number, customerId, externalId: null, channelId: counterChannel(copy), passport };
       return { ...view, orders: [...view.orders, { ...opened, version: 1, paid: 0, lines: [] }] };
+    }
+    case "golf.lend_locker_key":
+    case "golf.return_locker_key":
+      return withLockerKey(view, command);
+    case "golf.lose_locker_key": {
+      const { id, skuId, unitPrice } = command.body;
+      const net = lineNet(unitPrice, [], 1);
+      const line = { id, skuId, quantity: 1, net, status: "active" as const, modifierSkuIds: [] };
+      return withLines(withLockerKey(view, command), command.orderId, [line]);
     }
     case "order.add_line": {
       const { id, skuId, quantity, unitPrice, modifiers } = command.body;

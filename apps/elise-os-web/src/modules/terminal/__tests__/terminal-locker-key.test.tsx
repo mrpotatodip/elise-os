@@ -1,0 +1,71 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import { IDBFactory } from "fake-indexeddb";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { TerminalMain } from "../components/terminal-main.tsx";
+import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
+import { IDS } from "./fake-copy.ts";
+import { fakeLocks } from "./fake-locks.ts";
+import { cleanup, connection, press, signIn, type } from "./till.ts";
+
+afterEach(cleanup);
+
+const KEY_OUT = "Locker key 12 is out: take it back or mark it lost";
+
+// -----
+// A passport with one ball on it, opened with the network off. The lost-key SKU
+// is the ball, so a lost key charges one more.
+// -----
+const checkedIn = async () => {
+  const api = fakeApi();
+  api.data.copy = { ...api.data.copy, golf: { passports: [], lostKeySkuId: IDS.ball } };
+  render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
+  await type("Pairing code", PAIRING_CODE);
+  await press("Pair");
+  await signIn();
+  await screen.findByRole("button", { name: "Open shift" });
+  connection(api.network, true);
+  await type("Opening float", "0");
+  await press("Open shift");
+  await press("New passport");
+  await press("New customer");
+  await type("Customer name", "Pat Cruz");
+  await press("Add customer");
+  await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
+  await type("Paper serial", "A-0001");
+  await press("Open passport");
+  await press(/^Ball/u);
+  await type("Locker key", "12");
+  await press("Give key");
+  return api;
+};
+
+const sentTypes = (api: ReturnType<typeof fakeApi>) => api.received.map((command) => command.type);
+
+describe("a locker key at the register", () => {
+  it("stops payment with a message until it is returned, offline", async () => {
+    const api = await checkedIn();
+    expect((await screen.findByRole("alert")).textContent).toBe(KEY_OUT);
+    expect(screen.queryByLabelText("Cash received")).toBeNull();
+
+    await press("Key returned");
+    await screen.findByLabelText("Cash received");
+    expect(screen.queryByText(KEY_OUT)).toBeNull();
+
+    connection(api.network, false);
+    await waitFor(() => expect(sentTypes(api)).toContain("golf.return_locker_key"));
+    expect(sentTypes(api)).toContain("golf.lend_locker_key");
+  });
+
+  it("marked lost adds the lost-key charge and lets the player pay", async () => {
+    const api = await checkedIn();
+    await press("Key lost");
+    await screen.findByLabelText("Cash received");
+    expect(screen.queryByText(KEY_OUT)).toBeNull();
+    expect(screen.getByText(/^Total /u).textContent).toBe("Total 501.00");
+
+    connection(api.network, false);
+    await waitFor(() => expect(sentTypes(api)).toContain("golf.lose_locker_key"));
+    await waitFor(() => expect(screen.getByText(/^Total /u).textContent).toBe("Total 501.00"));
+  });
+});

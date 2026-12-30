@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { LockerKeySchema } from "./locker-key.ts";
+
 // -----
 // The date at the store, the terminal's code and its count of the day, padded to
 // three digits and with no other leading zero.
@@ -38,9 +40,16 @@ export const PassportSchema = z.object({
     cartNumber: z.string().nullable(),
     teeTime: z.int().nullable(),
   }),
+  // -----
+  // The key that is out, else the last one lent.
+  // -----
+  lockerKey: LockerKeySchema.nullable().default(null),
 });
 
-export const GolfCopySchema = z.object({ passports: z.array(PassportSchema) });
+export const GolfCopySchema = z.object({
+  passports: z.array(PassportSchema),
+  lostKeySkuId: z.uuid().nullable().default(null),
+});
 
 export type RoundState = z.infer<typeof RoundStateSchema>;
 export type Holes = z.infer<typeof HolesSchema>;

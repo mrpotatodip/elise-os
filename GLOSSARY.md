@@ -311,6 +311,9 @@ _Avoid_: game, flight (for one player)
 The number pre-printed on the club's paper passport, typed into the passport so the two can be matched.
 _Avoid_: passport number (for the pre-printed number)
 
+**Locker key loan**:
+One locker key given to one passport, until it is returned or marked lost.
+
 **Caddie**:
 The golf party role of a person who carries for players and is paid a fee per round. A caddie does not sign in.
 

@@ -1,10 +1,12 @@
 import { Effect } from "effect";
 import {
+  findLostKeySku,
   findOrderCustomer,
   findPassport,
   findTerminalCode,
   insertPassport,
   isModuleOn,
+  listLockerKeys,
   listOpenPassports,
 } from "@repo/db";
 import { isPassportNumberOf, PASSPORT_ORDER_TYPE } from "@repo/golf";
@@ -18,12 +20,23 @@ import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 import { openOrderSvc } from "#/modules/orders/handlers/orders-svc";
 
-const toPassport = (row: PassportRow): Passport => {
+const toPassport = (row: PassportRow, keys: readonly LockerKeyRow[]): Passport => {
   const { orderId, number, paperSerial, playerId, state, holes, cartNumber, teeTime } = row;
   if (playerId === null) throw new Error("A passport's order has no customer");
   const round = { state, holes: HolesSchema.nullable().parse(holes), cartNumber, teeTime };
-  return { orderId, number, paperSerial, playerId, round };
+  const key = keys.find((each) => each.orderId === orderId);
+  const lockerKey = key === undefined ? null : { id: key.id, number: key.keyNumber, status: key.status };
+  return { orderId, number, paperSerial, playerId, round, lockerKey };
 };
+
+type LockerKeyRow = Awaited<ReturnType<typeof listLockerKeys>>[number];
+
+const withKeys = (tx: Tx, tenantId: TerminalRef["tenantId"], rows: readonly PassportRow[]) =>
+  Effect.gen(function* () {
+    const orderIds = rows.map((row) => row.orderId);
+    const keys = yield* dbQuery(() => listLockerKeys(tx, tenantId, orderIds));
+    return rows.map((row) => toPassport(row, keys));
+  });
 
 export const getPassportSvc = (
   tx: Tx,
@@ -33,7 +46,8 @@ export const getPassportSvc = (
   Effect.gen(function* () {
     const { tenantId, storeId } = terminal;
     const row = yield* dbQuery(() => findPassport(tx, tenantId, storeId, orderId));
-    return row === null ? yield* new NotFound() : toPassport(row);
+    const [passport] = row === null ? [] : yield* withKeys(tx, tenantId, [row]);
+    return passport ?? (yield* new NotFound());
   });
 
 const idTaken = () => new Refused({ status: 409, code: "ORDER_ID_TAKEN", message: "An order has this ID" });
@@ -77,5 +91,6 @@ export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCo
     const { tenantId, storeId } = terminal;
     if (!(yield* dbQuery(() => isModuleOn(tx, tenantId, "golf")))) return null;
     const rows = yield* dbQuery(() => listOpenPassports(tx, tenantId, storeId));
-    return { passports: rows.map(toPassport) };
+    const lostKeySkuId = yield* dbQuery(() => findLostKeySku(tx, tenantId));
+    return { passports: yield* withKeys(tx, tenantId, rows), lostKeySkuId };
   });

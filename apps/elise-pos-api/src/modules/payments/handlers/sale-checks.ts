@@ -7,6 +7,8 @@ import type { findTenderType, TerminalRef, Tx } from "@repo/db";
 import { type DbError, NotFound, Refused } from "#/lib/effect-runner";
 import { lockOrderCharges, orderIdsInLockOrder } from "#/lib/order-charges";
 
+import { paymentRefusalSvc } from "./payment-checks";
+
 export type SaleBody = Extract<CreatePaymentBody, { kind: "sale" }>;
 export type TenderRow = NonNullable<Awaited<ReturnType<typeof findTenderType>>>;
 
@@ -50,6 +52,8 @@ export const settleOrders = (
         const message = "A paid or void order takes no payment";
         return yield* new Refused({ status: 409, code: "ORDER_CLOSED", message });
       }
+      const blocked = yield* paymentRefusalSvc(tx, terminal, orderId);
+      if (blocked !== null) return yield* new Refused({ status: 409, ...blocked });
       const mine = allocations.filter((allocation) => allocation.orderId === orderId);
       if (mine.some((allocation) => allocation.version !== order.version)) {
         const message = "This order changed since the device read it";

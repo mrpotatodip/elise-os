@@ -4,8 +4,10 @@ import type { Id } from "@repo/core";
 
 import {
   accessRoles,
+  golfLockerKeys,
   golfPassports,
   golfRounds,
+  golfSkuChargeTypes,
   parties,
   partyAddresses,
   partyContacts,
@@ -380,4 +382,10 @@ async function seedOrder({ db }: TestDb, tenant: number, ids: SeededTenant) {
   });
   await db.insert(golfPassports).values({ tenantId, orderId, number: "270114-FD1-001", paperSerial: "A-0001" });
   await db.insert(golfRounds).values({ tenantId, orderId });
+  const loanId = idFor<"Command">(tenant, 60);
+  const issuedAt = new Date("2027-01-14T01:00:00Z");
+  await db
+    .insert(golfLockerKeys)
+    .values({ tenantId, id: loanId, orderId, keyNumber: "12", issuedBy: staffId, issuedAt });
+  await db.insert(golfSkuChargeTypes).values({ tenantId, skuId: ids.greenFee18, chargeType: "lost_key" });
 }

@@ -44,6 +44,25 @@ export async function insertRole(tx: Tx, tenantId: Id<"Tenant">, role: NewRole):
   await tx.insert(accessRoles).values({ tenantId, ...role });
 }
 
+export function listStaff(tx: Tx, tenantId: Id<"Tenant">) {
+  return tx
+    .select({
+      id: partyStaff.partyId,
+      name: parties.displayName,
+      roleId: partyStaff.roleId,
+      roleName: accessRoles.name,
+      storeIds: partyStaff.storeIds,
+      status: partyStaff.status,
+      endedAt: partyStaff.endedAt,
+      pinFailures: partyStaff.pinFailures,
+    })
+    .from(partyStaff)
+    .innerJoin(parties, and(eq(parties.tenantId, partyStaff.tenantId), eq(parties.id, partyStaff.partyId)))
+    .innerJoin(accessRoles, and(eq(accessRoles.tenantId, partyStaff.tenantId), eq(accessRoles.id, partyStaff.roleId)))
+    .where(eq(partyStaff.tenantId, tenantId))
+    .orderBy(asc(parties.displayName), asc(partyStaff.partyId));
+}
+
 const staffOf = (tenantId: Id<"Tenant">, staffId: string) =>
   and(eq(partyStaff.tenantId, tenantId), eq(partyStaff.partyId, staffId));
 
@@ -144,6 +163,15 @@ export async function setPinFailures(tx: Tx, tenantId: Id<"Tenant">, staffId: st
 
 export async function updateStaffPin(tx: Tx, tenantId: Id<"Tenant">, staffId: string, pinVerifier: string) {
   await tx.update(partyStaff).set({ pinVerifier, pinFailures: 0 }).where(staffOf(tenantId, staffId));
+}
+
+export async function updateStaffAccess(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  staffId: string,
+  access: Pick<NewStaff, "roleId" | "storeIds">,
+) {
+  await tx.update(partyStaff).set(access).where(staffOf(tenantId, staffId));
 }
 
 export async function setStaffEnded(tx: Tx, tenantId: Id<"Tenant">, staffId: string, endedAt: Date) {

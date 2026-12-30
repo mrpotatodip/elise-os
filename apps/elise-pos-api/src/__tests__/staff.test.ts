@@ -10,6 +10,7 @@ import { openTestApp, type TestApp } from "./harness.ts";
 type Tenant = Awaited<ReturnType<TestApp["addTenant"]>>;
 
 const StaffAnswerSchema = z.object({ data: StaffSchema });
+const StaffListAnswerSchema = z.object({ data: z.array(z.object({ name: z.string() })) });
 
 let test: TestApp;
 let acme: Tenant;
@@ -188,13 +189,17 @@ describe("a staff member without the staff permission", () => {
     const tenant = await test.addTenant("Clerks", "clerk@example.com");
     await test.query(sql`update access_roles set permissions = '{}' where tenant_id = ${tenant.tenantId}`);
     const clerk = await signedIn(tenant, "clerk@example.com");
-    const routes = [["POST", "/staff", tillStaff(tenant, "Friend")], ...onStaff(tenant.managerId)] as const;
+    const routes = [
+      ["POST", "/staff", tillStaff(tenant, "Friend")],
+      ["GET", "/staff", undefined],
+      ...onStaff(tenant.managerId),
+    ] as const;
     const refused = {
       status: 403,
       body: { data: null, error: { code: "FORBIDDEN", message: "Your permission role does not allow this" } },
     };
     const answers = await Promise.all(routes.map(([method, path, body]) => clerk.call(method, path, body)));
-    expect(answers).toEqual([refused, refused, refused, refused]);
+    expect(answers).toEqual([refused, refused, refused, refused, refused]);
   });
 });
 
@@ -336,6 +341,67 @@ describe("PATCH /staff/:staffId", () => {
   });
 });
 
+describe("PATCH /staff/:staffId for role and stores", () => {
+  it("changes either one and leaves the other", async () => {
+    const staffId = await addStaff("Mover");
+    const made = await manager.call("POST", "/permission-roles", { name: "Runner", permissions: [] });
+    const roleId = RoleAnswerSchema.parse(made.body).data.id;
+    expect(await manager.call("PATCH", `/staff/${staffId}`, { roleId })).toEqual({
+      status: 200,
+      body: {
+        data: { id: staffId, name: "Mover", roleId, storeIds: [acme.storeId], status: "active", endedAt: null },
+        error: null,
+      },
+    });
+    expect(await manager.call("PATCH", `/staff/${staffId}`, { storeIds: null })).toMatchObject({
+      status: 200,
+      body: { data: { roleId, storeIds: null } },
+    });
+    expect(await staffRow(staffId)).toMatchObject({ role_id: roleId, store_ids: null });
+  });
+
+  it("gives no role or stores to someone who then holds what the manager does not", async () => {
+    const { session, all, lead, bossId } = await supervised("patch-grant@example.com");
+    const boss = await staffRow(bossId);
+    expect(await session.call("PATCH", `/staff/${bossId}`, { storeIds: null })).toMatchObject(FORBIDDEN_GRANT);
+    expect(await staffRow(bossId)).toEqual(boss);
+    expect(await session.call("PATCH", `/staff/${bossId}`, { roleId: lead })).toMatchObject({ status: 200 });
+    expect(await session.call("PATCH", `/staff/${bossId}`, { roleId: all })).toMatchObject(FORBIDDEN_GRANT);
+    expect(await staffRow(bossId)).toMatchObject({ role_id: lead });
+  });
+
+  it("answers not found for another tenant's role or store, or a store outside the manager's", async () => {
+    const staffId = await addStaff("Stays");
+    const before = await staffRow(staffId);
+    expect(await manager.call("PATCH", `/staff/${staffId}`, { roleId: other.roleId })).toEqual(NOT_FOUND);
+    expect(await manager.call("PATCH", `/staff/${staffId}`, { storeIds: [other.storeId] })).toEqual(NOT_FOUND);
+    expect(await manager.call("PATCH", `/staff/${other.managerId}`, { storeIds: null })).toEqual(NOT_FOUND);
+    expect(await staffRow(staffId)).toEqual(before);
+    const { tenant, annex, session } = await scopedManager("patch-narrow@example.com");
+    const body = { name: "Ben", roleId: tenant.roleId, storeIds: [annex], pin: "4821" };
+    const ben = StaffAnswerSchema.parse((await session.call("POST", "/staff", body)).body).data.id;
+    expect(await session.call("PATCH", `/staff/${ben}`, { storeIds: null })).toEqual(NOT_FOUND);
+    expect(await session.call("PATCH", `/staff/${ben}`, { storeIds: [tenant.storeId] })).toEqual(NOT_FOUND);
+  });
+
+  it("changes nothing on an ended role", async () => {
+    const staffId = await addStaff("Already gone");
+    await manager.call("PATCH", `/staff/${staffId}`, { status: "ended" });
+    expect(await manager.call("PATCH", `/staff/${staffId}`, { storeIds: null })).toMatchObject({
+      status: 409,
+      body: { error: { code: "STAFF_ENDED" } },
+    });
+  });
+
+  it.each([{}, { storeIds: [] }, { status: "ended", storeIds: null }])("refuses the change %o", async (body) => {
+    const staffId = await addStaff(`Refused ${JSON.stringify(body)}`);
+    expect(await manager.call("PATCH", `/staff/${staffId}`, body)).toMatchObject({
+      status: 400,
+      body: { error: { code: "VALIDATION_ERROR" } },
+    });
+  });
+});
+
 const onStaff = (staffId: string) =>
   [
     ["PUT", `/staff/${staffId}/pin`, { pin: "1234" }],
@@ -366,5 +432,46 @@ describe("a staff route on a staff member out of the manager's reach", () => {
       onStaff(everywhere).map(([method, path, body]) => session.call(method, path, body)),
     );
     expect(answers).toEqual([NOT_FOUND, NOT_FOUND, NOT_FOUND]);
+  });
+});
+
+describe("GET /staff", () => {
+  it("lists each staff role by name with its role, stores, status and PIN lock", async () => {
+    const tenant = await test.addTenant("Listed", "listed@example.com");
+    const session = await signedIn(tenant, "listed@example.com");
+    const add = async (name: string) =>
+      StaffAnswerSchema.parse((await session.call("POST", "/staff", tillStaff(tenant, name))).body).data.id;
+    const [locked, left] = [await add("Ana Locked"), await add("Zed Left")];
+    await test.query(sql`update party_staff set pin_failures = 5 where party_id = ${locked}`);
+    await session.call("PATCH", `/staff/${left}`, { status: "ended" });
+    const listed = { roleId: tenant.roleId, roleName: "Manager", storeIds: [tenant.storeId] };
+    const ended = { status: "ended", endedAt: "2027-01-15T02:00:00.000Z" };
+    expect(await session.call("GET", "/staff")).toEqual({
+      status: 200,
+      body: {
+        data: [
+          { ...listed, id: locked, name: "Ana Locked", status: "active", endedAt: null, pinLocked: true },
+          expect.objectContaining({ id: tenant.managerId, storeIds: null, pinLocked: false }),
+          { ...listed, id: left, name: "Zed Left", ...ended, pinLocked: false },
+        ],
+        error: null,
+      },
+    });
+  });
+
+  it("leaves out staff the manager's stores do not cover", async () => {
+    const { tenant, annex, session } = await scopedManager("list-narrow@example.com");
+    const theirs = async (name: string, storeIds: string[]) => {
+      const partyId = await addParty(tenant, "person", name);
+      await test.query(sql`
+        insert into party_staff (tenant_id, party_id, role_id, store_ids)
+        values (${tenant.tenantId}, ${partyId}, ${tenant.roleId}, ${`{${storeIds.join(",")}}`}::uuid[])`);
+    };
+    await theirs("Annex only", [annex]);
+    await theirs("Both stores", [annex, tenant.storeId]);
+    const answer = await session.call("GET", "/staff");
+    const names = StaffListAnswerSchema.parse(answer.body).data.map((staff) => staff.name);
+    expect(names).toContain("Annex only");
+    expect(names).not.toContain("Both stores");
   });
 });

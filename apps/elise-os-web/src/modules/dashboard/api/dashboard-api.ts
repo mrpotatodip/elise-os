@@ -11,6 +11,8 @@ import {
 
 import { ApiFailure, apiClient } from "#/lib/api-client";
 
+import { dashboardStaffApi } from "./dashboard-staff-api.ts";
+
 const json = (method: string, body: string): RequestInit => ({
   method,
   headers: { "content-type": "application/json" },
@@ -29,6 +31,7 @@ export const dashboardApi = (send: typeof fetch) => {
     api(SelectedTenantSchema, "/me/tenant", json("PUT", JSON.stringify(SelectTenantBodySchema.parse({ tenantId }))));
 
   return {
+    ...dashboardStaffApi(send),
     selectTenant,
     signIn: (body: SignInBody) =>
       api(AcknowledgedSchema, "/auth/sign-in/email", json("POST", JSON.stringify(SignInBodySchema.parse(body)))),

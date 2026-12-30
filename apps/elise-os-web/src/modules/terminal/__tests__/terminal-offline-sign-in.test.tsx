@@ -54,6 +54,24 @@ describe("signing in with the network off", () => {
   });
 });
 
+describe("signing in while the web app answers and the API does not", () => {
+  it.each([
+    ["no envelope", () => new Response("Service Unavailable", { status: 503 })],
+    [
+      "the API's own error",
+      () => Response.json({ data: null, error: { code: "INTERNAL_ERROR", message: "Error" } }, { status: 500 }),
+    ],
+  ])("checks the staff PIN on the terminal (%s)", async (_, answer) => {
+    const { api, on, view } = await offlineAtSignIn();
+    view.unmount();
+    api.network.down = answer;
+    connection(api.network, false);
+    open(api, on);
+    await signIn(/Ana Reyes/u, "4821");
+    expect(await signedIn("Ana Reyes")).toBeTruthy();
+  });
+});
+
 describe("what the device keeps to check a staff PIN", () => {
   it("is a key that cannot be exported, and no staff PIN or verifier as the server sent it", async () => {
     const { on } = await offlineAtSignIn();

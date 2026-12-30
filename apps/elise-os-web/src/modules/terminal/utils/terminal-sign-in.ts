@@ -7,7 +7,7 @@ import type { TerminalApi } from "../api/terminal-api.ts";
 import type { DeviceStore } from "./terminal-device-store.ts";
 import type { Locks } from "./terminal-locks.ts";
 import { isSealedPin } from "./terminal-pin.ts";
-import { codeOf } from "./terminal-problems.ts";
+import { codeOf, isUnreachable } from "./terminal-problems.ts";
 import { heedRevocation } from "./terminal-revocation.ts";
 
 const TRIES = 5;
@@ -37,14 +37,15 @@ const checkOnDevice = async (store: DeviceStore, { staffId, pin }: SignInAttempt
 };
 
 // -----
-// The server checks the staff PIN while it can be reached. With no connection
-// the terminal checks it against the verifier from sync down (ADR 0005).
+// The server checks the staff PIN while it can be reached. With no connection,
+// or no API behind the web app, the terminal checks it against the verifier
+// from sync down (ADR 0005).
 // -----
 const check = async (api: TerminalApi, store: DeviceStore, credential: string, attempt: SignInAttempt) => {
   try {
     return (await heedRevocation(store, () => api.signIn(credential, attempt))).staff;
   } catch (error) {
-    if (!(error instanceof Error) || codeOf(error) !== "OFFLINE") throw error;
+    if (!(error instanceof Error) || !isUnreachable(error)) throw error;
     return checkOnDevice(store, attempt, error);
   }
 };

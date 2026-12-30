@@ -21,6 +21,11 @@ export const apiClient =
     const response = await send(`/api${path}`, init).catch(() => {
       throw new ApiFailure("OFFLINE", "No connection. Check the network and try again.");
     });
+    // -----
+    // The web app's Worker answering for an API that is down, or the API failing
+    // on its own, is no answer to the question asked.
+    // -----
+    if (response.status >= 500) throw new ApiFailure("UNAVAILABLE", "The server is not answering. Try again.");
     const body = await response.json().catch(() => null);
     const failure = FailureSchema.safeParse(body);
     if (failure.success) throw new ApiFailure(failure.data.error.code, failure.data.error.message);

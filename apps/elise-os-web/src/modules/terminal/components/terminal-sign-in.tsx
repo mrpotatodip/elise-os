@@ -7,7 +7,7 @@ import { useTerminalStaff } from "../hooks/use-terminal.ts";
 import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
 import { useTerminalTill } from "../hooks/use-terminal-till.ts";
 import { initialsOf } from "../utils/terminal-initials.ts";
-import { codeOf, signInProblem } from "../utils/terminal-problems.ts";
+import { codeOf, isUnreachable, signInProblem } from "../utils/terminal-problems.ts";
 import { TerminalLocked } from "./terminal-locked.tsx";
 import { TerminalNewPin } from "./terminal-new-pin.tsx";
 import { TerminalPinPad } from "./terminal-pin-pad.tsx";
@@ -23,10 +23,10 @@ export type TerminalSignInProps = {
 export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInProps) {
   const staff = useTerminalStaff(pairing);
   // -----
-  // With no connection the names come from the terminal copy.
+  // With no connection, or no API, the names come from the terminal copy.
   // -----
   const held = useTerminalTill().data?.copy?.staff ?? [];
-  const fromCopy = staff.error !== null && codeOf(staff.error) === "OFFLINE" && held.length > 0;
+  const fromCopy = staff.error !== null && isUnreachable(staff.error) && held.length > 0;
   const members: readonly TerminalStaffListItem[] = fromCopy ? held : (staff.data ?? []);
   const [chosen, setChosen] = useState<TerminalStaffListItem | null>(null);
   const { signIn } = useTerminalActions();

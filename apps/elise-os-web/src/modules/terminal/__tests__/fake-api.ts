@@ -31,6 +31,8 @@ export type FakeStaff = {
   ended: boolean;
 };
 
+type FakeNetwork = { offline: boolean; noCopy: boolean; down: (() => Response) | null };
+
 const staffMember = (id: string, name: string, pin: string, permissions: string[] = []): FakeStaff => ({
   id,
   name,
@@ -120,7 +122,11 @@ export function fakeApi() {
     return answer(200, AcknowledgedSchema.parse({ ok: true }));
   };
 
-  const network = { offline: false, noCopy: false };
+  // -----
+  // `down` is what the Worker answers while the API behind it does not: not the
+  // API's envelope, or its own envelope for an error of its own.
+  // -----
+  const network: FakeNetwork = { offline: false, noCopy: false, down: null };
   const data = { copy: fakeCopy() };
   const received: SyncCommand[] = [];
   const heldVersions: (number | undefined)[] = [];
@@ -154,6 +160,7 @@ export function fakeApi() {
   const send: typeof fetch = async (input, init) => {
     if (network.offline) throw new TypeError("Failed to fetch");
     const request = new Request(new URL(String(input), "https://terminal.test"), init);
+    if (network.down !== null) return network.down();
     const route = `${request.method} ${new URL(request.url).pathname}`;
     if (route === "POST /api/pairings") return pair(request);
     if (route === "GET /api/terminal/staff") return listStaff(request);

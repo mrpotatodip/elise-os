@@ -11,13 +11,15 @@ pnpm --filter elise-pos-api dev
 pnpm --filter elise-os-web dev
 ```
 
+Each `dev` script sets `CLOUDFLARE_DEV_REGISTRY_PATH` to `.wrangler/dev-registry` at the repo root. Without it, `vite dev` and `wrangler dev` look for running Workers in different places, and the app answers that `elise-pos-api` is not found. A Worker started another way needs the same variable.
+
 The app is on `http://localhost:3000`. A manager makes a pairing code with `POST /terminals` on the API.
 
 The service worker is only built, not run by `dev`. To try installing and opening with no connection:
 
 ```bash
 pnpm --filter elise-os-web build
-cd apps/elise-os-web && pnpm exec wrangler dev -c dist/server/wrangler.json
+cd apps/elise-os-web && CLOUDFLARE_DEV_REGISTRY_PATH=../../.wrangler/dev-registry pnpm exec wrangler dev -c dist/server/wrangler.json
 ```
 
 ## Not built yet

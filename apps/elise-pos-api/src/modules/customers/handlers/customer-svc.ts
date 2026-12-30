@@ -1,13 +1,16 @@
 import { Effect } from "effect";
 import { parseId } from "@repo/core";
-import { claimCommand, insertParty } from "@repo/db";
+import { claimCommand, insertParty, searchCustomers } from "@repo/db";
 import { QuickAddedCustomerSchema } from "@repo/contracts";
 
-import type { QuickAddCustomerBody, QuickAddedCustomer } from "@repo/contracts";
+import type { PartyListItem, QuickAddCustomerBody, QuickAddedCustomer } from "@repo/contracts";
 import type { StaffContext, Tx } from "@repo/db";
 
-import { dbQuery } from "#/lib/effect-runner";
+import { type DbError, dbQuery } from "#/lib/effect-runner";
 import { type WriteError, writeQuery } from "#/lib/write-query";
+
+export const findCustomersSvc = (tx: Tx, staff: StaffContext, text: string): Effect.Effect<PartyListItem[], DbError> =>
+  dbQuery(() => searchCustomers(tx, staff.tenantId, text));
 
 export const quickAddCustomerSvc = (
   tx: Tx,

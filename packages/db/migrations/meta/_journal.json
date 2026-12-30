@@ -71,6 +71,13 @@
       "when": 1798621467291,
       "tag": "0009_parties_and_customers",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798621744411,
+      "tag": "0010_orders",
+      "breakpoints": true
     }
   ]
 }

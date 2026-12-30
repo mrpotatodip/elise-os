@@ -39,6 +39,7 @@ const sku = (skuId: Id<"Sku">, overrides: Partial<Sku> = {}): Sku => ({
   discountable: true,
   soldAlone: true,
   openPrice: false,
+  customerRule: "none",
   archived: false,
   ...overrides,
 });

@@ -23,6 +23,7 @@ const NEVER_UPDATED = new Set([
   ...NEVER_INSERTED,
   "pos_price_rows",
   "pos_bundle_components",
+  "pos_order_line_modifiers",
   "audit_log",
   "tenant_commands",
 ]);

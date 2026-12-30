@@ -5,6 +5,7 @@ export * from "./customer-group/index.ts";
 export * from "./invite/index.ts";
 export * from "./me/index.ts";
 export * from "./modifier-group/index.ts";
+export * from "./order/index.ts";
 export * from "./party/index.ts";
 export * from "./price-list/index.ts";
 export * from "./price-row/index.ts";

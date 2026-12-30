@@ -22,6 +22,10 @@ import {
   posChannels,
   posModifierChoices,
   posModifierGroups,
+  posOrderGroups,
+  posOrderLineModifiers,
+  posOrderLines,
+  posOrders,
   posPriceLists,
   posPriceRows,
   posProductModifierGroups,
@@ -250,5 +254,51 @@ export async function seedTenant(test: TestDb, tenant: number): Promise<SeededTe
       effectiveFrom,
     },
   ]);
+  await seedOrder(test, tenant, ids);
   return ids;
+}
+
+async function seedOrder({ db }: TestDb, tenant: number, ids: SeededTenant) {
+  const { tenantId, storeId, staffId } = ids;
+  const orderGroupId = idFor<"OrderGroup">(tenant, 30);
+  const orderId = idFor<"Order">(tenant, 31);
+  const lineId = idFor<"OrderLine">(tenant, 32);
+  await db.insert(posOrderGroups).values({ tenantId, id: orderGroupId, storeId, name: "Flight" });
+  await db.insert(posOrders).values({
+    tenantId,
+    id: orderId,
+    storeId,
+    terminalId: idFor<"Terminal">(tenant, 24),
+    number: "FD1-00001",
+    orderGroupId,
+    channelId: ids.channelId,
+    openedBy: staffId,
+    openedAt: new Date("2027-01-14T01:00:00Z"),
+  });
+  await db.insert(posOrderLines).values({
+    tenantId,
+    id: lineId,
+    orderId,
+    skuId: ids.greenFee18,
+    quantity: 1,
+    taxClassId: ids.taxClassId,
+    standardPrice: 300000,
+    unitPrice: 300000,
+    priceRowId: ids.standardGreenFee18,
+    priceDataVersion: 1,
+    net: 305000,
+    postedBy: staffId,
+    postedAt: new Date("2027-01-14T01:00:00Z"),
+  });
+  await db.insert(posOrderLineModifiers).values({
+    tenantId,
+    lineId,
+    position: 1,
+    choiceId: idFor<"ModifierChoice">(tenant, 19),
+    skuId: ids.extraRice,
+    taxClassId: ids.taxClassId,
+    standardPrice: 5000,
+    unitPrice: 5000,
+    priceRowId: ids.standardExtraRice,
+  });
 }

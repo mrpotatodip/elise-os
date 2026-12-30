@@ -30,6 +30,15 @@ export const terminalScope = ({ tenantId, id, storeId }: TerminalRef) => ({
   terminalId: id,
 });
 
+export async function findTerminalCode(tx: Tx, { tenantId, id }: TerminalRef) {
+  const [terminal] = await tx
+    .select({ code: tenantTerminals.code })
+    .from(tenantTerminals)
+    .where(and(eq(tenantTerminals.tenantId, tenantId), eq(tenantTerminals.id, id)));
+  if (terminal === undefined) throw new Error("A request's terminal has no row");
+  return terminal.code;
+}
+
 const pairableWith = (codeHash: string, at: Date) =>
   and(
     eq(tenantTerminals.pairingCodeHash, codeHash),

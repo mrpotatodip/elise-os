@@ -66,6 +66,7 @@ const toSku = (sku: typeof posSkus.$inferSelect): Sku => ({
   discountable: sku.discountable,
   soldAlone: sku.soldAlone,
   openPrice: sku.openPrice,
+  customerRule: sku.customerRule,
   archived: sku.archived,
 });
 

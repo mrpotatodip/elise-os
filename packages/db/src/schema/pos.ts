@@ -16,7 +16,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { partyCustomerGroups, partyStaff } from "./party.ts";
+import { partyCustomerGroups, partyCustomers, partyStaff } from "./party.ts";
 import { tenants, tenantStores, tenantTerminals } from "./tenant.ts";
 
 const tenantId = () =>
@@ -333,5 +333,151 @@ export const posPriceRows = pgTable(
       .nullsNotDistinct(),
     index().on(table.tenantId, table.priceListId, table.skuId),
     check("pos_price_rows_price", sql`${table.price} >= 0`),
+  ],
+);
+
+export const posOrderGroups = pgTable(
+  "pos_order_groups",
+  {
+    tenantId: tenantId(),
+    id: uuid().notNull(),
+    storeId: uuid().notNull(),
+    name: text().notNull(),
+    organiserId: uuid(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    foreignKey({ columns: [table.tenantId, table.storeId], foreignColumns: [tenantStores.tenantId, tenantStores.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.organiserId],
+      foreignColumns: [partyCustomers.tenantId, partyCustomers.partyId],
+    }),
+    index().on(table.tenantId, table.storeId),
+  ],
+);
+
+export const posOrders = pgTable(
+  "pos_orders",
+  {
+    tenantId: tenantId(),
+    id: uuid().notNull(),
+    storeId: uuid().notNull(),
+    terminalId: uuid().notNull(),
+    number: text().notNull(),
+    customerId: uuid(),
+    orderGroupId: uuid(),
+    channelId: uuid().notNull(),
+    status: text({ enum: ["open", "paid", "void"] })
+      .notNull()
+      .default("open"),
+    version: integer().notNull().default(1),
+    openedBy: uuid().notNull(),
+    openedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    foreignKey({ columns: [table.tenantId, table.storeId], foreignColumns: [tenantStores.tenantId, tenantStores.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.terminalId],
+      foreignColumns: [tenantTerminals.tenantId, tenantTerminals.id],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.customerId],
+      foreignColumns: [partyCustomers.tenantId, partyCustomers.partyId],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.orderGroupId],
+      foreignColumns: [posOrderGroups.tenantId, posOrderGroups.id],
+    }),
+    foreignKey({ columns: [table.tenantId, table.channelId], foreignColumns: [posChannels.tenantId, posChannels.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.openedBy],
+      foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
+    }),
+    unique("pos_orders_number_per_terminal").on(table.tenantId, table.terminalId, table.number),
+    index().on(table.tenantId, table.storeId, table.status),
+    index().on(table.tenantId, table.orderGroupId),
+    check("pos_orders_status", sql`${table.status} in ('open', 'paid', 'void')`),
+    check("pos_orders_version", sql`${table.version} >= 1`),
+  ],
+);
+
+export const posOrderLines = pgTable(
+  "pos_order_lines",
+  {
+    tenantId: tenantId(),
+    id: uuid().notNull(),
+    orderId: uuid().notNull(),
+    skuId: uuid().notNull(),
+    quantity: integer().notNull(),
+    taxClassId: uuid().notNull(),
+    standardPrice: bigint({ mode: "number" }).notNull(),
+    unitPrice: bigint({ mode: "number" }).notNull(),
+    priceRowId: uuid(),
+    priceDataVersion: bigint({ mode: "number" }).notNull(),
+    net: bigint({ mode: "number" }).notNull(),
+    note: text(),
+    serviceTime: timestamp({ withTimezone: true }),
+    postedBy: uuid().notNull(),
+    postedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    foreignKey({ columns: [table.tenantId, table.orderId], foreignColumns: [posOrders.tenantId, posOrders.id] }),
+    foreignKey({ columns: [table.tenantId, table.skuId], foreignColumns: [posSkus.tenantId, posSkus.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.taxClassId],
+      foreignColumns: [posTaxClasses.tenantId, posTaxClasses.id],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.priceRowId],
+      foreignColumns: [posPriceRows.tenantId, posPriceRows.id],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.postedBy],
+      foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
+    }),
+    index().on(table.tenantId, table.orderId),
+    check("pos_order_lines_quantity", sql`${table.quantity} > 0`),
+    check(
+      "pos_order_lines_amounts",
+      sql`${table.standardPrice} >= 0 and ${table.unitPrice} >= 0 and ${table.net} >= 0`,
+    ),
+  ],
+);
+
+export const posOrderLineModifiers = pgTable(
+  "pos_order_line_modifiers",
+  {
+    tenantId: tenantId(),
+    lineId: uuid().notNull(),
+    position: integer().notNull(),
+    choiceId: uuid().notNull(),
+    skuId: uuid().notNull(),
+    taxClassId: uuid().notNull(),
+    standardPrice: bigint({ mode: "number" }).notNull(),
+    unitPrice: bigint({ mode: "number" }).notNull(),
+    priceRowId: uuid().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.lineId, table.position] }),
+    foreignKey({
+      columns: [table.tenantId, table.lineId],
+      foreignColumns: [posOrderLines.tenantId, posOrderLines.id],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.choiceId],
+      foreignColumns: [posModifierChoices.tenantId, posModifierChoices.id],
+    }),
+    foreignKey({ columns: [table.tenantId, table.skuId], foreignColumns: [posSkus.tenantId, posSkus.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.taxClassId],
+      foreignColumns: [posTaxClasses.tenantId, posTaxClasses.id],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.priceRowId],
+      foreignColumns: [posPriceRows.tenantId, posPriceRows.id],
+    }),
+    check("pos_order_line_modifiers_amounts", sql`${table.standardPrice} >= 0 and ${table.unitPrice} >= 0`),
   ],
 );

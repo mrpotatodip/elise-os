@@ -22,6 +22,11 @@ export type TillLine = {
   readonly status: "active" | "void";
   readonly modifierSkuIds: readonly string[];
   readonly note: string | null;
+  // -----
+  // Added after the order closed, so the server puts it on an unpaid linked
+  // order.
+  // -----
+  readonly afterClose?: boolean;
 };
 
 export type TillOrder = {
@@ -123,21 +128,10 @@ const withLockerKey = (view: TillView, command: LockerKeyCommand) =>
     return { ...order, passport: { ...passport, lockerKey: queuedLockerKey(passport.lockerKey, command) } };
   });
 
-// -----
-// The order's passport, else that of the order it is linked to.
-// -----
 const passportOrderOf = (orders: readonly TillOrder[], orderId: string | null): TillOrder | null => {
   const order = orders.find((each) => each.id === orderId);
   if (order === undefined) return null;
   return order.passport === null ? passportOrderOf(orders, order.linkedOrderId) : order;
-};
-
-const withSoldLines = (copy: TerminalCopy, view: TillView, orderId: string, lines: readonly TillLine[]) => {
-  const added = withLines(view, orderId, lines);
-  const round = passportOrderOf(added.orders, orderId);
-  if (round === null) return added;
-  const before = round.passport?.roundLineIds ?? [];
-  return onPassport(added, round.id, { roundLineIds: [...before, ...feeLineIds(copy, lines)] });
 };
 
 // -----
@@ -147,12 +141,28 @@ const withSoldLines = (copy: TerminalCopy, view: TillView, orderId: string, line
 const voidRoundLines = (view: TillView, orderId: string): TillView => {
   const fees = new Set(view.orders.find((order) => order.id === orderId)?.passport?.roundLineIds);
   const orders = view.orders.map((order) => {
-    const taking = order.lines.some((line) => fees.has(line.id) && line.status === "active");
-    if (!taking || order.closed || order.paid > 0) return order;
-    const lines = order.lines.map((line) => (fees.has(line.id) ? { ...line, status: "void" as const } : line));
+    const unpaid = !order.closed && order.paid === 0;
+    const voids = (line: TillLine) =>
+      fees.has(line.id) && line.status === "active" && (unpaid || line.afterClose === true);
+    if (!order.lines.some(voids)) return order;
+    const lines = order.lines.map((line) => (voids(line) ? { ...line, status: "void" as const } : line));
     return { ...order, version: order.version + 1, lines };
   });
   return { ...view, orders };
+};
+
+const withSoldLines = (copy: TerminalCopy, view: TillView, orderId: string, lines: readonly TillLine[]) => {
+  const afterClose = view.orders.find((order) => order.id === orderId)?.closed === true;
+  const added = withLines(
+    view,
+    orderId,
+    lines.map((line) => ({ ...line, afterClose })),
+  );
+  const round = passportOrderOf(added.orders, orderId);
+  if (round === null) return added;
+  const before = round.passport?.roundLineIds ?? [];
+  const joined = onPassport(added, round.id, { roundLineIds: [...before, ...feeLineIds(copy, lines)] });
+  return round.passport?.state === "cancelled" ? voidRoundLines(joined, round.id) : joined;
 };
 
 // -----

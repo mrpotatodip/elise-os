@@ -137,6 +137,39 @@ describe("the round of a passport at the register", () => {
     await waitFor(() => expect(listed()).toHaveLength(0));
   });
 
+  it("voids a fee added after payment, and keeps the paid one, when cancelled offline", async () => {
+    await offline(["round.mark"], [IDS.ball]);
+    await openPassport();
+    await press(/^Ball/u);
+    await shows("Total 250.50");
+    await type("Cash received", "250.50");
+    await press("Pay");
+    await waitFor(() => expect(listed()).toHaveLength(1));
+    await press("FD1-00001 · 0.00");
+    // -----
+    // A key out keeps the passport at the register once its round ends.
+    // -----
+    await type("Locker key", "12");
+    await press("Give key");
+    await screen.findByText("Key 12 is out");
+    await press(/^Ball/u);
+    await shows("Total 501.00");
+    await press("Cancel round");
+    await shows("Round: Cancelled");
+    await shows("Total 250.50");
+  });
+
+  it("voids a fee added after the round was cancelled", async () => {
+    await offline(["round.mark"], [IDS.ball]);
+    await openPassport();
+    await press("Cancel round");
+    await shows("Round: Cancelled");
+    await press(/^Ball/u);
+    await screen.findByText(/^Add Ball.* to FD1-00001/u);
+    await shows("Total 0.00");
+    expect(listed()).toHaveLength(1);
+  });
+
   it("is not marked by staff without the round permission", async () => {
     await offline([]);
     await openPassport();

@@ -5,7 +5,7 @@ elise-os: a pnpm workspace for a multi-tenant business platform that grows by mo
 ## Map
 
 - `packages/core` (`@repo/core`): the platform core: tenants, stores, parties (customers, staff; ADR 0007), audit, money, the module registry. It never names a business concept and imports no other package
-- `packages/db` (`@repo/db`): every table (ADR 0008), the migrations, `withTenant` and the queries that map rows to core and module types. Tests run on pglite as `elise_app`, including the tenant isolation tests
+- `packages/db` (`@repo/db`): every table (ADR 0008), the migrations, `withTenant`, `createTenant` and the queries that map rows to core and module types. Tests run on pglite as `elise_app`, including the tenant isolation tests
 - `packages/pos` (`@repo/pos`): the POS module, built on the core. Today: the catalogue and price types, `resolvePrice`, `resolveBundle` and the setup checks (ADR 0009). Later modules go in `packages/<module>` (`@repo/golf`, `@repo/bookings`); apps go in `apps/elise-os-<thing>`, unscoped, like elise-lab
 - `packages/oxlint-anti-slop`, `packages/oxlint-effect`: generic lint rules, ported from ts-elise-lab
 - `packages/oxlint-domain`: rules for the core and every module (integer money, no clock or random source)

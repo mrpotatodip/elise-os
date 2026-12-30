@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { TxOf } from "../database.ts";
-import { posCategories, posPriceRows, posSkus } from "../schema/index.ts";
+import { posPriceRows, tenantModules } from "../schema/index.ts";
 import { withTenant } from "../with-tenant.ts";
 import { idFor, seedTenant, type SeededTenant } from "./seed.ts";
 import { openTestDb, type TestDb } from "./test-db.ts";
@@ -11,8 +11,32 @@ let test: TestDb;
 let acme: SeededTenant;
 let other: SeededTenant;
 let tenantTables: string[];
+let otherRows: Map<string, string>;
 
 type Tx = TxOf<TestDb["db"]>;
+
+const NEVER_INSERTED = new Set(["tenants", "tenant_modules"]);
+const NEVER_UPDATED = new Set([...NEVER_INSERTED, "pos_price_rows", "pos_bundle_components"]);
+
+const insertRefusal = (table: string) =>
+  NEVER_INSERTED.has(table)
+    ? `permission denied for table ${table}`
+    : `new row violates row-level security policy for table "${table}"`;
+
+const insertOtherRow = (tx: Tx, table: string) =>
+  tx.execute(
+    sql`insert into ${sql.identifier(table)}
+      select * from jsonb_populate_record(null::${sql.identifier(table)}, ${otherRows.get(table)}::jsonb)`,
+  );
+
+const settingsOn = async (db: Tx | TestDb["db"]) => {
+  const result = await db.execute(sql`
+    select coalesce(current_setting('app.tenant_id', true), '') as tenant,
+      coalesce(current_setting('app.store_ids', true), '') as stores,
+      coalesce(current_setting('app.staff_id', true), '') as staff,
+      coalesce(current_setting('app.terminal_id', true), '') as terminal`);
+  return result.rows[0];
+};
 
 const scopeOf = (tenant: SeededTenant) => ({
   tenantId: tenant.tenantId,
@@ -48,6 +72,15 @@ beforeAll(async () => {
     where n.nspname = 'public' and c.relkind = 'r'
     order by c.relname`);
   tenantTables = ["tenants", ...found.rows.map((row) => String(row["name"]))];
+  const copies = await Promise.all(
+    tenantTables.map(async (table) => {
+      const copy = await test.db.execute(sql`
+        select to_jsonb(t)::text as row from ${sql.identifier(table)} t
+        where ${sql.identifier(tenantColumn(table))} = ${other.tenantId} limit 1`);
+      return [table, String(copy.rows[0]?.["row"])] as const;
+    }),
+  );
+  otherRows = new Map(copies);
   await test.asApp();
 });
 
@@ -68,6 +101,20 @@ describe("every tenant table", () => {
     expect(unprotected.map((row) => row["name"])).toEqual([]);
     expect(found.rows).toHaveLength(tenantTables.length);
   });
+
+  it("has a restrictive store_scope policy when it has a store_id", async () => {
+    await test.asOwner();
+    const found = await test.db.execute(sql`
+      select c.relname as name,
+        exists (select 1 from pg_policies p
+          where p.tablename = c.relname and p.policyname = 'store_scope' and p.permissive = 'RESTRICTIVE') as scoped
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      join pg_attribute a on a.attrelid = c.oid and a.attname = 'store_id' and not a.attisdropped
+      where n.nspname = 'public' and c.relkind = 'r'`);
+    await test.asApp();
+    expect(found.rows.filter((row) => !row["scoped"])).toEqual([]);
+    expect(found.rows.length).toBeGreaterThan(0);
+  });
 });
 
 describe("two tenants", () => {
@@ -83,29 +130,71 @@ describe("two tenants", () => {
     expect(found.map((rows) => rows.length)).toEqual(tenantTables.map(() => 0));
   });
 
-  it("cannot insert a row for the other tenant", async () => {
-    const forged = asTenant(acme, (tx) =>
-      tx.insert(posCategories).values({ tenantId: other.tenantId, id: idFor(1, 900), name: "Forged" }),
+  it("cannot insert a row for the other tenant in any table", async () => {
+    const refused = await Promise.all(
+      tenantTables.map((table) => postgresError(asTenant(acme, (tx) => insertOtherRow(tx, table)))),
     );
-    expect(await postgresError(forged)).toMatch(/row-level security/u);
+    expect(refused).toEqual(tenantTables.map(insertRefusal));
   });
 
-  it("cannot insert a row with no tenant set", async () => {
-    const forged = test.db.transaction((tx) =>
-      tx.insert(posCategories).values({ tenantId: acme.tenantId, id: idFor(1, 901), name: "Forged" }),
+  it("cannot insert a row with no tenant set in any table", async () => {
+    const refused = await Promise.all(
+      tenantTables.map((table) => postgresError(test.db.transaction((tx) => insertOtherRow(tx, table)))),
     );
-    expect(await postgresError(forged)).toMatch(/row-level security/u);
+    expect(refused).toEqual(tenantTables.map(insertRefusal));
   });
 
-  it("cannot change the other tenant's rows", async () => {
-    const changed = await asTenant(acme, (tx) =>
-      tx
-        .update(posSkus)
-        .set({ variant: "Forged" })
-        .where(sql`${posSkus.tenantId} = ${other.tenantId}`)
-        .returning(),
+  it("cannot change the other tenant's rows in any table", async () => {
+    const outcomes = await Promise.all(
+      tenantTables.map((table) => {
+        const column = sql.identifier(tenantColumn(table));
+        const update = asTenant(acme, (tx) =>
+          tx.execute(
+            sql`update ${sql.identifier(table)} set ${column} = ${column} where ${column} = ${other.tenantId} returning 1`,
+          ),
+        );
+        return update.then(
+          (result) => `${result.rows.length} rows`,
+          (error: Error) => (error.cause instanceof Error ? error.cause.message : error.message),
+        );
+      }),
     );
-    expect(changed).toEqual([]);
+    expect(outcomes).toEqual(
+      tenantTables.map((table) => (NEVER_UPDATED.has(table) ? `permission denied for table ${table}` : "0 rows")),
+    );
+  });
+});
+
+describe("the tenant settings on a reused connection", () => {
+  it("last until the transaction commits or rolls back, and no longer", async () => {
+    const staffId = idFor<"Staff">(1, 800);
+    const terminalId = idFor<"Terminal">(1, 801);
+    const scope = { tenantId: acme.tenantId, storeIds: [acme.storeId], staffId, terminalId };
+    const inside = await withTenant(test.db, scope, settingsOn);
+    const afterCommit = await settingsOn(test.db);
+    await postgresError(withTenant(test.db, scope, () => Promise.reject(new Error("The request failed"))));
+    const afterRollback = await settingsOn(test.db);
+    expect(inside).toEqual({
+      tenant: acme.tenantId,
+      stores: `{${acme.storeId}}`,
+      staff: staffId,
+      terminal: terminalId,
+    });
+    expect([afterCommit, afterRollback]).toEqual([
+      { tenant: "", stores: "", staff: "", terminal: "" },
+      { tenant: "", stores: "", staff: "", terminal: "" },
+    ]);
+  });
+});
+
+describe("a tenant's modules", () => {
+  it("are read by a tenant request and never turned on by it", async () => {
+    const on = await asTenant(acme, (tx) => tx.select().from(tenantModules));
+    expect(on).toEqual([{ tenantId: acme.tenantId, module: "pos", enabled: true }]);
+    const added = asTenant(acme, (tx) => tx.insert(tenantModules).values({ tenantId: acme.tenantId, module: "golf" }));
+    expect(await postgresError(added)).toBe("permission denied for table tenant_modules");
+    const changed = asTenant(acme, (tx) => tx.update(tenantModules).set({ enabled: false }));
+    expect(await postgresError(changed)).toBe("permission denied for table tenant_modules");
   });
 });
 

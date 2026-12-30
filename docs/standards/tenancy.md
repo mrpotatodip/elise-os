@@ -34,7 +34,7 @@
 
 **2.3 `[House]` The tenant comes from the credential, never from the request body or a header the client chooses.** A session names a membership, a device token names a terminal; the server reads the tenant from that row.
 
-**2.4 `[House]` `elise_auth` and `elise_platform` are for the cases the design lists only.** A new use is added to the reviewed list with its reason, in the same change. A cross-tenant job loops over tenants and runs each tenant's work on `elise_app`.
+**2.4 `[House]` `elise_auth` and `elise_platform` are for the cases the design lists only.** A new use is added to the reviewed list (`role-uses.ts`) with its reason, in the same change. A cross-tenant job loops over tenants and runs each tenant's work on `elise_app`.
 
 **2.5 `[House]` No query result cache keyed on query text.**
 

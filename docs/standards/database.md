@@ -15,7 +15,7 @@
 
 **1.2 `[House]` Each group's tables are in one schema file,** such as `src/schema/pos.ts`. A module's package holds no table; `@repo/db` maps rows to the module's types.
 
-**1.3 `[House]` A migration is generated, then completed by hand in the same file.** Run `pnpm --filter @repo/db db:generate`, then append the grants, row-level security, policies and triggers for every table it creates (tenancy 1.3). Never edit a migration that has run on a shared database; add a new one.
+**1.3 `[House]` A migration is generated, then completed by hand in the same file.** Run `pnpm --filter @repo/db db:generate`, then append the owner (`OWNER TO elise_owner`), grants, row-level security, policies and triggers for every table it creates (tenancy 1.3). Never edit a migration that has run on a shared database; add a new one.
 
 **1.4 `[House]` `elise_app` never gets `delete`,** and an append-only table (price rows, bundle components, and later payments and ledgers) gets only `select` and `insert`. A record leaves use by being archived.
 

@@ -16,6 +16,7 @@ import {
   posProducts,
   posSkus,
   posTaxClasses,
+  tenantModules,
   tenantStoreHolidays,
   tenants,
   tenantStores,
@@ -56,6 +57,7 @@ export async function seedTenant(test: TestDb, tenant: number): Promise<SeededTe
   const { db } = test;
   const tenantId = ids.tenantId;
   await db.insert(tenants).values({ id: tenantId, name: `Club ${tenant}`, currency: "PHP" });
+  await db.insert(tenantModules).values({ tenantId, module: "pos" });
   await db.insert(tenantStores).values({
     tenantId,
     id: ids.storeId,

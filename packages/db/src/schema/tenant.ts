@@ -19,6 +19,21 @@ export const tenants = pgTable("tenants", {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
+export const tenantModules = pgTable(
+  "tenant_modules",
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    module: text({ enum: ["pos", "golf"] }).notNull(),
+    enabled: boolean().notNull().default(true),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.module] }),
+    check("tenant_modules_module", sql`${table.module} in ('pos', 'golf')`),
+  ],
+);
+
 export const tenantStores = pgTable(
   "tenant_stores",
   {

@@ -108,6 +108,7 @@ commit;
 Each resolves the tenant, then the request continues on `elise_app` with the settings above.
 
 **With no request** (`elise_platform`):
+- Creating a tenant with its first store: no tenant setting can name a tenant that does not exist yet.
 - A payment provider's webhook names an account or reference. The job looks up the tenant first, then switches to `elise_app` for that tenant whenever it can.
 - Scheduled jobs that cross tenants: expiring store credit, day-end reminders. Each loops over tenants and runs each tenant's work on `elise_app`, with that tenant's setting. Only the loop itself reads across tenants.
 

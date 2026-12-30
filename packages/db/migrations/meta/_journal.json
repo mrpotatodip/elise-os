@@ -8,6 +8,20 @@
       "when": 1798617293407,
       "tag": "0000_catalogue_and_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798618108784,
+      "tag": "0001_database_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798618153482,
+      "tag": "0002_tenant_modules",
+      "breakpoints": true
     }
   ]
 }

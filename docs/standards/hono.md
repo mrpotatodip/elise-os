@@ -54,7 +54,7 @@ Ported from ts-elise-lab (ADR 0004).
 
 ## 4. Hono JS: The session and the tenant
 
-**4.1 `[House]` The caller comes from the session and nowhere else.** `requireSession` reads the login and the tenant it picked. Never take a login, staff, tenant or store scope from a header, query or body. The one route that takes a tenant ID is `PUT /me/tenant`, which accepts it only if the login is active staff there (tenancy 2.3).
+**4.1 `[House]` The caller comes from the session and nowhere else.** `requireSession` reads the login and the tenant it picked. Never take a login, staff, tenant or store scope from a header, query or body. The one route that takes a tenant ID is `PUT /me/tenant`, which accepts it only if the login is active staff there (tenancy 2.3). The one route that takes a staff member and a time is `POST /terminal/sync` (`docs/adr/0019-sync-up.md`): each queued command's body names `staffId`, who signed it, and `at`, when. The paired device is trusted for both; the tenant, store and terminal still come from its credential. `at` is capped at the server's time, and the signer is checked against the terminal's store and the role's end at that time.
 
 **4.2 `[House]` A tenant route runs behind `requireSession` then `tenantSession`,** set on its prefix in `app.ts`. Everything after `tenantSession` runs in one tenant transaction, and the handler reaches the database only through `c.get("tx")`. A request that fails rolls back.
 

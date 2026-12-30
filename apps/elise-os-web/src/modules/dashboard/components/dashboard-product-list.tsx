@@ -34,6 +34,9 @@ export function DashboardProductList() {
         <Link to="/dashboard/catalogue/setup" className="text-sm font-medium underline-offset-4 hover:underline">
           Categories and tax classes
         </Link>
+        <Link to="/dashboard/catalogue/modifiers" className="text-sm font-medium underline-offset-4 hover:underline">
+          Modifiers
+        </Link>
         {mayEdit ? (
           <Button size="compact" onClick={() => setAdding(true)}>
             Add product

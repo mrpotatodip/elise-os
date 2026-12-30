@@ -24,6 +24,7 @@ import { Route as DashboardTerminalsRouteImport } from './routes/dashboard/termi
 import { Route as DashboardInviteRouteImport } from './routes/dashboard_.invite'
 import { Route as DashboardCatalogueIndexRouteImport } from './routes/dashboard/catalogue.index'
 import { Route as DashboardCatalogueProductIdRouteImport } from './routes/dashboard/catalogue.$productId'
+import { Route as DashboardCatalogueModifiersRouteImport } from './routes/dashboard/catalogue.modifiers'
 import { Route as DashboardCatalogueSetupRouteImport } from './routes/dashboard/catalogue.setup'
 import { Route as DashboardCustomersIndexRouteImport } from './routes/dashboard/customers.index'
 import { Route as DashboardCustomersPartyIdRouteImport } from './routes/dashboard/customers.$partyId'
@@ -111,6 +112,12 @@ const DashboardCatalogueProductIdRoute =
     path: '/catalogue/$productId',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardCatalogueModifiersRoute =
+  DashboardCatalogueModifiersRouteImport.update({
+    id: '/catalogue/modifiers',
+    path: '/catalogue/modifiers',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const DashboardCatalogueSetupRoute = DashboardCatalogueSetupRouteImport.update({
   id: '/catalogue/setup',
   path: '/catalogue/setup',
@@ -183,6 +190,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/invite': typeof DashboardInviteRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
+  '/dashboard/catalogue/modifiers': typeof DashboardCatalogueModifiersRoute
   '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
   '/dashboard/customers/$partyId': typeof DashboardCustomersPartyIdRoute
   '/dashboard/customers/groups': typeof DashboardCustomersGroupsRoute
@@ -209,6 +217,7 @@ export interface FileRoutesByTo {
   '/dashboard/invite': typeof DashboardInviteRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
+  '/dashboard/catalogue/modifiers': typeof DashboardCatalogueModifiersRoute
   '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
   '/dashboard/customers/$partyId': typeof DashboardCustomersPartyIdRoute
   '/dashboard/customers/groups': typeof DashboardCustomersGroupsRoute
@@ -237,6 +246,7 @@ export interface FileRoutesById {
   '/dashboard_/invite': typeof DashboardInviteRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
+  '/dashboard/catalogue/modifiers': typeof DashboardCatalogueModifiersRoute
   '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
   '/dashboard/customers/$partyId': typeof DashboardCustomersPartyIdRoute
   '/dashboard/customers/groups': typeof DashboardCustomersGroupsRoute
@@ -266,6 +276,7 @@ export interface FileRouteTypes {
     | '/dashboard/invite'
     | '/dashboard/'
     | '/dashboard/catalogue/$productId'
+    | '/dashboard/catalogue/modifiers'
     | '/dashboard/catalogue/setup'
     | '/dashboard/customers/$partyId'
     | '/dashboard/customers/groups'
@@ -292,6 +303,7 @@ export interface FileRouteTypes {
     | '/dashboard/invite'
     | '/dashboard'
     | '/dashboard/catalogue/$productId'
+    | '/dashboard/catalogue/modifiers'
     | '/dashboard/catalogue/setup'
     | '/dashboard/customers/$partyId'
     | '/dashboard/customers/groups'
@@ -319,6 +331,7 @@ export interface FileRouteTypes {
     | '/dashboard_/invite'
     | '/dashboard/'
     | '/dashboard/catalogue/$productId'
+    | '/dashboard/catalogue/modifiers'
     | '/dashboard/catalogue/setup'
     | '/dashboard/customers/$partyId'
     | '/dashboard/customers/groups'
@@ -446,6 +459,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCatalogueProductIdRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/catalogue/modifiers': {
+      id: '/dashboard/catalogue/modifiers'
+      path: '/catalogue/modifiers'
+      fullPath: '/dashboard/catalogue/modifiers'
+      preLoaderRoute: typeof DashboardCatalogueModifiersRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/catalogue/setup': {
       id: '/dashboard/catalogue/setup'
       path: '/catalogue/setup'
@@ -530,6 +550,7 @@ interface DashboardRouteChildren {
   DashboardTerminalsRoute: typeof DashboardTerminalsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardCatalogueProductIdRoute: typeof DashboardCatalogueProductIdRoute
+  DashboardCatalogueModifiersRoute: typeof DashboardCatalogueModifiersRoute
   DashboardCatalogueSetupRoute: typeof DashboardCatalogueSetupRoute
   DashboardCustomersPartyIdRoute: typeof DashboardCustomersPartyIdRoute
   DashboardCustomersGroupsRoute: typeof DashboardCustomersGroupsRoute
@@ -554,6 +575,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardTerminalsRoute: DashboardTerminalsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardCatalogueProductIdRoute: DashboardCatalogueProductIdRoute,
+  DashboardCatalogueModifiersRoute: DashboardCatalogueModifiersRoute,
   DashboardCatalogueSetupRoute: DashboardCatalogueSetupRoute,
   DashboardCustomersPartyIdRoute: DashboardCustomersPartyIdRoute,
   DashboardCustomersGroupsRoute: DashboardCustomersGroupsRoute,

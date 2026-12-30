@@ -1,6 +1,14 @@
 import {
+  BundleSchema,
   CategorySchema,
+  CreateBundleBodySchema,
   CreateCategoryBodySchema,
+  CreateModifierGroupBodySchema,
+  ModifierGroupSchema,
+  OfferModifierGroupBodySchema,
+  ProductModifierGroupSchema,
+  type CreateBundleBody,
+  type CreateModifierGroupBody,
   CreateProductBodySchema,
   CreateSkuBodySchema,
   CreateTaxClassBodySchema,
@@ -19,7 +27,7 @@ import {
   type UpdateSkuBody,
 } from "@repo/contracts";
 
-import { apiClient } from "#/lib/api-client";
+import { ApiFailure, apiClient } from "#/lib/api-client";
 
 const json = (method: string, body: string): RequestInit => ({
   method,
@@ -36,6 +44,32 @@ export const dashboardCatalogueApi = (send: typeof fetch) => {
       if (categoryId !== undefined) search.set("categoryId", categoryId);
       return api(ProductListItemSchema.array(), `/pos/products?${search.toString()}`);
     },
+    modifierGroups: () => api(ModifierGroupSchema.array(), "/pos/modifier-groups"),
+    addModifierGroup: (body: CreateModifierGroupBody) =>
+      api(
+        ModifierGroupSchema,
+        "/pos/modifier-groups",
+        json("POST", JSON.stringify(CreateModifierGroupBodySchema.parse(body))),
+      ),
+    offerModifierGroup: (productId: string, groupId: string, position: number) =>
+      api(
+        ProductModifierGroupSchema,
+        `/pos/products/${productId}/modifier-groups/${groupId}`,
+        json("PUT", JSON.stringify(OfferModifierGroupBodySchema.parse({ position }))),
+      ),
+    // -----
+    // `null` is a SKU that is not set up as a bundle.
+    // -----
+    bundle: async (skuId: string) => {
+      try {
+        return await api(BundleSchema, `/pos/skus/${skuId}/bundle`);
+      } catch (error) {
+        if (error instanceof ApiFailure && error.code === "NOT_FOUND") return null;
+        throw error;
+      }
+    },
+    addBundle: (skuId: string, body: CreateBundleBody) =>
+      api(BundleSchema, `/pos/skus/${skuId}/bundle`, json("POST", JSON.stringify(CreateBundleBodySchema.parse(body)))),
     product: (productId: string) => api(ProductSchema, `/pos/products/${encodeURIComponent(productId)}`),
     categories: () => api(CategorySchema.array(), "/pos/categories"),
     taxClasses: () => api(TaxClassSchema.array(), "/pos/tax-classes"),

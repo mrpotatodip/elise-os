@@ -17,9 +17,11 @@ import {
   useDashboardTaxClasses,
 } from "../hooks/use-dashboard-catalogue.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
+import { DashboardBundleDialog } from "./dashboard-bundle-dialog.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardProductDialog } from "./dashboard-product-dialog.tsx";
+import { DashboardProductModifiers } from "./dashboard-product-modifiers.tsx";
 import { DashboardSkuDialog } from "./dashboard-sku-dialog.tsx";
 
 export type DashboardProductDetailProps = { readonly productId: string };
@@ -32,6 +34,7 @@ export function DashboardProductDetail({ productId }: DashboardProductDetailProp
   const { updateProduct, updateSku } = useDashboardCatalogueActions();
   const [editing, setEditing] = useState(false);
   const [skuOpen, setSkuOpen] = useState<Sku | "new">();
+  const [bundleOpen, setBundleOpen] = useState<Sku>();
 
   if (product.data === undefined) {
     return <DashboardLoadState error={product.error} onRetry={() => void product.refetch()} />;
@@ -99,21 +102,26 @@ export function DashboardProductDetail({ productId }: DashboardProductDetailProp
                     </div>
                   </TableCell>
                   <TableCell>
-                    {mayEdit ? (
-                      <div className="flex justify-end gap-2">
-                        <Button size="compact" variant="ghost" onClick={() => setSkuOpen(sku)}>
-                          Edit
-                        </Button>
-                        <Button
-                          size="compact"
-                          variant="ghost"
-                          disabled={updateSku.isPending}
-                          onClick={() => updateSku.mutate({ skuId: sku.id, body: { archived: !sku.archived } })}
-                        >
-                          {sku.archived ? "Unarchive" : "Archive"}
-                        </Button>
-                      </div>
-                    ) : null}
+                    <div className="flex justify-end gap-2">
+                      <Button size="compact" variant="ghost" onClick={() => setBundleOpen(sku)}>
+                        Bundle
+                      </Button>
+                      {mayEdit ? (
+                        <>
+                          <Button size="compact" variant="ghost" onClick={() => setSkuOpen(sku)}>
+                            Edit
+                          </Button>
+                          <Button
+                            size="compact"
+                            variant="ghost"
+                            disabled={updateSku.isPending}
+                            onClick={() => updateSku.mutate({ skuId: sku.id, body: { archived: !sku.archived } })}
+                          >
+                            {sku.archived ? "Unarchive" : "Archive"}
+                          </Button>
+                        </>
+                      ) : null}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -121,6 +129,10 @@ export function DashboardProductDetail({ productId }: DashboardProductDetailProp
           </Table>
         )}
       </Card>
+      <DashboardProductModifiers productId={id} offeredIds={product.data.modifierGroupIds} />
+      {bundleOpen === undefined ? null : (
+        <DashboardBundleDialog sku={bundleOpen} onClose={() => setBundleOpen(undefined)} />
+      )}
       {editing ? (
         <DashboardProductDialog
           categories={categories.data ?? []}

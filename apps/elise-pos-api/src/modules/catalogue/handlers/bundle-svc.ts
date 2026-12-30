@@ -1,13 +1,13 @@
 import { Effect } from "effect";
 import { parseId } from "@repo/core";
-import { insertBundle } from "@repo/db";
+import { findBundle, insertBundle } from "@repo/db";
 import { checkBundle, type BundleProblem } from "@repo/pos";
 
 import type { Bundle, CreateBundleBody } from "@repo/contracts";
 import type { StaffContext, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
-import { NotFound, Refused } from "#/lib/effect-runner";
+import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { priceDataNow } from "#/lib/price-data-now";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
@@ -28,6 +28,12 @@ const PROBLEMS: readonly (readonly [BundleProblem, { readonly code: string; read
     { code: "BUNDLE_NO_SHARE_WEIGHT", message: "No share part of this bundle has a standard price above zero" },
   ],
 ];
+
+export const getBundleSvc = (tx: Tx, staff: StaffContext, skuId: string): Effect.Effect<Bundle, DbError | NotFound> =>
+  Effect.gen(function* () {
+    const bundle = yield* dbQuery(() => findBundle(tx, staff.tenantId, skuId));
+    return bundle ?? (yield* new NotFound());
+  });
 
 export const createBundleSvc = (
   tx: Tx,

@@ -4,6 +4,7 @@ export * from "./create-tenant.ts";
 export * from "./database.ts";
 export * from "./modules.ts";
 export * from "./price-data.ts";
+export * from "./price-lists.ts";
 export * from "./schema/index.ts";
 export * as schema from "./schema/index.ts";
 export * from "./staff-tenants.ts";

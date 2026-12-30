@@ -6,27 +6,39 @@ import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 const DatabaseErrorSchema = z.object({ cause: z.object({ code: z.string(), constraint: z.string().optional() }) });
 
 const UNIQUE_VIOLATION = "23505";
+const CHECK_VIOLATION = "23514";
 const FOREIGN_KEY_VIOLATION = "23503";
 
-const TAKEN: ReadonlyMap<string, { readonly code: string; readonly message: string }> = new Map([
+const REFUSALS: ReadonlyMap<string, { readonly code: string; readonly message: string }> = new Map([
   ["pos_categories_tenantId_name_unique", { code: "CATEGORY_NAME_TAKEN", message: "A category has this name" }],
   ["pos_tax_classes_tenantId_key_unique", { code: "TAX_CLASS_KEY_TAKEN", message: "A tax class has this key" }],
   ["pos_skus_tenantId_code_unique", { code: "SKU_CODE_TAKEN", message: "A SKU has this code" }],
   ["pos_skus_active_barcode", { code: "BARCODE_TAKEN", message: "An active SKU has this barcode" }],
+  [
+    "pos_price_lists_standard",
+    { code: "STANDARD_PRICE_LIST", message: "The standard price list is always on, at every store, on every day" },
+  ],
+  ["pos_price_lists_dates", { code: "PRICE_LIST_DATES", message: "A list cannot end before it starts" }],
+  [
+    "pos_price_rows_one_per_start",
+    { code: "PRICE_ROW_EXISTS", message: "This list already has this price row from that date" },
+  ],
+  ["pos_channels_tenantId_key_unique", { code: "CHANNEL_KEY_TAKEN", message: "A channel has this key" }],
 ]);
 
 // -----
 // The database does the checks (Effect 2.4): a unique index answers a taken
-// business key, and a foreign key, which includes the tenant, answers an ID
-// that this tenant has no row for.
+// business key, a check answers a broken rule, and a foreign key, which includes
+// the tenant, answers an ID that this tenant has no row for.
 // -----
 const refusalOf = (failure: DbError): Effect.Effect<never, DbError | NotFound | Refused> => {
   const found = DatabaseErrorSchema.safeParse(failure.cause);
   if (!found.success) return Effect.fail(failure);
   const { code, constraint } = found.data.cause;
   if (code === FOREIGN_KEY_VIOLATION) return Effect.fail(new NotFound());
-  const taken = code === UNIQUE_VIOLATION ? TAKEN.get(constraint ?? "") : undefined;
-  return Effect.fail(taken === undefined ? failure : new Refused({ status: 409, ...taken }));
+  const broken = code === UNIQUE_VIOLATION || code === CHECK_VIOLATION;
+  const refusal = broken ? REFUSALS.get(constraint ?? "") : undefined;
+  return Effect.fail(refusal === undefined ? failure : new Refused({ status: 409, ...refusal }));
 };
 
 export type WriteError = DbError | NotFound | Refused;

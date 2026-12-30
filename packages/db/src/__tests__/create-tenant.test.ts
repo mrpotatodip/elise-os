@@ -28,6 +28,7 @@ const newTenant = (serial: number) => ({
     dayCutoff: parseLocalTime(240),
   },
   modules: [],
+  pos: { standardPriceListId: idFor<"PriceList">(serial, 6), counterChannelId: idFor<"Channel">(serial, 7) },
   manager: {
     partyId: idFor<"Staff">(serial, 2),
     name: "Ana Reyes",
@@ -83,7 +84,12 @@ describe("createTenant", () => {
     const logins = await test.db.select({ email: platformLogins.email }).from(platformLogins);
     expect(logins).toContainEqual({ email: "owner-5@example.com" });
     expect(seen).toEqual([
-      { tenantId, staffId: idFor(5, 2), storeIds: null, permissions: ["party.view_ids", "staff.manage"] },
+      {
+        tenantId,
+        staffId: idFor(5, 2),
+        storeIds: null,
+        permissions: ["party.view_ids", "staff.manage", "store.manage"],
+      },
     ]);
   });
 

@@ -44,5 +44,11 @@ A manager email that already has a login gets the new tenant on that login, and 
 | `GET /me` | A session | The login, its tenants and the picked one |
 | `PUT /me/tenant` | A session | Picks a tenant where the login is active staff |
 | `GET /stores`, `GET /stores/:storeId` | A picked tenant | The stores the staff role reaches |
+| `PUT /stores/:storeId/holidays/:date` | `store.manage` | Adds or renames a holiday |
+| `GET /pos/price-lists`, `GET /pos/channels` | A picked tenant, POS on | The tenant's price lists and channels |
+| `POST /pos/price-lists`, `PATCH /pos/price-lists/:priceListId` | `price.manage` | Creates or edits a list; the standard one keeps its priority, stores and days |
+| `POST /pos/price-lists/:priceListId/price-rows` | `price.manage` | Adds a price from a date |
+| `POST /pos/channels` | `price.manage` | Adds a channel |
+| `GET /pos/quote` | A picked tenant, POS on | What a SKU costs at a store, time, customer group and channel |
 
 Sign-in has no rate limit yet. Add one before the API is public.

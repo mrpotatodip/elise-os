@@ -40,7 +40,7 @@ const toPriceRow = (row: typeof posPriceRows.$inferSelect): PriceRow => ({
   channelId: optionalId(row.channelId),
 });
 
-const toPriceList = (list: typeof posPriceLists.$inferSelect): PriceList => ({
+export const toPriceList = (list: typeof posPriceLists.$inferSelect): PriceList => ({
   id: parseId(list.id),
   standard: list.standard,
   priority: list.priority,

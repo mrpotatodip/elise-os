@@ -8,6 +8,7 @@ import { tenantSession } from "#/lib/tenant-session";
 import auth from "#/modules/auth";
 import catalogue from "#/modules/catalogue";
 import me from "#/modules/me";
+import prices from "#/modules/prices";
 import stores from "#/modules/stores";
 import type { AppEnv } from "#/types/app-env";
 
@@ -34,6 +35,7 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/stores", stores);
   app.use("/pos/*", requireSession, tenantSession, requireModule("pos"));
   app.route("/pos", catalogue);
+  app.route("/pos", prices);
 
   app.notFound(() => {
     throw new NotFoundError();

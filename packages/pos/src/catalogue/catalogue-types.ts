@@ -2,6 +2,8 @@ import type { BusinessDate, Id, Instant, LocalTime, MinorUnits, StoreClock, Week
 
 export type PriceDay = Weekday | "holiday";
 
+export const PRICE_DAYS: readonly PriceDay[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun", "holiday"];
+
 export type Sku = {
   readonly id: Id<"Sku">;
   readonly productId: Id<"Product">;

@@ -66,6 +66,7 @@ export async function openTestApp(addRoutes: (app: ReturnType<typeof buildApp>) 
         dayCutoff: parseLocalTime(240),
       },
       modules: ["pos"],
+      pos: { standardPriceListId: newId<"PriceList">(), counterChannelId: newId<"Channel">() },
       manager: {
         partyId: managerId,
         name: "Manager",

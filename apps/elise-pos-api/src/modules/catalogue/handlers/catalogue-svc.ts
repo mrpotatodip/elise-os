@@ -27,7 +27,7 @@ import type { StaffContext, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound } from "#/lib/effect-runner";
-import { type WriteError, writeQuery } from "#/modules/catalogue/handlers/write-query";
+import { type WriteError, writeQuery } from "#/lib/write-query";
 
 export const createCategorySvc = (
   tx: Tx,

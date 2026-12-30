@@ -192,7 +192,8 @@ describe("a catalogue change", () => {
     await writer.call("PUT", `/pos/products/${sauce.productId}/modifier-groups/${groupId}`, { position: 2 });
     const rows = await test.query(sql`
       select table_name, action, staff_id, before ->> 'position' as was, after ->> 'position' as now
-      from audit_log where tenant_id = ${audited.tenantId} and table_name like 'pos\_%' order by id`);
+      from audit_log where tenant_id = ${audited.tenantId} and table_name like 'pos\_%' and staff_id is not null
+      order by id`);
     const by = { staff_id: audited.managerId, was: null, now: null };
     expect(rows).toEqual([
       { ...by, table_name: "pos_categories", action: "insert" },

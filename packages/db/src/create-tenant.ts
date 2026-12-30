@@ -1,11 +1,13 @@
 import { eq } from "drizzle-orm";
 
 import { CORE_PERMISSIONS, parseId } from "@repo/core";
+import { POS_PERMISSIONS } from "@repo/pos";
 
 import type { Id, LocalTime, TimeZone } from "@repo/core";
 
 import type { Db, Tx } from "./database.ts";
 import type { ModuleName } from "./modules.ts";
+import { insertPosSetup, type PosSetup } from "./price-lists.ts";
 import {
   accessRoles,
   parties,
@@ -42,6 +44,7 @@ export type NewTenant = {
     readonly dayCutoff: LocalTime;
   };
   readonly modules: readonly ModuleName[];
+  readonly pos: PosSetup;
   readonly manager: NewManager;
 };
 
@@ -71,7 +74,7 @@ async function findOrCreateLogin(tx: Tx, { name, login }: NewManager): Promise<I
 }
 
 export function createTenant<Database extends Db>(db: Database, tenant: NewTenant) {
-  const { tenantId, name, currency, store, modules, manager } = tenant;
+  const { tenantId, name, currency, store, modules, pos, manager } = tenant;
   return withPlatform(db, async (tx) => {
     await tx.insert(tenants).values({ id: tenantId, name, currency });
     await tx.insert(tenantStores).values({
@@ -84,11 +87,13 @@ export function createTenant<Database extends Db>(db: Database, tenant: NewTenan
     if (modules.length > 0) {
       await tx.insert(tenantModules).values(modules.map((module) => ({ tenantId, module })));
     }
+    await insertPosSetup(tx, tenantId, pos);
     const loginId = await findOrCreateLogin(tx, manager);
     const { partyId, roleId } = manager;
     await tx.insert(parties).values({ tenantId, id: partyId, kind: "person", displayName: manager.name });
     await tx.insert(partyPersons).values({ tenantId, partyId, loginId });
-    await tx.insert(accessRoles).values({ tenantId, id: roleId, name: "Manager", permissions: [...CORE_PERMISSIONS] });
+    const permissions = [...CORE_PERMISSIONS, ...(modules.includes("pos") ? POS_PERMISSIONS : [])];
+    await tx.insert(accessRoles).values({ tenantId, id: roleId, name: "Manager", permissions });
     await tx.insert(partyStaff).values({ tenantId, partyId, roleId });
     return { loginId };
   });

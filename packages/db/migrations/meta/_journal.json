@@ -36,6 +36,13 @@
       "when": 1798619628968,
       "tag": "0004_catalogue_routes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798619951101,
+      "tag": "0005_price_routes",
+      "breakpoints": true
     }
   ]
 }

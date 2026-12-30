@@ -76,6 +76,13 @@ const WEB_APP_OVERRIDES: OxlintOverride[] = [
     },
   },
   // -----
+  // Syncs with React Query's `onlineManager`: the network returning (React 6.2).
+  // -----
+  {
+    files: ["apps/elise-os-web/src/modules/terminal/hooks/use-send-on-reconnect.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: [FORBID_DEEP_IMPORT] }] },
+  },
+  // -----
   // `interface Register` is how TanStack Router's types are extended.
   // -----
   { files: ["apps/elise-os-web/src/router.tsx"], rules: { "typescript/consistent-type-definitions": "off" } },

@@ -138,6 +138,24 @@ describe("when the network returns", () => {
     expect(screen.getByText("Total 0.00")).toBeTruthy();
   });
 
+  it("sends at once though a send from before the reconnect has not ended", async () => {
+    const api = fakeApi();
+    const dropped: (() => void)[] = [];
+    const send = api.send;
+    api.send = (input, init) => {
+      if (!api.network.offline || String(input) !== "/api/terminal/sync") return send(input, init);
+      return new Promise((_, reject) => dropped.push(() => reject(new TypeError("Failed to fetch"))));
+    };
+    await atTheTill(api);
+    connection(api.network, true);
+    await openShift("0");
+    await waitFor(() => expect(dropped).toHaveLength(1));
+
+    connection(api.network, false);
+    for (const drop of dropped) drop();
+    await waitFor(() => expect(actions()).toEqual(["Open shift · sent"]));
+  });
+
   it("sends the queue before it downloads a new terminal copy", async () => {
     const api = fakeApi();
     const calls: string[] = [];

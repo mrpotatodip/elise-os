@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { queueAction, type TillAction } from "../utils/terminal-actions.ts";
 import { copyLock, syncTerminal } from "../utils/terminal-sync.ts";
+import { useSendOnReconnect } from "./use-send-on-reconnect.ts";
 import { useTerminalDevice } from "./use-terminal-device.ts";
 import { terminalKeys, terminalQueries } from "./use-terminal.ts";
 
@@ -21,8 +22,10 @@ export function useTerminalTill() {
 export function useTerminalSync(pairing: PairedTerminal) {
   const { api, store, locks } = useTerminalDevice();
   const queryClient = useQueryClient();
+  const queryKey = terminalKeys.sync(pairing.terminal.id);
+  useSendOnReconnect(queryKey);
   return useQuery({
-    queryKey: terminalKeys.sync(pairing.terminal.id),
+    queryKey,
     queryFn: async () => {
       try {
         await syncTerminal(api, store, locks, pairing);
@@ -33,7 +36,7 @@ export function useTerminalSync(pairing: PairedTerminal) {
     },
     refetchInterval: SEND_EVERY,
     refetchIntervalInBackground: true,
-    refetchOnReconnect: "always",
+    refetchOnReconnect: false,
     refetchOnWindowFocus: "always",
   });
 }

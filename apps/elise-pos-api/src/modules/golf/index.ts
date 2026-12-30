@@ -11,6 +11,7 @@ import {
   listOutletsAPI,
   listSkuChargeTypesAPI,
   openPassportAPI,
+  readDailyReportAPI,
   setBagTagAPI,
   setCaddieAPI,
   setRatingAPI,
@@ -44,5 +45,6 @@ golfDashboard.route("/", createOutletAPI);
 golfDashboard.route("/", setTerminalOutletAPI);
 golfDashboard.route("/", listSkuChargeTypesAPI);
 golfDashboard.route("/", setSkuChargeTypeAPI);
+golfDashboard.route("/", readDailyReportAPI);
 
 export default app;

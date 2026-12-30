@@ -8,6 +8,7 @@ export { default as listCaddiesAPI } from "./list-caddies";
 export { default as listOutletsAPI } from "./list-outlets";
 export { default as listSkuChargeTypesAPI } from "./list-sku-charge-types";
 export { default as openPassportAPI } from "./open-passport";
+export { default as readDailyReportAPI } from "./read-daily-report";
 export { default as setBagTagAPI } from "./set-bag-tag";
 export { default as setCaddieAPI } from "./set-caddie";
 export { default as setRatingAPI } from "./set-rating";

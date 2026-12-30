@@ -1,5 +1,7 @@
 export * from "./components/golf-bag-tag-form.tsx";
 export * from "./components/golf-caddie-select.tsx";
+export * from "./components/golf-caddies.tsx";
+export * from "./components/golf-charge-types.tsx";
 export * from "./components/golf-locker-key.tsx";
 export * from "./components/golf-outlets.tsx";
 export * from "./components/golf-passport-form.tsx";

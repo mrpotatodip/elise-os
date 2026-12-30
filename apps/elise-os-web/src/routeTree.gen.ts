@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
+import { Route as DashboardCaddiesRouteImport } from './routes/dashboard/caddies'
+import { Route as DashboardChargeTypesRouteImport } from './routes/dashboard/charge-types'
 import { Route as DashboardDailySummaryRouteImport } from './routes/dashboard/daily-summary'
 import { Route as DashboardHolidaysRouteImport } from './routes/dashboard/holidays'
 import { Route as DashboardImportRouteImport } from './routes/dashboard/import'
@@ -55,6 +57,16 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardCaddiesRoute = DashboardCaddiesRouteImport.update({
+  id: '/caddies',
+  path: '/caddies',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardChargeTypesRoute = DashboardChargeTypesRouteImport.update({
+  id: '/charge-types',
+  path: '/charge-types',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardDailySummaryRoute = DashboardDailySummaryRouteImport.update({
@@ -185,6 +197,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
+  '/dashboard/caddies': typeof DashboardCaddiesRoute
+  '/dashboard/charge-types': typeof DashboardChargeTypesRoute
   '/dashboard/daily-summary': typeof DashboardDailySummaryRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
@@ -213,6 +227,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
+  '/dashboard/caddies': typeof DashboardCaddiesRoute
+  '/dashboard/charge-types': typeof DashboardChargeTypesRoute
   '/dashboard/daily-summary': typeof DashboardDailySummaryRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
@@ -243,6 +259,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
+  '/dashboard/caddies': typeof DashboardCaddiesRoute
+  '/dashboard/charge-types': typeof DashboardChargeTypesRoute
   '/dashboard/daily-summary': typeof DashboardDailySummaryRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
@@ -274,6 +292,8 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/api/$'
+    | '/dashboard/caddies'
+    | '/dashboard/charge-types'
     | '/dashboard/daily-summary'
     | '/dashboard/holidays'
     | '/dashboard/import'
@@ -302,6 +322,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/api/$'
+    | '/dashboard/caddies'
+    | '/dashboard/charge-types'
     | '/dashboard/daily-summary'
     | '/dashboard/holidays'
     | '/dashboard/import'
@@ -331,6 +353,8 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/api/$'
+    | '/dashboard/caddies'
+    | '/dashboard/charge-types'
     | '/dashboard/daily-summary'
     | '/dashboard/holidays'
     | '/dashboard/import'
@@ -392,6 +416,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/dashboard/'
       preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/caddies': {
+      id: '/dashboard/caddies'
+      path: '/caddies'
+      fullPath: '/dashboard/caddies'
+      preLoaderRoute: typeof DashboardCaddiesRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/charge-types': {
+      id: '/dashboard/charge-types'
+      path: '/charge-types'
+      fullPath: '/dashboard/charge-types'
+      preLoaderRoute: typeof DashboardChargeTypesRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/daily-summary': {
@@ -559,6 +597,8 @@ declare module '@tanstack/react-router' {
 }
 
 interface DashboardRouteChildren {
+  DashboardCaddiesRoute: typeof DashboardCaddiesRoute
+  DashboardChargeTypesRoute: typeof DashboardChargeTypesRoute
   DashboardDailySummaryRoute: typeof DashboardDailySummaryRoute
   DashboardHolidaysRoute: typeof DashboardHolidaysRoute
   DashboardImportRoute: typeof DashboardImportRoute
@@ -585,6 +625,8 @@ interface DashboardRouteChildren {
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardCaddiesRoute: DashboardCaddiesRoute,
+  DashboardChargeTypesRoute: DashboardChargeTypesRoute,
   DashboardDailySummaryRoute: DashboardDailySummaryRoute,
   DashboardHolidaysRoute: DashboardHolidaysRoute,
   DashboardImportRoute: DashboardImportRoute,

@@ -6,6 +6,7 @@ import {
   Clock,
   CreditCard,
   FileUp,
+  Flag,
   LayoutDashboard,
   LogOut,
   MonitorSmartphone,
@@ -14,6 +15,7 @@ import {
   PanelLeftOpen,
   Repeat,
   ShieldCheck,
+  Tag,
   TriangleAlert,
   UserRound,
   Users,
@@ -41,6 +43,8 @@ const ICONS = {
   roles: ShieldCheck,
   terminals: MonitorSmartphone,
   outlets: Utensils,
+  caddies: Flag,
+  "charge-types": Tag,
   holidays: CalendarDays,
 } satisfies Record<DashboardScreen["path"], LucideIcon>;
 

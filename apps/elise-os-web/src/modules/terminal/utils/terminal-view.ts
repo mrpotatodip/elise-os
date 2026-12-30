@@ -1,6 +1,8 @@
 import type { TerminalCopy } from "@repo/contracts";
 import { lineNet, orderTotal } from "@repo/pos";
 
+import { passportIn, queuedPassport, type TillPassport } from "#/modules/golf";
+
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 
 export type TillLine = {
@@ -21,6 +23,7 @@ export type TillOrder = {
   readonly version: number;
   readonly paid: number;
   readonly lines: readonly TillLine[];
+  readonly passport: TillPassport | null;
 };
 
 export type TillView = {
@@ -49,6 +52,7 @@ const fromCopy = (copy: TerminalCopy): TillView => ({
     channelId: order.channelId,
     version: order.version,
     paid: order.paid,
+    passport: passportIn(copy, order.id),
     lines: order.lines.map(({ id, skuId, quantity, net, status, modifiers }) => ({
       id,
       skuId,
@@ -99,8 +103,14 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
       }));
     case "order.open": {
       const { id, number, customerId, externalId, channelId = counterChannel(copy) } = command.body;
-      const order = { id, number, customerId, externalId, channelId, version: 1, paid: 0, lines: [] };
+      const order = { id, number, customerId, externalId, channelId, version: 1, paid: 0, lines: [], passport: null };
       return { ...view, orders: [...view.orders, order] };
+    }
+    case "golf.open_passport": {
+      const { id, number, playerId: customerId } = command.body;
+      const passport = queuedPassport(command);
+      const opened = { id, number, customerId, externalId: null, channelId: counterChannel(copy), passport };
+      return { ...view, orders: [...view.orders, { ...opened, version: 1, paid: 0, lines: [] }] };
     }
     case "order.add_line": {
       const { id, skuId, quantity, unitPrice, modifiers } = command.body;

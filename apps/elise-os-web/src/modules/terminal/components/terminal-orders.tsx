@@ -6,6 +6,7 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Select } from "#/components/ui/select";
 import { cn } from "#/lib/cn";
+import { GolfPassportForm, type PassportDetails } from "#/modules/golf";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { newId } from "../utils/terminal-actions.ts";
@@ -37,6 +38,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
   const [search, setSearch] = useState("");
   const [externalId, setExternalId] = useState("");
   const [change, setChange] = useState<number | null>(null);
+  const [openingPassport, setOpeningPassport] = useState(false);
   const order = orders.find((each) => each.id === chosen);
   const picked = copy.customers.find((each) => each.id === customerId);
   const nameOf = (each: TillOrder) =>
@@ -48,6 +50,12 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
   const choose = (orderId: string | null) => {
     setChange(null);
     setChosen(orderId);
+    setOpeningPassport(false);
+  };
+  const openPassport = (details: PassportDetails) => {
+    const orderId = newId();
+    setSearch("");
+    queue.mutate({ type: "passport.open", orderId, ...details }, { onSuccess: () => choose(orderId) });
   };
   const openOrder = () => {
     const orderId = newId();
@@ -79,6 +87,18 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
             <Plus aria-hidden className="size-4" />
             New order
           </Button>
+          {copy.golf === null ? null : (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                choose(null);
+                setOpeningPassport(true);
+              }}
+            >
+              <Plus aria-hidden className="size-4" />
+              New passport
+            </Button>
+          )}
         </>
       }
     >
@@ -98,7 +118,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
               </Select>
             </label>
           )}
-          <TerminalNewCustomer queue={queue} onAdded={setCustomerId} />
+          {openingPassport ? null : <TerminalNewCustomer queue={queue} onAdded={setCustomerId} />}
           <label className="block space-y-1">
             <span className="block text-sm font-medium">External ID</span>
             <Input
@@ -125,6 +145,9 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
                 >
                   <span className="truncate text-[15px] font-semibold">{nameOf(each)}</span>
                   <span className="truncate text-xs text-muted-foreground">{each.number}</span>
+                  {each.passport === null ? null : (
+                    <span className="truncate text-xs font-semibold">{each.passport.number}</span>
+                  )}
                   {each.externalId === null ? null : (
                     <span className="truncate text-xs font-semibold">{each.externalId}</span>
                   )}
@@ -140,9 +163,20 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
             End shift
           </Button>
         </section>
-        <section aria-label="Items" className="flex min-h-0 flex-col gap-3 p-4 lg:p-6">
-          <h2 className="text-xl font-semibold">Items</h2>
-          {order === undefined ? (
+        <section
+          aria-label={openingPassport ? "New passport" : "Items"}
+          className="flex min-h-0 flex-col gap-3 p-4 lg:p-6"
+        >
+          <h2 className="text-xl font-semibold">{openingPassport ? "New passport" : "Items"}</h2>
+          {openingPassport ? (
+            <GolfPassportForm
+              customers={copy.customers}
+              pending={queue.isPending}
+              newPlayer={(onAdded) => <TerminalNewCustomer queue={queue} onAdded={onAdded} />}
+              onOpen={openPassport}
+              onClose={() => setOpeningPassport(false)}
+            />
+          ) : order === undefined ? (
             <p className="text-muted-foreground">Choose an order, or open a new one, to add items.</p>
           ) : (
             <TerminalItems

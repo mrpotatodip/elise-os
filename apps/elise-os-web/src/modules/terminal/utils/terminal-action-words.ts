@@ -20,6 +20,9 @@ const REASONS = new Map([
   ["ORDER_HAS_ALLOCATIONS", "money has been taken for this order"],
   ["ORDER_CLOSED", "the order was already paid or void"],
   ["LINE_VOID", "the line was already void"],
+  ["PAPER_SERIAL_TAKEN", "another passport already had this paper serial"],
+  ["PASSPORT_NUMBER_TAKEN", "another passport already had this number"],
+  ["MODULE_OFF", "the module is off for this business"],
 ]);
 
 const reason = (code: string) => REASONS.get(code) ?? code;

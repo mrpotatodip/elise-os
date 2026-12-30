@@ -8,6 +8,7 @@ export * from "./me/index.ts";
 export * from "./modifier-group/index.ts";
 export * from "./order/index.ts";
 export * from "./party/index.ts";
+export * from "./passport/index.ts";
 export * from "./permission-role/index.ts";
 export * from "./payment/index.ts";
 export * from "./price-list/index.ts";

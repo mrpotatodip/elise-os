@@ -46,6 +46,7 @@ export const partPaidShare = (): TerminalCopy["openOrders"][number] => {
     channelId: IDS.channel,
     linkedOrderId: null,
     externalId: null,
+    type: null,
     openedBy: id("0a"),
     openedAt: "2026-12-30T01:00:00.000Z",
     total: 15000,
@@ -116,6 +117,30 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       const customer = { id: partyId, name, kind: "person" as const, customerGroupId };
       return { ...copy, customers: [...copy.customers, customer] };
     }
+    case "golf.open_passport": {
+      const { id: orderId, number, playerId, passportNumber, paperSerial, holes, cartNumber, teeTime } = command.body;
+      const order = {
+        id: orderId,
+        number,
+        status: "open" as const,
+        version: 1,
+        customerId: playerId,
+        orderGroupId: null,
+        channelId: IDS.channel,
+        linkedOrderId: null,
+        externalId: null,
+        type: "golf.passport",
+        openedBy: staffId,
+        openedAt: at,
+        total: 0,
+        paid: 0,
+        lines: [],
+      };
+      const round = { state: "checked_in" as const, holes, cartNumber, teeTime };
+      const passport = { orderId, number: passportNumber, paperSerial, playerId, round };
+      const golf = { passports: [...(copy.golf?.passports ?? []), passport] };
+      return { ...copy, golf, openOrders: [...copy.openOrders, order] };
+    }
     case "shift.open": {
       const { id: shiftId, openingFloat } = command.body;
       const openShift = { id: shiftId, status: "open" as const, openingFloat, openedBy: staffId, openedAt: at };
@@ -148,6 +173,7 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         status: "open" as const,
         version: 1,
         linkedOrderId: null,
+        type: null,
         openedBy: staffId,
         openedAt: at,
         total: 0,

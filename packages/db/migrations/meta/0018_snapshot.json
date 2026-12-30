@@ -1,5 +1,5 @@
 {
-  "id": "c97df2f4-77f7-4d28-814d-caf8cfb3b29d",
+  "id": "4c7b0850-6149-435e-bc6d-0d2f65575ae4",
   "prevId": "381eab86-20fe-4b3b-a50c-d20033a7ef8e",
   "version": "7",
   "dialect": "postgresql",
@@ -171,6 +171,211 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.golf_passports": {
+      "name": "golf_passports",
+      "schema": "",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paper_serial": {
+          "name": "paper_serial",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "golf_passports_paper_serial": {
+          "name": "golf_passports_paper_serial",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"paper_serial\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "golf_passports_tenant_id_tenants_id_fk": {
+          "name": "golf_passports_tenant_id_tenants_id_fk",
+          "tableFrom": "golf_passports",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "golf_passports_tenant_id_order_id_pos_orders_tenant_id_id_fk": {
+          "name": "golf_passports_tenant_id_order_id_pos_orders_tenant_id_id_fk",
+          "tableFrom": "golf_passports",
+          "tableTo": "pos_orders",
+          "columnsFrom": [
+            "tenant_id",
+            "order_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "golf_passports_tenant_id_order_id_pk": {
+          "name": "golf_passports_tenant_id_order_id_pk",
+          "columns": [
+            "tenant_id",
+            "order_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "golf_passports_number": {
+          "name": "golf_passports_number",
+          "nullsNotDistinct": false,
+          "columns": [
+            "tenant_id",
+            "number"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.golf_rounds": {
+      "name": "golf_rounds",
+      "schema": "",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'checked_in'"
+        },
+        "holes": {
+          "name": "holes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cart_number": {
+          "name": "cart_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tee_time": {
+          "name": "tee_time",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "golf_rounds_tenant_id_tenants_id_fk": {
+          "name": "golf_rounds_tenant_id_tenants_id_fk",
+          "tableFrom": "golf_rounds",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "golf_rounds_tenant_id_order_id_golf_passports_tenant_id_order_id_fk": {
+          "name": "golf_rounds_tenant_id_order_id_golf_passports_tenant_id_order_id_fk",
+          "tableFrom": "golf_rounds",
+          "tableTo": "golf_passports",
+          "columnsFrom": [
+            "tenant_id",
+            "order_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "order_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "golf_rounds_tenant_id_order_id_pk": {
+          "name": "golf_rounds_tenant_id_order_id_pk",
+          "columns": [
+            "tenant_id",
+            "order_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "golf_rounds_state": {
+          "name": "golf_rounds_state",
+          "value": "\"golf_rounds\".\"state\" in ('checked_in', 'started', 'finished', 'partial', 'cancelled')"
+        },
+        "golf_rounds_holes": {
+          "name": "golf_rounds_holes",
+          "value": "\"golf_rounds\".\"holes\" in (9, 18, 27, 36)"
+        },
+        "golf_rounds_tee_time": {
+          "name": "golf_rounds_tee_time",
+          "value": "\"golf_rounds\".\"tee_time\" between 0 and 1439"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.parties": {
@@ -3093,8 +3298,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "void_reason": {
-          "name": "void_reason",
+        "order_type": {
+          "name": "order_type",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -3369,10 +3574,6 @@
         "pos_orders_version": {
           "name": "pos_orders_version",
           "value": "\"pos_orders\".\"version\" >= 1"
-        },
-        "pos_orders_void_reason": {
-          "name": "pos_orders_void_reason",
-          "value": "\"pos_orders\".\"void_reason\" is null or \"pos_orders\".\"status\" = 'void'"
         }
       },
       "isRLSEnabled": false

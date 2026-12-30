@@ -14,7 +14,7 @@ The paper passport stays. Staff type its pre-printed serial into the system, and
 
 - A passport is a POS order of the "passport" order type, plus a golf record. It has exactly one player, who is the order's customer, and at most one round.
 - A visitor who does not play gets an ordinary order.
-- **Passport number:** `yymmdd-<terminal code>-NNN`, the date at the store and a counter per terminal that starts at 001 each day. It needs no connection.
+- **Passport number:** `yymmdd-<terminal code>-NNN`, the store's business date and a counter per terminal that starts at 001 each day. It needs no connection.
 - **Paper serial:** required, unique in the tenant. An offline duplicate is refused at sync.
 - **Opening** needs a player (a name is enough) and the paper serial. Cart number, locker key, caddie and tee time are optional.
 - **Bag tag:** the order's external ID, typed when the master caddie gives it. It stays taken while the order is open or the round has not ended. A refusal names the passport that holds it, so staff can end a forgotten round.

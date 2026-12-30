@@ -4,6 +4,8 @@ import type { Id } from "@repo/core";
 
 import {
   accessRoles,
+  golfPassports,
+  golfRounds,
   parties,
   partyAddresses,
   partyContacts,
@@ -376,4 +378,6 @@ async function seedOrder({ db }: TestDb, tenant: number, ids: SeededTenant) {
     unitPrice: 5000,
     priceRowId: ids.standardExtraRice,
   });
+  await db.insert(golfPassports).values({ tenantId, orderId, number: "270114-FD1-001", paperSerial: "A-0001" });
+  await db.insert(golfRounds).values({ tenantId, orderId });
 }

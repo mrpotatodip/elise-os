@@ -5,7 +5,7 @@ import { cn } from "#/lib/cn";
 export function Table({ className, ...props }: ComponentProps<"table">) {
   return (
     <div className="relative w-full overflow-auto">
-      <table className={cn("w-full caption-bottom text-sm", className)} {...props} />
+      <table className={cn("w-full caption-bottom text-sm [overflow-wrap:break-word]", className)} {...props} />
     </div>
   );
 }
@@ -26,7 +26,7 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
   return (
     <th
       className={cn(
-        "h-10 whitespace-nowrap px-5 text-left align-middle text-xs font-medium uppercase tracking-wider text-muted-foreground",
+        "h-10 px-5 text-left align-middle text-xs font-medium uppercase tracking-wider text-muted-foreground",
         className,
       )}
       {...props}
@@ -35,5 +35,5 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
 }
 
 export function TableCell({ className, ...props }: ComponentProps<"td">) {
-  return <td className={cn("whitespace-nowrap px-5 py-3.5 align-middle", className)} {...props} />;
+  return <td className={cn("px-5 py-3.5 align-middle", className)} {...props} />;
 }

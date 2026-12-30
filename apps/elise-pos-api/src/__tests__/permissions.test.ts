@@ -66,6 +66,11 @@ const catalogueWrites = [
     route: "PUT a modifier group on a product",
     send: () => session.call("PUT", `/pos/products/${ids.productId}/modifier-groups/${ids.groupId}`, {}),
   },
+  {
+    route: "PATCH a product",
+    send: () => session.call("PATCH", `/pos/products/${ids.productId}`, { name: "Changed" }),
+  },
+  { route: "PATCH a SKU", send: () => session.call("PATCH", `/pos/skus/${ids.skuId}`, { variant: "Changed" }) },
 ];
 
 const priceWrites = [

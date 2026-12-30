@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, or } from "drizzle-orm";
 
 import type { Id } from "@repo/core";
 
@@ -71,9 +71,102 @@ export async function insertBundle(
     );
 }
 
+const productColumns = {
+  id: posProducts.id,
+  categoryId: posProducts.categoryId,
+  name: posProducts.name,
+  archived: posProducts.archived,
+};
+
+export type ProductFilter = { q?: string | undefined; categoryId?: string | undefined; archived: boolean };
+
+const matching = (tx: Tx, tenantId: Id<"Tenant">, text: string) => {
+  const pattern = `%${text.replaceAll(/[%\\_]/gu, "\\$&")}%`;
+  const bySku = tx
+    .select({ id: posSkus.productId })
+    .from(posSkus)
+    .where(
+      and(
+        eq(posSkus.tenantId, tenantId),
+        or(ilike(posSkus.code, pattern), ilike(posSkus.variant, pattern), ilike(posSkus.barcode, pattern)),
+      ),
+    );
+  return or(ilike(posProducts.name, pattern), inArray(posProducts.id, bySku));
+};
+
+export async function listProducts(tx: Tx, tenantId: Id<"Tenant">, filter: ProductFilter) {
+  const products = await tx
+    .select(productColumns)
+    .from(posProducts)
+    .where(
+      and(
+        eq(posProducts.tenantId, tenantId),
+        eq(posProducts.archived, filter.archived),
+        filter.categoryId === undefined ? undefined : eq(posProducts.categoryId, filter.categoryId),
+        filter.q === undefined ? undefined : matching(tx, tenantId, filter.q),
+      ),
+    )
+    .orderBy(asc(posProducts.name), asc(posProducts.id));
+  const skus = await tx
+    .select(skuColumns)
+    .from(posSkus)
+    .where(
+      and(
+        eq(posSkus.tenantId, tenantId),
+        inArray(
+          posSkus.productId,
+          products.map((product) => product.id),
+        ),
+      ),
+    )
+    .orderBy(asc(posSkus.code));
+  return products.map((product) => ({ ...product, skus: skus.filter((sku) => sku.productId === product.id) }));
+}
+
+export function listCategories(tx: Tx, tenantId: Id<"Tenant">) {
+  return tx
+    .select({ id: posCategories.id, name: posCategories.name })
+    .from(posCategories)
+    .where(and(eq(posCategories.tenantId, tenantId), eq(posCategories.archived, false)))
+    .orderBy(asc(posCategories.name));
+}
+
+export function listTaxClasses(tx: Tx, tenantId: Id<"Tenant">) {
+  return tx
+    .select({ id: posTaxClasses.id, key: posTaxClasses.key, name: posTaxClasses.name })
+    .from(posTaxClasses)
+    .where(eq(posTaxClasses.tenantId, tenantId))
+    .orderBy(asc(posTaxClasses.name), asc(posTaxClasses.key));
+}
+
+type Changes<Row, Key extends keyof Row> = { [Field in Key]?: Row[Field] | undefined };
+type ProductChanges = Changes<typeof posProducts.$inferInsert, "name" | "categoryId" | "archived">;
+type SkuChanges = Changes<
+  typeof posSkus.$inferInsert,
+  "variant" | "barcode" | "taxClassId" | "discountable" | "soldAlone" | "openPrice" | "archived"
+>;
+
+export async function updateProduct(tx: Tx, tenantId: Id<"Tenant">, productId: string, changes: ProductChanges) {
+  const rows = await tx
+    .update(posProducts)
+    .set(changes)
+    .where(and(eq(posProducts.tenantId, tenantId), eq(posProducts.id, productId)))
+    .returning({ id: posProducts.id });
+  return rows.length > 0;
+}
+
+export async function updateSku(tx: Tx, tenantId: Id<"Tenant">, skuId: string, changes: SkuChanges) {
+  const [sku] = await tx
+    .update(posSkus)
+    .set(changes)
+    .where(and(eq(posSkus.tenantId, tenantId), eq(posSkus.id, skuId)))
+    .returning(skuColumns);
+  return sku ?? null;
+}
+
 export async function findProduct(tx: Tx, tenantId: Id<"Tenant">, productId: string) {
   const [product] = await tx
-    .select({ id: posProducts.id, categoryId: posProducts.categoryId, name: posProducts.name })
+    .select(productColumns)
     .from(posProducts)
     .where(and(eq(posProducts.tenantId, tenantId), eq(posProducts.id, productId)));
   if (product === undefined) return null;

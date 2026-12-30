@@ -1,15 +1,41 @@
 import { Effect } from "effect";
 import { parseBusinessDate, parseId } from "@repo/core";
-import { addPriceRow } from "@repo/db";
-import { findBundleBrokenBy } from "@repo/pos";
+import { addPriceRow, listPriceRows } from "@repo/db";
+import { findBundleBrokenBy, rowsInForce } from "@repo/pos";
 
-import type { CreatePriceRowBody, PriceRow } from "@repo/contracts";
+import type { CreatePriceRowBody, PriceRow, PriceRowListItem } from "@repo/contracts";
 import type { StaffContext, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
-import { NotFound, Refused } from "#/lib/effect-runner";
+import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { priceDataNow } from "#/lib/price-data-now";
 import { type WriteError, writeQuery } from "#/lib/write-query";
+
+// -----
+// Current, scheduled or past is read on today's business date, for each
+// customer group and channel apart.
+// -----
+export const listPriceRowsSvc = (
+  deps: AppDeps,
+  tx: Tx,
+  staff: StaffContext,
+  priceListId: string,
+): Effect.Effect<PriceRowListItem[], DbError | NotFound> =>
+  Effect.gen(function* () {
+    const rows = yield* dbQuery(() => listPriceRows(tx, staff.tenantId, priceListId));
+    if (rows === null) return yield* new NotFound();
+    const { data, date } = yield* priceDataNow(tx, staff, deps.now);
+    const listId = parseId<"PriceList">(priceListId);
+    const current = new Set<string>(
+      [...new Set(rows.map((row) => row.skuId))].flatMap((skuId) =>
+        rowsInForce(listId, parseId<"Sku">(skuId), date, data.rows).map((row) => row.id),
+      ),
+    );
+    return rows.map((row) => {
+      const status = row.effectiveFrom > date ? "scheduled" : current.has(row.id) ? "current" : "past";
+      return { ...row, status };
+    });
+  });
 
 export const createPriceRowSvc = (
   deps: AppDeps,

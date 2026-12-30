@@ -211,7 +211,9 @@ The rest of the paper passport lives only in the golf module, through the extens
 
 | Paper passport | Golf module |
 |---|---|
-| Pre-printed passport no. | Searchable attribute on the Passport order type, unique among open passports |
+| Passport no. | Searchable attribute on the Passport order type: `yymmdd-xxx`, the business date and a counter that starts at 001 each day. Unique per tenant. Which terminal issues it offline is open |
+| Pre-printed serial on the paper | Optional searchable attribute on the Passport order type |
+| Bag tag no. | The Passport's external ID: issued by the master caddie at the caddie house, entered when the passport is released. Searchable, unique among open passports, since tags are reused. The system never generates it |
 | Check in by, check out by | Read from the platform core's audit log; no new field |
 | Golfer's Lounge, Tee House #5, Tee House #13 | Module `outlet` table mapping terminals to outlets; the outlet shows on reports through a module report section |
 | OS no. and SIG per food line | Line attributes on food SKUs: slip number, sign-off |

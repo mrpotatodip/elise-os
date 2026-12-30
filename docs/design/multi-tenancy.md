@@ -124,7 +124,7 @@ Each resolves the tenant, then the request continues on `elise_app` with the set
 ## 7. Modules
 
 - A module's tables follow every rule above: `tenant_id`, composite foreign keys to core tables, both policies.
-- A module is on or off per tenant (`tenant_modules`). The API refuses a module's routes for a tenant that does not have it on.
+- A module is on or off per tenant (`tenant_modules`). The API refuses a module's routes for a tenant that does not have it on. Only a developer command switches one, as `elise_platform` (ADR 0036).
 - A module never gets its own database role or a policy exception.
 
 ## 8. How it is checked

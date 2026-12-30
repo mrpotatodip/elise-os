@@ -9,7 +9,8 @@ The shared base every module builds on: tenants, stores, parties, the audit log,
 _Avoid_: core (alone), POS core
 
 **Module**:
-One area of the business, built on the platform core and, where needed, on lower modules.
+One area of the business, built on the platform core and, where needed, on one or more other modules. It ships with the platform and is on or off for each tenant.
+_Avoid_: plugin, submodule, add-on
 
 **POS**:
 The point-of-sale module: catalogue, prices, orders, payments, discounts, corrections, shifts and documents. It knows nothing about golf.

@@ -1,6 +1,6 @@
 # Platform: the core and its modules
 
-elise-os is a business platform that grows by modules. The core holds what every module shares. Each module adds one area of the business and can build on lower modules. Everything is multi-tenant (`docs/design/multi-tenancy.md`).
+elise-os is a business platform that grows by modules. The core holds what every module shares. Each module adds one area of the business and can build on other modules. Modules ship with the platform; each is on or off for a tenant (ADR 0036). Everything is multi-tenant (`docs/design/multi-tenancy.md`).
 
 ## 1. Layers
 
@@ -11,6 +11,8 @@ apps/elise-os-web   TanStack Start on Workers: dashboard and the offline-first t
 @repo/contracts     Zod shapes shared by API and web
 @repo/db            Drizzle schema, migrations, the tenant transaction helper (Neon, Hyperdrive)
   ↓ use
+@repo/modules       the list of every module (ADR 0036, not built)
+  ↓ lists
 modules             @repo/pos, later @repo/golf, @repo/bookings, @repo/inventory ...
   ↓ build on
 @repo/core          tenants, stores, parties (customers, staff), audit, money, module registry
@@ -28,15 +30,15 @@ The stack is ts-elise-lab's (ADR 0004). A package depends only on packages below
 | Access | `login` (a dashboard sign-in, platform-wide, not a party; a person party links to at most one), `role` (a set of permissions; each module adds its own permissions) |
 | Audit | the append-only `audit_log` (who, when, before and after), written by the database |
 | Money | `MinorUnits`, `splitByWeights()`, one currency per tenant (ADR 0006) |
-| Modules | the registry: each module's name, its permissions, the screens it adds, the extension points it offers and uses |
+| Modules | the shape of a module's manifest: its name, the modules it needs and its permissions (ADR 0036, not built) |
 | Time and IDs | types for the time and IDs the app passes in |
 
 ## 3. Modules
 
 | Module | Package | Builds on | Status |
 |---|---|---|---|
-| POS | `@repo/pos` | core | Designed (`docs/design/pos-design.md`); no code yet |
-| Golf | `@repo/golf` | core, POS | Mapped in the POS design, section 5 |
+| POS | `@repo/pos` | core | In use (`docs/design/pos-design.md`); discounts and documents are not built |
+| Golf | `@repo/golf` | core, POS | First release in progress (`docs/design/golf.md`) |
 | Bookings | `@repo/bookings` | core | Not designed. Tee sheet, tables, appointments: the "resource kind" extension point may move here from the POS |
 | Inventory | `@repo/inventory` | core | Not designed. Stock is optional inside the POS until then |
 | Accounts receivable | `@repo/ar` | core, POS | Not designed. House accounts and statements may move here from the POS |
@@ -47,9 +49,48 @@ A module:
 - Offers extension points for modules above it, as the POS does for golf.
 - Is turned on per tenant in `tenant_modules`; the API refuses its routes for a tenant that has it off.
 
+### Dependencies
+
+Modules are a flat list, not a tree. Each one names the modules it needs, and there are no cycles:
+
+```
+pos        needs nothing
+bookings   needs nothing
+golf       needs pos, and may later need bookings
+```
+
+A tenant can run with no modules, or with bookings and no POS.
+
+### Wiring (ADR 0036, not built)
+
+Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them:
+
+| Where | What a module connects |
+|---|---|
+| Contracts | Its sync actions and its part of the terminal copy |
+| Database | Its setup when switched on, and its check for unfinished work |
+| API | Its routes, its handlers for sync actions and the terminal copy, and its payment check |
+| Dashboard | Its screens, in its own menu group. The platform core and the POS keep the task groups (Selling, Trading, People, Store) |
+| Terminal | Its parts of the slots (start an order, order details, order search) or a full screen, and its payment check |
+
+### Switching a module on or off (ADR 0036, not built)
+
+Only we do this, by a developer command. The audit log records it.
+
+| | Refused when | Then |
+|---|---|---|
+| On | A module it needs is off, or no permission role is named | The named role receives the module's permissions, and the module's setup runs. Running it again changes nothing |
+| Off | A module that is on needs it, or it has unfinished work | Its routes and screens go away. Its data stays |
+
+Unfinished work, listed by the command:
+- POS: an open order or an open shift.
+- Golf: an open passport, a round that has not ended or a locker key that is out.
+
+The server cannot see actions still queued on an offline terminal. They become refused actions when the terminal syncs.
+
 ## 4. Open questions
 
-- **One API or one per module:** the first API is `apps/elise-pos-api`. When the second module needs routes, decide whether it gets its own Worker (and how sign-in and the tenant are shared between them) or the POS API grows into the platform API.
+- **The API's name:** every module shares `apps/elise-pos-api` (ADR 0036). Rename it to `elise-os-api` in its own change.
 - **Card terminals and receipt printers from a tablet browser** (ADR 0004, Costs). Decide before building receipts.
 - **House accounts and store credit** sit in the POS design today. If invoicing or bookings need them too, they move to the core or to their own module. Decide when the second module that needs them is designed.
 - **Resources** (tee slots, tables, chairs) are a POS extension point today. A bookings module would own them, with the POS reading bookings.

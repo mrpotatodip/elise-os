@@ -44,7 +44,7 @@ export function TerminalSell({ pairing, staffId, copy, queued, account, problem 
   if (view.shiftId !== null && !closing) {
     return (
       <TerminalOrders
-        copy={copy}
+        copy={{ ...copy, customers: view.customers }}
         orders={view.orders}
         queue={queue}
         account={account}

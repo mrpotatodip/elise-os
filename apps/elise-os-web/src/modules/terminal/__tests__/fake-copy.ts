@@ -45,6 +45,7 @@ export const partPaidShare = (): TerminalCopy["openOrders"][number] => {
     orderGroupId: null,
     channelId: IDS.channel,
     linkedOrderId: null,
+    externalId: null,
     openedBy: id("0a"),
     openedAt: "2026-12-30T01:00:00.000Z",
     total: 15000,
@@ -109,6 +110,12 @@ export const withPersonRule = (copy: TerminalCopy, needs: "item" | "choice" | "b
 export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy => {
   const { staffId, at } = command;
   switch (command.type) {
+    case "customer.add": {
+      const { partyId, name } = command.body;
+      const customerGroupId = copy.customerGroups.find((group) => group.isDefault)?.id ?? null;
+      const customer = { id: partyId, name, kind: "person" as const, customerGroupId };
+      return { ...copy, customers: [...copy.customers, customer] };
+    }
     case "shift.open": {
       const { id: shiftId, openingFloat } = command.body;
       const openShift = { id: shiftId, status: "open" as const, openingFloat, openedBy: staffId, openedAt: at };

@@ -17,6 +17,7 @@ export const OpenOrderBodySchema = z.strictObject({
   customerId: z.uuidv7().nullable().default(null),
   orderGroupId: z.uuidv7().nullable().default(null),
   channelId: z.uuidv7().optional(),
+  externalId: z.string().trim().min(1).max(64).nullable().default(null),
 });
 
 export const AddOrderLineBodySchema = z.strictObject({
@@ -107,6 +108,7 @@ export const OrderSchema = z.object({
   orderGroupId: z.uuid().nullable(),
   channelId: z.uuid(),
   linkedOrderId: z.uuid().nullable(),
+  externalId: z.string().nullable().default(null),
   openedBy: z.uuid(),
   openedAt: z.iso.datetime(),
   total: z.int(),

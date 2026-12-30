@@ -1,5 +1,5 @@
 {
-  "id": "c69483c9-93d8-4154-8ef1-b0d4c7c6ca2e",
+  "id": "381eab86-20fe-4b3b-a50c-d20033a7ef8e",
   "prevId": "0b4193d4-6a9e-4797-8b20-ffbb8352a16e",
   "version": "7",
   "dialect": "postgresql",
@@ -3087,8 +3087,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "void_reason": {
-          "name": "void_reason",
+        "external_id": {
+          "name": "external_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -3124,6 +3124,28 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pos_orders_open_external_id": {
+          "name": "pos_orders_open_external_id",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"external_id\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"pos_orders\".\"status\" = 'open'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3341,10 +3363,6 @@
         "pos_orders_version": {
           "name": "pos_orders_version",
           "value": "\"pos_orders\".\"version\" >= 1"
-        },
-        "pos_orders_void_reason": {
-          "name": "pos_orders_void_reason",
-          "value": "\"pos_orders\".\"void_reason\" is null or \"pos_orders\".\"status\" = 'void'"
         }
       },
       "isRLSEnabled": false

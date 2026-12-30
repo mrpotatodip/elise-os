@@ -114,6 +114,10 @@ A named preset for orders, supplied by a module, that sets the order's attribute
 The golf module's order type for one player's day at the club: exactly one player and at most one round.
 _Avoid_: using it for any non-golf order
 
+**External ID**:
+A number issued outside the system that staff type on an order, such as a tag handed to a customer. Never generated, and held by at most one open order of a tenant.
+_Avoid_: reference, order number
+
 **Order group**:
 A named set of orders, such as a table, a golf flight or an event, with an optional organiser, that can be paid together and listed on one statement.
 _Avoid_: group (alone), event

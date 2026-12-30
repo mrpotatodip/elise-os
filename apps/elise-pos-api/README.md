@@ -16,7 +16,7 @@ Keep query caching off on both Hyperdrive configs.
 
 ## Local development
 
-Put `AUTH_SECRET` and `API_URL` in `.dev.vars` (see `.env.schema`), point the two `localConnectionString` users in `wrangler.jsonc` at your database, then:
+Put `AUTH_SECRET`, `API_URL` and `WEB_URL` in `.dev.vars` (see `.env.schema`), point the two `localConnectionString` users in `wrangler.jsonc` at your database, then:
 
 ```bash
 pnpm --filter elise-pos-api dev
@@ -41,7 +41,7 @@ A manager email that already has a login gets the new tenant on that login, and 
 | `GET /health` | Nothing | `{ ok: true }` |
 | `POST /auth/sign-in/email` | Email and password | The session cookie |
 | `POST /auth/sign-out` | A session | Ends it |
-| `GET /me` | A session | The login, its tenants and the picked one |
+| `GET /me` | A session | The login, its tenants and the picked one, with the staff role's permissions and the modules that are on |
 | `PUT /me/tenant` | A session | Picks a tenant where the login is active staff |
 | `GET /stores`, `GET /stores/:storeId` | A picked tenant | The stores the staff role reaches |
 | `PUT /stores/:storeId/holidays/:date` | `store.manage` | Adds or renames a holiday |

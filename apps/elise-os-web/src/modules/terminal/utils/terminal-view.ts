@@ -16,6 +16,7 @@ export type TillOrder = {
   readonly id: string;
   readonly number: string;
   readonly customerId: string | null;
+  readonly externalId: string | null;
   readonly channelId: string | null;
   readonly version: number;
   readonly paid: number;
@@ -25,6 +26,7 @@ export type TillOrder = {
 export type TillView = {
   readonly shiftId: string | null;
   readonly orders: readonly TillOrder[];
+  readonly customers: TerminalCopy["customers"];
 };
 
 export const totalOf = (order: TillOrder) => orderTotal(order.lines);
@@ -38,10 +40,12 @@ const choiceSkus = (copy: TerminalCopy) =>
 
 const fromCopy = (copy: TerminalCopy): TillView => ({
   shiftId: copy.openShift?.id ?? null,
+  customers: copy.customers,
   orders: copy.openOrders.map((order) => ({
     id: order.id,
     number: order.number,
     customerId: order.customerId,
+    externalId: order.externalId,
     channelId: order.channelId,
     version: order.version,
     paid: order.paid,
@@ -64,8 +68,23 @@ const onOrder = (view: TillView, orderId: string, change: (order: TillOrder) => 
 const withLines = (view: TillView, orderId: string, lines: readonly TillLine[]) =>
   onOrder(view, orderId, (order) => ({ ...order, version: order.version + 1, lines: [...order.lines, ...lines] }));
 
+// -----
+// A customer added at the counter has no group of their own, so the tenant
+// default prices them (ADR 0014).
+// -----
+const addedCustomer = (copy: TerminalCopy, id: string, name: string): TerminalCopy["customers"][number] => ({
+  id,
+  name,
+  kind: "person",
+  customerGroupId: copy.customerGroups.find((group) => group.isDefault)?.id ?? null,
+});
+
 const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): TillView => {
   switch (command.type) {
+    case "customer.add": {
+      const { partyId, name } = command.body;
+      return { ...view, customers: [...view.customers, addedCustomer(copy, partyId, name)] };
+    }
     case "shift.open":
       return { ...view, shiftId: command.body.id };
     case "shift.close":
@@ -79,8 +98,8 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         lines: order.lines.map((line) => (line.id === command.lineId ? { ...line, status: "void" } : line)),
       }));
     case "order.open": {
-      const { id, number, customerId, channelId = counterChannel(copy) } = command.body;
-      const order = { id, number, customerId, channelId, version: 1, paid: 0, lines: [] };
+      const { id, number, customerId, externalId, channelId = counterChannel(copy) } = command.body;
+      const order = { id, number, customerId, externalId, channelId, version: 1, paid: 0, lines: [] };
       return { ...view, orders: [...view.orders, order] };
     }
     case "order.add_line": {

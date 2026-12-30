@@ -1,0 +1,49 @@
+import type { StoreListItem } from "@repo/contracts";
+
+import { Button } from "#/components/ui/button";
+import { Select } from "#/components/ui/select";
+
+import { dashboardProblem } from "../utils/dashboard-problems.ts";
+
+export type DashboardStorePickerProps = {
+  readonly stores: readonly StoreListItem[] | undefined;
+  readonly error: Error | null;
+  readonly selected: string | undefined;
+  readonly onSelect: (storeId: string) => void;
+  readonly onRetry: () => void;
+};
+
+export function DashboardStorePicker({ stores, error, selected, onSelect, onRetry }: DashboardStorePickerProps) {
+  if (stores === undefined) {
+    return error === null ? (
+      <p role="status" className="text-sm text-muted-foreground">
+        Loading stores…
+      </p>
+    ) : (
+      <div className="flex items-center gap-2">
+        <p role="alert" className="text-sm text-status-danger">
+          {dashboardProblem(error)}
+        </p>
+        <Button variant="secondary" size="compact" onClick={onRetry}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+  if (stores.length === 0) return <p className="text-sm text-muted-foreground">No store</p>;
+  return (
+    <Select
+      aria-label="Store"
+      density="compact"
+      className="w-56"
+      value={selected}
+      onChange={(event) => onSelect(event.target.value)}
+    >
+      {stores.map((store) => (
+        <option key={store.id} value={store.id}>
+          {store.name}
+        </option>
+      ))}
+    </Select>
+  );
+}

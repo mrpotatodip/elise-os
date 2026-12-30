@@ -44,7 +44,10 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
   const keep = () => setVoiding(null);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <h2 className="border-b border-dashed p-5 text-xl font-semibold">Order {order.number}</h2>
+      <div className="border-b border-dashed p-5">
+        <h2 className="text-xl font-semibold">Order {order.number}</h2>
+        {order.externalId === null ? null : <p className="break-all text-sm">External ID {order.externalId}</p>}
+      </div>
       <ul className="min-h-24 flex-1 overflow-y-auto px-5">
         {order.lines
           .filter((line) => line.status === "active")

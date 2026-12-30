@@ -14,6 +14,8 @@ export const dashboardCatalogueKeys = {
     [...dashboardCatalogueKeys.all(tenantId), "product", productId] as const,
   categories: (tenantId: string) => [...dashboardCatalogueKeys.all(tenantId), "categories"] as const,
   taxClasses: (tenantId: string) => [...dashboardCatalogueKeys.all(tenantId), "tax-classes"] as const,
+  modifierGroups: (tenantId: string) => [...dashboardCatalogueKeys.all(tenantId), "modifier-groups"] as const,
+  bundle: (tenantId: string, skuId: string) => [...dashboardCatalogueKeys.all(tenantId), "bundle", skuId] as const,
 };
 
 export const dashboardCatalogueQueries = {
@@ -32,6 +34,16 @@ export const dashboardCatalogueQueries = {
     queryOptions({ queryKey: dashboardCatalogueKeys.categories(tenantId), queryFn: api.catalogue.categories }),
   taxClasses: (api: DashboardApi, tenantId: string) =>
     queryOptions({ queryKey: dashboardCatalogueKeys.taxClasses(tenantId), queryFn: api.catalogue.taxClasses }),
+  modifierGroups: (api: DashboardApi, tenantId: string) =>
+    queryOptions({
+      queryKey: dashboardCatalogueKeys.modifierGroups(tenantId),
+      queryFn: api.catalogue.modifierGroups,
+    }),
+  bundle: (api: DashboardApi, tenantId: string, skuId: string) =>
+    queryOptions({
+      queryKey: dashboardCatalogueKeys.bundle(tenantId, skuId),
+      queryFn: () => api.catalogue.bundle(skuId),
+    }),
 };
 
 const useTenantId = () => useDashboardMe().data?.tenantId ?? "";
@@ -47,6 +59,12 @@ export const useDashboardCategories = () =>
 
 export const useDashboardTaxClasses = () =>
   useQuery(dashboardCatalogueQueries.taxClasses(useDashboardApi(), useTenantId()));
+
+export const useDashboardModifierGroups = () =>
+  useQuery(dashboardCatalogueQueries.modifierGroups(useDashboardApi(), useTenantId()));
+
+export const useDashboardBundle = (skuId: string) =>
+  useQuery(dashboardCatalogueQueries.bundle(useDashboardApi(), useTenantId(), skuId));
 
 export const useDashboardMayEditCatalogue = () =>
   useDashboardMe().data?.permissions?.includes("catalogue.manage") === true;

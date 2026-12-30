@@ -189,7 +189,7 @@ A module is a package that registers these. The POS calls them and stores their 
 | Line attributes | A schema per SKU | Holes, cart no., caddie no. | Seat, course, notes | Serial no. | Stylist |
 | Customer rule | Each SKU's rule: `none`, `any` or `person` | Green fee, cart, caddie, insurance: `person` | `none` | `none` | `any` |
 | Customer group resolver | A rule that decides a customer's group, overriding the customer role's | Highest-priority active membership category | none | none | none |
-| Line hooks | Validate on add; react on void and pay | Release a tee slot on void | Send to the kitchen | Reserve stock | Book the time |
+| Line hooks | Validate on add; react on add, split, void and pay | Release a tee slot on void | Send to the kitchen | Reserve stock | Book the time |
 | Order types | Named presets: channel, an order attribute schema (some fields searchable), and a check that can block payment with a message | Passport | Dine-in, takeout | Quick sale | Appointment |
 | Module tables | Its own tables that reference POS orders and lines and core terminals; never the other way | Rounds, round lines, loans, outlets, caddies, memberships | Tables, courses | none | Appointments |
 | Screens | Extra screens and report sections | Bookings, Starter | Tables, kitchen | none | Calendar |

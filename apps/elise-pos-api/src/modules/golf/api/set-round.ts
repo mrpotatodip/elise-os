@@ -14,8 +14,9 @@ app.put(
   zValidator("json", SetRoundBodySchema),
   async (c) => {
     const { orderId } = c.req.valid("param");
+    const body = c.req.valid("json");
     const data = await runEffect(
-      setRoundSvc(c.get("tx"), c.get("terminal"), c.get("staff"), orderId, c.req.valid("json")),
+      setRoundSvc(c.get("deps"), c.get("tx"), { terminal: c.get("terminal"), staff: c.get("staff"), orderId, body }),
     );
     return c.json({ data, error: null });
   },

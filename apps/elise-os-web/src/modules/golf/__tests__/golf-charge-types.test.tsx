@@ -1,0 +1,82 @@
+import {
+  ProductListItemSchema,
+  SkuChargeTypeBodySchema,
+  type ProductListItem,
+  type SkuChargeType,
+} from "@repo/contracts";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { DashboardProvider } from "#/modules/dashboard";
+
+import { GolfChargeTypes } from "../components/golf-charge-types.tsx";
+
+afterEach(cleanup);
+
+const SKU = "01900000-0000-7000-8000-000000000011";
+
+const PRODUCT: ProductListItem = ProductListItemSchema.parse({
+  id: "01900000-0000-7000-8000-000000000010",
+  name: "Green fee",
+  categoryId: "01900000-0000-7000-8000-000000000012",
+  skus: [
+    {
+      id: SKU,
+      productId: "01900000-0000-7000-8000-000000000010",
+      code: "GF18",
+      variant: "18 holes",
+      barcode: null,
+      taxClassId: "01900000-0000-7000-8000-000000000013",
+      unitCost: null,
+      discountable: true,
+      soldAlone: true,
+      openPrice: false,
+      customerRule: "none",
+      noStandardPrice: false,
+      archived: false,
+    },
+  ],
+});
+
+const fakeChargeTypes = () => {
+  const data: SkuChargeType[] = [];
+  const send: typeof fetch = async (input, init) => {
+    const { pathname, searchParams } = new URL(String(input), "http://web.localhost");
+    if (pathname === "/api/pos/products") {
+      const products = searchParams.get("archived") === "false" ? [PRODUCT] : [];
+      return Response.json({ data: products, error: null });
+    }
+    if (init?.method === "PATCH") {
+      const { chargeType } = SkuChargeTypeBodySchema.parse(JSON.parse(String(init.body)));
+      const skuId = pathname.split("/").at(-1) ?? "";
+      const at = data.findIndex((each) => each.skuId === skuId);
+      if (at !== -1) data.splice(at, 1);
+      if (chargeType !== null) data.push({ skuId, chargeType });
+      return Response.json({ data: { skuId, chargeType }, error: null });
+    }
+    return Response.json({ data, error: null });
+  };
+  return { data, send };
+};
+
+describe("golf charge types in the dashboard", () => {
+  it("marks a SKU as a golf fee and clears it again", async () => {
+    const { data, send } = fakeChargeTypes();
+    render(
+      <DashboardProvider send={send}>
+        <GolfChargeTypes send={send} />
+      </DashboardProvider>,
+    );
+    await screen.findByRole("option", { name: "GF18: Green fee 18 holes" });
+    fireEvent.change(screen.getByLabelText("SKU"), { target: { value: SKU } });
+    fireEvent.change(screen.getByLabelText("Golf charge"), { target: { value: "green" } });
+    fireEvent.click(screen.getByRole("button", { name: "Set charge" }));
+    await screen.findByRole("cell", { name: "GF18: Green fee 18 holes" });
+    expect(screen.getByRole("cell", { name: "Green fee" })).toBeTruthy();
+    expect(data).toEqual([{ skuId: SKU, chargeType: "green" }]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(screen.queryByRole("cell", { name: "Green fee" })).toBeNull());
+    expect(data).toEqual([]);
+  });
+});

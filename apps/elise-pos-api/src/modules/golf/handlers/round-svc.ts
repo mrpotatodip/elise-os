@@ -1,14 +1,16 @@
 import { Effect } from "effect";
-import { lockRound, setRoundRating, setRoundState } from "@repo/db";
-import { mayMoveRound, mayRateCaddie } from "@repo/golf";
+import { lockRound, setRoundHoles, setRoundRating, setRoundState } from "@repo/db";
+import { isRoundOver, mayMoveRound, mayRateCaddie } from "@repo/golf";
 
-import type { Passport, SetRatingBody, SetRoundBody } from "@repo/contracts";
+import type { ExtendRoundBody, Passport, SetRatingBody, SetRoundBody } from "@repo/contracts";
 import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 
+import type { AppDeps } from "#/lib/app-deps";
 import { dbQuery, Refused } from "#/lib/effect-runner";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
 import { getPassportSvc } from "./passport-svc";
+import { voidRoundLinesSvc } from "./round-lines-svc";
 
 // -----
 // Checked here and not by the route, so a queued action is held to it too.
@@ -17,6 +19,13 @@ const requireRoundMark = (staff: StaffContext): Effect.Effect<void, Refused> => 
   if (staff.permissions.includes("round.mark")) return Effect.void;
   const message = "Your permission role does not allow this";
   return Effect.fail(new Refused({ status: 403, code: "FORBIDDEN", message }));
+};
+
+type RoundMark = {
+  readonly terminal: TerminalRef;
+  readonly staff: StaffContext;
+  readonly orderId: string;
+  readonly body: SetRoundBody;
 };
 
 const lockedPassport = (tx: Tx, terminal: TerminalRef, orderId: string) =>
@@ -30,11 +39,9 @@ const lockedPassport = (tx: Tx, terminal: TerminalRef, orderId: string) =>
 // the first was.
 // -----
 export const setRoundSvc = (
+  deps: AppDeps,
   tx: Tx,
-  terminal: TerminalRef,
-  staff: StaffContext,
-  orderId: string,
-  body: SetRoundBody,
+  { terminal, staff, orderId, body }: RoundMark,
 ): Effect.Effect<Passport, WriteError> =>
   Effect.gen(function* () {
     yield* requireRoundMark(staff);
@@ -51,7 +58,34 @@ export const setRoundSvc = (
       return yield* new Refused({ status: 409, code: "CADDIE_REQUIRED", message });
     }
     yield* writeQuery(() => setRoundState(tx, terminal.tenantId, orderId, body.state, holesPlayed));
+    if (body.state === "cancelled") {
+      yield* voidRoundLinesSvc(deps, tx, { terminal, staff, roundOrderId: orderId });
+    }
     return { ...passport, round: { ...passport.round, state: body.state, holesPlayed } };
+  });
+
+// -----
+// An extension sells its own lines. This records how far the round now goes.
+// -----
+export const extendRoundSvc = (
+  tx: Tx,
+  terminal: TerminalRef,
+  orderId: string,
+  { holes }: ExtendRoundBody,
+): Effect.Effect<Passport, WriteError> =>
+  Effect.gen(function* () {
+    const passport = yield* lockedPassport(tx, terminal, orderId);
+    const { state, holes: currentHoles } = passport.round;
+    if (currentHoles === holes) return passport;
+    if (isRoundOver(state)) {
+      return yield* new Refused({ status: 409, code: "ROUND_ENDED", message: "This round has ended" });
+    }
+    if (currentHoles !== null && holes < currentHoles) {
+      const message = "An extension adds holes";
+      return yield* new Refused({ status: 409, code: "HOLES_NOT_MORE", message });
+    }
+    yield* writeQuery(() => setRoundHoles(tx, terminal.tenantId, orderId, holes));
+    return { ...passport, round: { ...passport.round, holes } };
   });
 
 export const setRatingSvc = (

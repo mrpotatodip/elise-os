@@ -71,9 +71,11 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
         {order.passport === null ? null : (
           <GolfRound
             state={order.passport.state}
+            holes={order.passport.holes}
             holesPlayed={order.passport.holesPlayed}
             rating={order.passport.rating}
             pending={queue.isPending}
+            onExtend={(holes) => queue.mutate({ type: "passport.extend_round", orderId, holes })}
             onMark={(body) => queue.mutate({ type: "passport.set_round", orderId: order.id, body })}
             onRate={(rating) => queue.mutate({ type: "passport.set_rating", orderId: order.id, rating })}
           />

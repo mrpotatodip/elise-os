@@ -28,6 +28,7 @@ import type { LineRow, OrderRow } from "#/lib/order-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
 import { checkCustomer } from "./line-checks";
+import { recordSplitLineSvc } from "./line-hooks";
 import { customerOf } from "./lines-svc";
 import { activeLine, changeOrder, lockOwnOrder, refuseChange, requireOpen } from "./order-change";
 import { getOrderSvc } from "./orders-svc";
@@ -72,6 +73,7 @@ export const splitOrderLineSvc = (
       const { modifiers, ...sold } = line;
       const copy = { ...sold, ...taken, id, splitFromLineId: line.id };
       yield* writeQuery(() => insertOrderLine(tx, tenantId, copy, modifiers.map(copiedModifier)));
+      yield* recordSplitLineSvc(tx, terminal, { fromLineId: line.id, toLineId: id });
       return yield* getOrderSvc(tx, terminal, order.id);
     }),
   );

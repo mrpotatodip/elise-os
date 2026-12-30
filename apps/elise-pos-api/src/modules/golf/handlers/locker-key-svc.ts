@@ -3,23 +3,23 @@ import {
   closeLockerKey,
   findLockerKey,
   findLostKeySku,
-  findOrder,
   findPassport,
   insertLockerKey,
   isModuleOn,
   listLockerKeys,
   lockOrder,
-  setSkuChargeType,
 } from "@repo/db";
 import { lockerKeyCheck } from "@repo/golf";
 
-import type { LendLockerKeyBody, SkuChargeType, SkuChargeTypeBody } from "@repo/contracts";
+import type { LendLockerKeyBody } from "@repo/contracts";
 import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 import type { PaymentRefusal } from "@repo/pos";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { type WriteError, writeQuery } from "#/lib/write-query";
+
+import { listLinkedChainSvc } from "./linked-chain";
 
 const refuse = (code: string, message: string) => new Refused({ status: 409, code, message });
 
@@ -114,19 +114,6 @@ export const lostKeySkuSvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<stri
   });
 
 // -----
-// The order, then each order it is linked to, back to the first.
-// -----
-const linkedChain = (tx: Tx, { tenantId, storeId }: TerminalRef, orderId: string) =>
-  Effect.gen(function* () {
-    const chain = [orderId];
-    for (const id of chain) {
-      const order = yield* dbQuery(() => findOrder(tx, tenantId, storeId, id));
-      if (order !== null && order.linkedOrderId !== null) chain.push(order.linkedOrderId);
-    }
-    return chain;
-  });
-
-// -----
 // Golf's payment check (ADR 0024). A key lent on a passport blocks its linked
 // orders too. A tenant with golf off is never blocked.
 // -----
@@ -138,18 +125,7 @@ export const lockerKeyRefusalSvc = (
   Effect.gen(function* () {
     const { tenantId } = terminal;
     if (!(yield* dbQuery(() => isModuleOn(tx, tenantId, "golf")))) return null;
-    const chain = yield* linkedChain(tx, terminal, orderId);
+    const chain = yield* listLinkedChainSvc(tx, terminal, orderId);
     const [key] = yield* dbQuery(() => listLockerKeys(tx, tenantId, chain));
     return lockerKeyCheck(key === undefined ? null : { number: key.keyNumber, status: key.status });
   });
-
-export const setSkuChargeTypeSvc = (
-  tx: Tx,
-  staff: StaffContext,
-  skuId: string,
-  { chargeType }: SkuChargeTypeBody,
-): Effect.Effect<SkuChargeType, WriteError> =>
-  Effect.as(
-    writeQuery(() => setSkuChargeType(tx, staff.tenantId, skuId, chargeType)),
-    { skuId, chargeType },
-  );

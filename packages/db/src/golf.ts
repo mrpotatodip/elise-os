@@ -108,14 +108,14 @@ export async function listClosedPassportOrders(tx: Tx, tenantId: Id<"Tenant">, s
 
 // -----
 // Held until the transaction ends, so two moves of one round are checked one
-// after the other.
+// after the other. A line sold meanwhile can still join the round.
 // -----
 export async function lockRound(tx: Tx, tenantId: Id<"Tenant">, orderId: string): Promise<void> {
   await tx
     .select({ orderId: golfRounds.orderId })
     .from(golfRounds)
     .where(and(eq(golfRounds.tenantId, tenantId), eq(golfRounds.orderId, orderId)))
-    .for("update");
+    .for("no key update");
 }
 
 export async function setRoundRating(
@@ -127,6 +127,13 @@ export async function setRoundRating(
   await tx
     .update(golfRounds)
     .set({ rating })
+    .where(and(eq(golfRounds.tenantId, tenantId), eq(golfRounds.orderId, orderId)));
+}
+
+export async function setRoundHoles(tx: Tx, tenantId: Id<"Tenant">, orderId: string, holes: number): Promise<void> {
+  await tx
+    .update(golfRounds)
+    .set({ holes })
     .where(and(eq(golfRounds.tenantId, tenantId), eq(golfRounds.orderId, orderId)));
 }
 

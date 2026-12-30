@@ -25,9 +25,11 @@ export type TillPassport = {
   readonly paperSerial: string;
   readonly caddieId: string | null;
   readonly state: RoundState;
+  readonly holes: Holes | null;
   readonly holesPlayed: number | null;
   readonly rating: RoundRating | null;
   readonly lockerKey: LockerKey | null;
+  readonly roundLineIds: readonly string[];
 };
 
 export const NO_PASSPORTS: PassportCount = { date: "", count: 0 };
@@ -36,8 +38,9 @@ export const passportIn = (copy: TerminalCopy, orderId: string): TillPassport | 
   const passport = copy.golf?.passports.find((each) => each.orderId === orderId);
   if (passport === undefined) return null;
   const { number, paperSerial, round, lockerKey } = passport;
-  const { caddieId, state, holesPlayed, rating } = round;
-  return { number, paperSerial, caddieId, state, holesPlayed, rating, lockerKey };
+  const { caddieId, state, holes, holesPlayed, rating } = round;
+  const roundLineIds = passport.roundLines.map((line) => line.lineId);
+  return { number, paperSerial, caddieId, state, holes, holesPlayed, rating, lockerKey, roundLineIds };
 };
 
 // -----
@@ -57,9 +60,11 @@ export const queuedPassport = ({ body }: Extract<SyncCommand, { type: "golf.open
   paperSerial: body.paperSerial,
   caddieId: body.caddieId,
   state: "checked_in",
+  holes: body.holes,
   holesPlayed: null,
   rating: null,
   lockerKey: null,
+  roundLineIds: [],
 });
 
 export const bagTagCommand = (number: string, { orderId, bagTag }: BagTagAction) => ({

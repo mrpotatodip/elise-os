@@ -75,7 +75,13 @@ export const withPaidPassport = (copy: TerminalCopy): TerminalCopy => {
     round: { ...round, state: "checked_in" as const },
     lockerKey: { id: id("42"), number: "12", status: "out" as const },
   };
-  const golf = { caddies: [], passports: [passport], closedOrders: [paid], lostKeySkuId: null };
+  const golf = {
+    caddies: [],
+    passports: [{ ...passport, roundLines: [] }],
+    closedOrders: [paid],
+    lostKeySkuId: null,
+    feeSkuIds: [],
+  };
   return { ...copy, golf, openOrders: [...copy.openOrders, linked] };
 };
 
@@ -183,12 +189,21 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         holesPlayed: null,
         rating: null,
       };
-      const passport = { orderId, number: passportNumber, paperSerial, playerId, round, lockerKey: null };
+      const passport = {
+        orderId,
+        number: passportNumber,
+        paperSerial,
+        playerId,
+        round,
+        lockerKey: null,
+        roundLines: [],
+      };
       const golf = {
         caddies: copy.golf?.caddies ?? [],
         passports: [...(copy.golf?.passports ?? []), passport],
         closedOrders: [],
         lostKeySkuId: copy.golf?.lostKeySkuId ?? null,
+        feeSkuIds: copy.golf?.feeSkuIds ?? [],
       };
       return { ...copy, golf, openOrders: [...copy.openOrders, order] };
     }
@@ -201,7 +216,8 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       return { ...copy, golf: { ...copy.golf, passports } };
     }
     case "golf.set_round":
-    case "golf.set_rating": {
+    case "golf.set_rating":
+    case "golf.extend_round": {
       if (copy.golf === null) return copy;
       const marked = command.body;
       const passports = copy.golf.passports.map((passport) =>

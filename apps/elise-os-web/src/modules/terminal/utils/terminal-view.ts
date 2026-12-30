@@ -3,6 +3,7 @@ import { lineNet, orderTotal } from "@repo/pos";
 
 import {
   closedPassportOrders,
+  feeLineIds,
   type LockerKeyCommand,
   passportIn,
   queuedLockerKey,
@@ -21,6 +22,11 @@ export type TillLine = {
   readonly status: "active" | "void";
   readonly modifierSkuIds: readonly string[];
   readonly note: string | null;
+  // -----
+  // Added after the order closed, so the server puts it on an unpaid linked
+  // order.
+  // -----
+  readonly afterClose?: boolean;
 };
 
 export type TillOrder = {
@@ -122,6 +128,43 @@ const withLockerKey = (view: TillView, command: LockerKeyCommand) =>
     return { ...order, passport: { ...passport, lockerKey: queuedLockerKey(passport.lockerKey, command) } };
   });
 
+const passportOrderOf = (orders: readonly TillOrder[], orderId: string | null): TillOrder | null => {
+  const order = orders.find((each) => each.id === orderId);
+  if (order === undefined) return null;
+  return order.passport === null ? passportOrderOf(orders, order.linkedOrderId) : order;
+};
+
+// -----
+// Cancelling voids the round's lines on every order no money was taken for, as
+// the server does.
+// -----
+const voidRoundLines = (view: TillView, orderId: string): TillView => {
+  const fees = new Set(view.orders.find((order) => order.id === orderId)?.passport?.roundLineIds);
+  const orders = view.orders.map((order) => {
+    const unpaid = !order.closed && order.paid === 0;
+    const voids = (line: TillLine) =>
+      fees.has(line.id) && line.status === "active" && (unpaid || line.afterClose === true);
+    if (!order.lines.some(voids)) return order;
+    const lines = order.lines.map((line) => (voids(line) ? { ...line, status: "void" as const } : line));
+    return { ...order, version: order.version + 1, lines };
+  });
+  return { ...view, orders };
+};
+
+const withSoldLines = (copy: TerminalCopy, view: TillView, orderId: string, lines: readonly TillLine[]) => {
+  const afterClose = view.orders.find((order) => order.id === orderId)?.closed === true;
+  const added = withLines(
+    view,
+    orderId,
+    lines.map((line) => ({ ...line, afterClose })),
+  );
+  const round = passportOrderOf(added.orders, orderId);
+  if (round === null) return added;
+  const before = round.passport?.roundLineIds ?? [];
+  const joined = onPassport(added, round.id, { roundLineIds: [...before, ...feeLineIds(copy, lines)] });
+  return round.passport?.state === "cancelled" ? voidRoundLines(joined, round.id) : joined;
+};
+
 // -----
 // A customer added at the counter has no group of their own, so the tenant
 // default prices them (ADR 0014).
@@ -177,8 +220,11 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
     case "golf.set_round": {
       const { body } = command;
       const holesPlayed = body.state === "partial" ? body.holesPlayed : null;
-      return onPassport(view, command.orderId, { state: body.state, holesPlayed });
+      const marked = onPassport(view, command.orderId, { state: body.state, holesPlayed });
+      return body.state === "cancelled" ? voidRoundLines(marked, command.orderId) : marked;
     }
+    case "golf.extend_round":
+      return onPassport(view, command.orderId, { holes: command.body.holes });
     case "golf.set_rating":
       return onPassport(view, command.orderId, { rating: command.body.rating });
     case "golf.set_caddie":
@@ -194,7 +240,8 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         quantity,
       );
       const modifierSkuIds = modifiers.map((modifier) => skus.get(modifier.choiceId) ?? "");
-      return withLines(view, command.orderId, [{ id, skuId, quantity, net, status: "active", modifierSkuIds, note }]);
+      const line = { id, skuId, quantity, net, status: "active" as const, modifierSkuIds, note };
+      return withSoldLines(copy, view, command.orderId, [line]);
     }
     case "order.sell_bundle": {
       const { note = null } = command.body;
@@ -207,7 +254,7 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         status: "active" as const,
         modifierSkuIds: [],
       }));
-      return withLines(view, command.orderId, lines);
+      return withSoldLines(copy, view, command.orderId, lines);
     }
     case "payment.record": {
       const { body } = command;

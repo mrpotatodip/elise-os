@@ -9,6 +9,7 @@ import {
   golfOutlets,
   golfOutletTerminals,
   golfPassports,
+  golfRoundLines,
   golfRounds,
   golfSkuChargeTypes,
   parties,
@@ -386,6 +387,7 @@ async function seedOrder({ db }: TestDb, tenant: number, ids: SeededTenant) {
   await db.insert(golfPassports).values({ tenantId, orderId, number: "270114-FD1-001", paperSerial: "A-0001" });
   await db.insert(golfCaddies).values({ tenantId, partyId: staffId, number: "7" });
   await db.insert(golfRounds).values({ tenantId, orderId, caddieId: staffId });
+  await db.insert(golfRoundLines).values({ tenantId, lineId, orderId, chargeType: "green" });
   const loanId = idFor<"Command">(tenant, 60);
   const issuedAt = new Date("2027-01-14T01:00:00Z");
   await db

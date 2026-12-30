@@ -35,15 +35,8 @@ export const LostKeyLineBodySchema = z.strictObject({
 
 export const LockerKeySchema = z.object({ id: z.uuid(), number: z.string(), status: LockerKeyStatusSchema });
 
-const ChargeTypeSchema = z.enum(["lost_key"]).nullable();
-
-export const SkuChargeTypeBodySchema = z.strictObject({ chargeType: ChargeTypeSchema });
-export const SkuChargeTypeSchema = z.object({ skuId: z.uuid(), chargeType: ChargeTypeSchema });
-
 export type LendLockerKeyBody = z.infer<typeof LendLockerKeyBodySchema>;
 export type LockerKeyParam = z.infer<typeof LockerKeyParamSchema>;
 export type CloseLockerKeyBody = z.infer<typeof CloseLockerKeyBodySchema>;
 export type LostKeyLineBody = z.infer<typeof LostKeyLineBodySchema>;
 export type LockerKey = z.infer<typeof LockerKeySchema>;
-export type SkuChargeTypeBody = z.infer<typeof SkuChargeTypeBodySchema>;
-export type SkuChargeType = z.infer<typeof SkuChargeTypeSchema>;

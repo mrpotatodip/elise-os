@@ -1,5 +1,12 @@
-import { RoundRatingSchema, type RoundRating, type RoundState, type SetRoundBody } from "@repo/contracts";
-import { mayMoveRound, mayRateCaddie } from "@repo/golf";
+import {
+  HolesSchema,
+  RoundRatingSchema,
+  type Holes,
+  type RoundRating,
+  type RoundState,
+  type SetRoundBody,
+} from "@repo/contracts";
+import { isRoundOver, mayMoveRound, mayRateCaddie } from "@repo/golf";
 import { useForm } from "@tanstack/react-form";
 
 import { Button } from "#/components/ui/button";
@@ -10,9 +17,11 @@ import { HolesPlayedFormSchema } from "../schemas/golf-passport-form.ts";
 
 export type GolfRoundProps = {
   readonly state: RoundState;
+  readonly holes: Holes | null;
   readonly holesPlayed: number | null;
   readonly rating: RoundRating | null;
   readonly pending: boolean;
+  readonly onExtend: (holes: Holes) => void;
   readonly onMark: (body: SetRoundBody) => void;
   readonly onRate: (rating: RoundRating) => void;
 };
@@ -84,14 +93,19 @@ function GolfPartialForm({ pending, onMark }: Pick<GolfRoundProps, "pending" | "
   );
 }
 
-// -----
-// The round's state, the moves it may still make and the caddie's rating.
-// -----
-export function GolfRound({ state, holesPlayed, rating, pending, onMark, onRate }: GolfRoundProps) {
+export function GolfRound(props: GolfRoundProps) {
+  const { state, holes, holesPlayed, rating, pending, onExtend, onMark, onRate } = props;
+  // -----
+  // A round with no holes recorded was booked for at least nine.
+  // -----
+  const extensions = isRoundOver(state)
+    ? []
+    : HolesSchema.options.map((option) => option.value).filter((each) => each > (holes ?? 9));
   return (
     <div className="space-y-2 py-2">
       <p className="text-sm font-medium">
         Round: {STATES[state]}
+        {holes === null ? "" : `, ${holes} holes`}
         {holesPlayed === null ? "" : `, ${holesPlayed} holes played`}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -101,6 +115,15 @@ export function GolfRound({ state, holesPlayed, rating, pending, onMark, onRate 
           </Button>
         ))}
       </div>
+      {extensions.length === 0 ? null : (
+        <div className="flex flex-wrap gap-2">
+          {extensions.map((each) => (
+            <Button key={each} variant="secondary" disabled={pending} onClick={() => onExtend(each)}>
+              Extend to {each} holes
+            </Button>
+          ))}
+        </div>
+      )}
       {mayMoveRound(state, "partial") ? <GolfPartialForm pending={pending} onMark={onMark} /> : null}
       {mayRateCaddie(state) ? (
         <label className="block space-y-1">

@@ -18,8 +18,18 @@ describe("the dashboard's navigation", () => {
     ["terminal.manage", ["terminal.manage"], [], ["customers", "terminals", "holidays"]],
     ["terminal.manage with golf on", ["terminal.manage"], ["golf"], ["customers", "terminals", "outlets", "holidays"]],
     ["report.view with POS off", ["report.view"], [], ["customers", "holidays"]],
+    ["report.view with golf on", ["report.view"], ["golf"], ["golf-report", "customers", "holidays"]],
   ])("with %s shows only what that reaches", (_, permissions, modules, expected) => {
     expect(paths(permissions, modules)).toEqual(expected);
+  });
+
+  it.each([
+    ["caddies", "caddie.manage"],
+    ["charge-types", "catalogue.manage"],
+  ])("shows %s only with the golf module and %s", (path, permission) => {
+    expect(paths([permission], ["pos", "golf"])).toContain(path);
+    expect(paths([permission], ["pos"])).not.toContain(path);
+    expect(paths([], ["pos", "golf"])).not.toContain(path);
   });
 
   it("shows the CSV import only with both of its permissions", () => {

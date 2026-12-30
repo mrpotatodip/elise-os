@@ -158,6 +158,17 @@ describe("elise_auth, before a tenant is picked", () => {
     expect(await seenBy(null)).toEqual({ tenants: [], persons: [], staff: [] });
   });
 
+  it("reads of the invites only the one whose token hash it names", async () => {
+    const invitesSeen = (tokenHash: string | null) =>
+      withAuth(test.db, null, async (tx) => {
+        if (tokenHash !== null) await tx.execute(sql`select set_config('app.invite_token_hash', ${tokenHash}, true)`);
+        const found = await tx.execute(sql`select tenant_id from party_invites`);
+        return found.rows.map((row) => row["tenant_id"]);
+      });
+    expect(await invitesSeen("token-hash-1")).toEqual([acme.tenantId]);
+    expect(await invitesSeen(null)).toEqual([]);
+  });
+
   it("reads no other column of a tenant table", async () => {
     const read = withAuth(test.db, acme.loginId, (tx) => tx.select().from(partyStaff));
     expect(await postgresError(read)).toBe("permission denied for table party_staff");

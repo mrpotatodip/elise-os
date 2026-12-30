@@ -53,7 +53,10 @@ describe("the database roles", () => {
       order by 1`);
     expect(found.rows.map((row) => row["grant"])).toEqual([
       "elise_auth DELETE platform_sessions",
+      "elise_auth INSERT platform_accounts",
+      "elise_auth INSERT platform_logins",
       "elise_auth INSERT platform_sessions",
+      "elise_auth SELECT party_invites(accepted_at, email, expires_at, id, party_id, tenant_id, token_hash)",
       "elise_auth SELECT party_persons(login_id, party_id, tenant_id)",
       "elise_auth SELECT party_staff(ended_at, party_id, tenant_id)",
       "elise_auth SELECT platform_accounts",

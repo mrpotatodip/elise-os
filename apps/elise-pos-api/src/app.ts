@@ -2,10 +2,13 @@ import { Hono } from "hono";
 
 import { type AppDeps, type Bindings, depsFromEnv } from "#/lib/app-deps";
 import { AppError, NotFoundError } from "#/lib/errors";
+import { requirePermission } from "#/lib/require-permission";
 import { requireSession } from "#/lib/require-session";
 import { tenantSession } from "#/lib/tenant-session";
 import auth from "#/modules/auth";
+import invites from "#/modules/invites";
 import me from "#/modules/me";
+import staff from "#/modules/staff";
 import stores from "#/modules/stores";
 import type { AppEnv } from "#/types/app-env";
 
@@ -25,11 +28,14 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
 
   app.get("/health", (c) => c.json({ data: { ok: true }, error: null }));
   app.route("/auth", auth);
+  app.route("/invites", invites);
 
   app.use("/me/*", requireSession);
   app.use("/stores/*", requireSession, tenantSession);
+  app.use("/staff/*", requireSession, tenantSession, requirePermission("staff.manage"));
   app.route("/me", me);
   app.route("/stores", stores);
+  app.route("/staff", staff);
 
   app.notFound(() => {
     throw new NotFoundError();

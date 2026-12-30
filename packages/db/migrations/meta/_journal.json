@@ -29,6 +29,20 @@
       "when": 1798618667968,
       "tag": "0003_logins_staff_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798619568580,
+      "tag": "0004_staff_pins",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798619771380,
+      "tag": "0005_staff_invites",
+      "breakpoints": true
     }
   ]
 }

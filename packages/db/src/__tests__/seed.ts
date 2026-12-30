@@ -6,6 +6,7 @@ import {
   accessRoles,
   parties,
   partyCustomerGroups,
+  partyInvites,
   partyPersons,
   partyStaff,
   platformLogins,
@@ -80,6 +81,14 @@ export async function seedTenant(test: TestDb, tenant: number): Promise<SeededTe
   await db.insert(partyPersons).values({ tenantId, partyId: ids.staffId, loginId: ids.loginId });
   await db.insert(accessRoles).values({ tenantId, id: ids.roleId, name: "Manager", permissions: ["staff.manage"] });
   await db.insert(partyStaff).values({ tenantId, partyId: ids.staffId, roleId: ids.roleId });
+  await db.insert(partyInvites).values({
+    tenantId,
+    id: idFor<"Invite">(tenant, 23),
+    partyId: ids.staffId,
+    email: `invite-${tenant}@example.com`,
+    tokenHash: `token-hash-${tenant}`,
+    expiresAt: new Date("2027-02-01T00:00:00Z"),
+  });
   await db.insert(posChannels).values({ tenantId, id: ids.channelId, key: "counter", name: "Counter" });
   await db.insert(posCategories).values({ tenantId, id: ids.categoryId, name: "Green fees" });
   await db.insert(posTaxClasses).values({ tenantId, id: ids.taxClassId, key: "vatable", name: "Vatable" });

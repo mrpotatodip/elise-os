@@ -1,4 +1,16 @@
+import type { Id } from "./ids.ts";
 import type { Instant } from "./time.ts";
+
+// -----
+// A staff role with no store list reaches every store. A manager gives or
+// changes only what their own stores cover, or a manager of one store could
+// take over a staff role of another.
+// -----
+export function coversStores(mine: readonly Id<"Store">[] | null, theirs: readonly string[] | null): boolean {
+  if (mine === null) return true;
+  const reached: readonly string[] = mine;
+  return theirs !== null && theirs.every((storeId) => reached.includes(storeId));
+}
 
 export function isStaffActive(endedAt: Instant | null, at: Instant): boolean {
   return endedAt === null || at < endedAt;

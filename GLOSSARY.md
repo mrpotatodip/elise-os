@@ -52,6 +52,10 @@ _Avoid_: user, account, person (for a login)
 The PIN a staff member signs in with at a paired terminal.
 _Avoid_: password, login (for a terminal sign-in)
 
+**Invite**:
+A one-time offer of dashboard access to a staff member, sent to an email or a phone; accepting it links a login to their person.
+_Avoid_: invitation link, sign-up
+
 **Ended staff**:
 A staff role that has ended: its PINs are revoked and it can sign nothing after its end time.
 

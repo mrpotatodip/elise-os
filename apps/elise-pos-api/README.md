@@ -44,5 +44,10 @@ A manager email that already has a login gets the new tenant on that login, and 
 | `GET /me` | A session | The login, its tenants and the picked one |
 | `PUT /me/tenant` | A session | Picks a tenant where the login is active staff |
 | `GET /stores`, `GET /stores/:storeId` | A picked tenant | The stores the staff role reaches |
+| `POST /staff` | `staff.manage` | A new staff role, with its staff PIN, for a new or a named person |
+| `PUT /staff/:staffId/pin` | `staff.manage` | Sets or resets the staff PIN |
+| `PATCH /staff/:staffId` | `staff.manage` | Ends the staff role |
+| `POST /staff/:staffId/invites` | `staff.manage` | A dashboard invite token for an email or a phone |
+| `POST /invites/acceptance` | The invite token, and a password or a session | Links a new or the signed-in login |
 
 Sign-in has no rate limit yet. Add one before the API is public.

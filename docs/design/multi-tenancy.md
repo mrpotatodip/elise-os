@@ -39,7 +39,7 @@ Rules:
 |---|---|---|
 | `elise_owner` | Migrations only | Owns every table. Never used by the running app |
 | `elise_app` | Every request that serves a tenant | No `BYPASSRLS`, not a table owner. Only the grants below |
-| `elise_auth` | Code that runs before a tenant is known (section 5) | Reads logins, sessions, memberships and device credentials only. No grant on business tables |
+| `elise_auth` | Code that runs before a tenant is known (section 5) | Reads logins, sessions, memberships, invites and device credentials only, and makes the login of an accepted invite (ADR 0011). No grant on business tables |
 | `elise_platform` | Cross-tenant jobs with no request (section 5) | `BYPASSRLS`. Every use is listed with its reason, and every query names its tenant |
 
 Grants to `elise_app`:

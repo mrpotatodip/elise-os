@@ -85,7 +85,7 @@ export async function openTestApp(addRoutes: (app: ReturnType<typeof buildApp>) 
     const call = async (
       method: string,
       path: string,
-      body?: Record<string, string | boolean | string[]>,
+      body?: Record<string, string | boolean | string[] | null>,
       headers: Record<string, string> = {},
     ) => {
       const response = await app.request(path, {

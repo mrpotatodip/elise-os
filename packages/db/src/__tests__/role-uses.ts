@@ -24,13 +24,28 @@ export const ROLE_USES: ReadonlyMap<string, RoleUse> = new Map([
     "packages/db/src/with-tenant.ts",
     { uses: 1, reason: "elise_app: the one tenant transaction, which makes the tenant settings (tenancy 2.1)" },
   ],
+  [
+    "packages/db/src/invites.ts",
+    {
+      uses: 2,
+      reason:
+        "elise_auth: an invite token names its tenant before any tenant is known, and only that invite's row is read",
+    },
+  ],
+  [
+    "packages/db/src/logins.ts",
+    {
+      uses: 1,
+      reason: "elise_auth: an accepted invite makes the login of a person with none, while sign-up stays off",
+    },
+  ],
   ["packages/db/src/connect.ts", { uses: 6, reason: "Opens a connection; the connection string picks the role" }],
   [
     "apps/elise-pos-api/src/lib/app-deps.ts",
     { uses: 13, reason: "The API's two connections: HYPERDRIVE as elise_app, HYPERDRIVE_AUTH for elise_auth" },
   ],
   ["apps/elise-pos-api/src/lib/auth.ts", { uses: 1, reason: "elise_auth: better-auth runs before a tenant is known" }],
-  ["apps/elise-pos-api/src/lib/require-session.ts", { uses: 1, reason: "elise_auth: session lookup" }],
+  ["apps/elise-pos-api/src/lib/find-session.ts", { uses: 1, reason: "elise_auth: session lookup" }],
   [
     "apps/elise-pos-api/src/modules/auth/handlers/forward-to-auth-svc.ts",
     { uses: 1, reason: "elise_auth: sign-in and sign-out" },

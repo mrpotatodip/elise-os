@@ -6,12 +6,16 @@ import { requireModule } from "#/lib/require-module";
 import { requirePermission } from "#/lib/require-permission";
 import { requireSession } from "#/lib/require-session";
 import { tenantSession } from "#/lib/tenant-session";
+import { terminalDevice, terminalStaff } from "#/lib/terminal-session";
 import auth from "#/modules/auth";
 import catalogue from "#/modules/catalogue";
 import invites from "#/modules/invites";
 import me from "#/modules/me";
+import pairings from "#/modules/pairings";
 import staff from "#/modules/staff";
 import stores from "#/modules/stores";
+import terminalSessions from "#/modules/terminal-sessions";
+import terminals from "#/modules/terminals";
 import type { AppEnv } from "#/types/app-env";
 
 // -----
@@ -31,6 +35,7 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.get("/health", (c) => c.json({ data: { ok: true }, error: null }));
   app.route("/auth", auth);
   app.route("/invites", invites);
+  app.route("/pairings", pairings);
 
   app.use("/me/*", requireSession);
   app.use("/stores/*", requireSession, tenantSession);
@@ -38,6 +43,11 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/me", me);
   app.route("/stores", stores);
   app.route("/staff", staff);
+  app.use("/terminals/*", requireSession, tenantSession, requirePermission("terminal.manage"));
+  app.route("/terminals", terminals);
+  app.use("/terminal/*", terminalDevice);
+  app.on("GET", "/terminal/session", terminalStaff);
+  app.route("/terminal", terminalSessions);
   app.use("/pos/*", requireSession, tenantSession, requireModule("pos"));
   app.route("/pos", catalogue);
 

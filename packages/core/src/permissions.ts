@@ -1,1 +1,1 @@
-export const CORE_PERMISSIONS = ["party.view_ids", "staff.manage"] as const;
+export const CORE_PERMISSIONS = ["party.view_ids", "staff.manage", "terminal.manage"] as const;

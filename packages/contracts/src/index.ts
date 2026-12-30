@@ -8,3 +8,4 @@ export * from "./sku/index.ts";
 export * from "./staff/index.ts";
 export * from "./store/index.ts";
 export * from "./tax-class/index.ts";
+export * from "./terminal/index.ts";

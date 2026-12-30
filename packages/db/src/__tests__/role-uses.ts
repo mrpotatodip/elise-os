@@ -39,6 +39,14 @@ export const ROLE_USES: ReadonlyMap<string, RoleUse> = new Map([
       reason: "elise_auth: an accepted invite makes the login of a person with none, while sign-up stays off",
     },
   ],
+  [
+    "packages/db/src/terminals.ts",
+    {
+      uses: 4,
+      reason:
+        "elise_auth: a pairing code or a device credential names its tenant before any tenant is known, and only that terminal's row is read",
+    },
+  ],
   ["packages/db/src/connect.ts", { uses: 6, reason: "Opens a connection; the connection string picks the role" }],
   [
     "apps/elise-pos-api/src/lib/app-deps.ts",

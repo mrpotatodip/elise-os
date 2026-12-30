@@ -49,5 +49,13 @@ A manager email that already has a login gets the new tenant on that login, and 
 | `PATCH /staff/:staffId` | `staff.manage` | Ends the staff role |
 | `POST /staff/:staffId/invites` | `staff.manage` | A dashboard invite token for an email or a phone |
 | `POST /invites/acceptance` | The invite token, and a password or a session | Links a new or the signed-in login |
+| `POST /terminals` | `terminal.manage` | A new terminal of a store, and its pairing code |
+| `PATCH /terminals/:terminalId` | `terminal.manage` | Revokes the terminal, and the staff PINs it held |
+| `POST /pairings` | A pairing code | The device credential, the terminal and its store |
+| `GET /terminal/staff` | A device credential | The staff who may sign in there |
+| `POST /terminal/session` | A device credential and a staff PIN | A staff session token |
+| `GET /terminal/session` | A device credential and `x-staff-session` | Who is signed in |
 
-Sign-in has no rate limit yet. Add one before the API is public.
+A device credential is sent as `Authorization: Bearer <credential>`.
+
+Sign-in and the staff PIN have no rate limit yet. Add one before the API is public.

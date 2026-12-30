@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const StoreIdsSchema = z.array(z.uuid()).min(1).nullable();
-const StaffPinSchema = z.string().regex(/^\d{4,6}$/u, "A staff PIN is 4 to 6 digits");
+export const StaffPinSchema = z.string().regex(/^\d{4,6}$/u, "A staff PIN is 4 to 6 digits");
 
 export const CreateStaffBodySchema = z
   .object({

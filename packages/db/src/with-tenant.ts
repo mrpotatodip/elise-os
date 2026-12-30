@@ -32,6 +32,12 @@ const setLocal = (tx: Tx, name: string, value: string) => tx.execute(sql`select 
 const setStores = (tx: Tx, storeIds: readonly Id<"Store">[]) =>
   setLocal(tx, "app.store_ids", `{${storeIds.join(",")}}`);
 
+// -----
+// Records who signs what for the rest of a tenant transaction, once a session
+// has proved it (the audit log reads it).
+// -----
+export const setStaffSetting = (tx: Tx, staffId: Id<"Staff">) => setLocal(tx, "app.staff_id", staffId);
+
 async function findActiveStaff(tx: Tx, { tenantId, loginId, at }: StaffRequest): Promise<StaffContext | null> {
   const [staff] = await tx
     .select({
@@ -91,7 +97,7 @@ export function withStaffTenant<Database extends Db>(
   return withTenant(db, scope, async (tx) => {
     const staff = await findActiveStaff(tx, request);
     if (staff === null) return { refused: true };
-    await setLocal(tx, "app.staff_id", staff.staffId);
+    await setStaffSetting(tx, staff.staffId);
     if (staff.storeIds !== null) await setStores(tx, staff.storeIds);
     await run(tx, staff);
     return { refused: false };

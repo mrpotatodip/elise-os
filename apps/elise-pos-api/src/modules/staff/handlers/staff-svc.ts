@@ -17,8 +17,8 @@ import type { StaffContext, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
-import { hashInviteToken, newInviteToken } from "#/lib/invite-token";
-import { makePinVerifier } from "#/lib/pin-verifier";
+import { isPinOf, makePinVerifier } from "#/lib/pin-verifier";
+import { hashSecretToken, newSecretToken } from "#/lib/secret-token";
 
 const INVITE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -80,7 +80,11 @@ export const setStaffPinSvc = (
   pin: string,
 ): Effect.Effect<Acknowledged, DbError | NotFound | Refused> =>
   Effect.gen(function* () {
-    yield* findManagedStaffSvc(tx, manager, staffId);
+    const { deadPinVerifier } = yield* findManagedStaffSvc(tx, manager, staffId);
+    if (deadPinVerifier !== null && (yield* Effect.promise(() => isPinOf(deadPinVerifier, pin)))) {
+      const message = "A lost terminal held this PIN: choose another";
+      return yield* new Refused({ status: 409, code: "PIN_REUSED", message });
+    }
     const pinVerifier = yield* Effect.promise(() => makePinVerifier(pin));
     yield* dbQuery(() => updateStaffPin(tx, manager.tenantId, staffId, pinVerifier));
     return { ok: true };
@@ -99,8 +103,8 @@ export const createInviteSvc = (
       const message = "This staff member already has a login";
       return yield* new Refused({ status: 409, code: "ALREADY_LINKED", message });
     }
-    const token = newInviteToken();
-    const tokenHash = yield* Effect.promise(() => hashInviteToken(token));
+    const token = newSecretToken();
+    const tokenHash = yield* Effect.promise(() => hashSecretToken(token));
     const expiresAt = new Date(deps.now() + INVITE_LIFETIME_MS);
     const id = deps.newId<"Invite">();
     const invite = { id, partyId: staffId, email: email ?? null, phone: phone ?? null, tokenHash, expiresAt };

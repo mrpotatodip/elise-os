@@ -43,6 +43,13 @@
       "when": 1798620034508,
       "tag": "0005_staff_management",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798620307196,
+      "tag": "0006_terminals",
+      "breakpoints": true
     }
   ]
 }

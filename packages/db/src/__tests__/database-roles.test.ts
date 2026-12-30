@@ -62,6 +62,7 @@ describe("the database roles", () => {
       "elise_auth SELECT platform_accounts",
       "elise_auth SELECT platform_logins",
       "elise_auth SELECT platform_sessions",
+      "elise_auth SELECT tenant_terminals(credential_hash, id, pairing_code_hash, pairing_expires_at, revoked_at, store_id, tenant_id)",
       "elise_auth SELECT tenants(id, name)",
       "elise_auth UPDATE platform_sessions",
       "elise_platform INSERT access_roles",

@@ -169,6 +169,18 @@ describe("elise_auth, before a tenant is picked", () => {
     expect(await invitesSeen(null)).toEqual([]);
   });
 
+  it("reads of the terminals only the one whose pairing code or credential hash it names", async () => {
+    const terminalsSeen = (setting: string | null, hash: string) =>
+      withAuth(test.db, null, async (tx) => {
+        if (setting !== null) await tx.execute(sql`select set_config(${setting}, ${hash}, true)`);
+        const found = await tx.execute(sql`select tenant_id from tenant_terminals`);
+        return found.rows.map((row) => row["tenant_id"]);
+      });
+    expect(await terminalsSeen("app.device_credential_hash", "credential-hash-1")).toEqual([acme.tenantId]);
+    expect(await terminalsSeen("app.pairing_code_hash", "credential-hash-1")).toEqual([]);
+    expect(await terminalsSeen(null, "")).toEqual([]);
+  });
+
   it("reads no other column of a tenant table", async () => {
     const read = withAuth(test.db, acme.loginId, (tx) => tx.select().from(partyStaff));
     expect(await postgresError(read)).toBe("permission denied for table party_staff");

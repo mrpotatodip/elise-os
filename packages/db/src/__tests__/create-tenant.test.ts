@@ -83,7 +83,12 @@ describe("createTenant", () => {
     const logins = await test.db.select({ email: platformLogins.email }).from(platformLogins);
     expect(logins).toContainEqual({ email: "owner-5@example.com" });
     expect(seen).toEqual([
-      { tenantId, staffId: idFor(5, 2), storeIds: null, permissions: ["party.view_ids", "staff.manage"] },
+      {
+        tenantId,
+        staffId: idFor(5, 2),
+        storeIds: null,
+        permissions: ["party.view_ids", "staff.manage", "terminal.manage"],
+      },
     ]);
   });
 

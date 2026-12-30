@@ -11,5 +11,6 @@ export * as schema from "./schema/index.ts";
 export * from "./staff.ts";
 export * from "./staff-tenants.ts";
 export * from "./stores.ts";
+export * from "./terminals.ts";
 export * from "./with-auth.ts";
 export * from "./with-tenant.ts";

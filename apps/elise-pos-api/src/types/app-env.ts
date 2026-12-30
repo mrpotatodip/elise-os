@@ -1,5 +1,5 @@
 import type { Id } from "@repo/core";
-import type { StaffContext, Tx } from "@repo/db";
+import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps, Bindings } from "#/lib/app-deps";
 
@@ -11,5 +11,5 @@ export type Session = {
 
 export type AppEnv = {
   Bindings: Bindings;
-  Variables: { deps: AppDeps; session: Session; tx: Tx; staff: StaffContext };
+  Variables: { deps: AppDeps; session: Session; tx: Tx; staff: StaffContext; terminal: TerminalRef };
 };

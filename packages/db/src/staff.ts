@@ -1,4 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, arrayContains, asc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
+
+import { parseId } from "@repo/core";
 
 import type { Id } from "@repo/core";
 
@@ -40,6 +42,7 @@ export async function findStaff(tx: Tx, tenantId: Id<"Tenant">, staffId: string)
       storeIds: partyStaff.storeIds,
       status: partyStaff.status,
       loginId: partyPersons.loginId,
+      deadPinVerifier: partyStaff.deadPinVerifier,
     })
     .from(partyStaff)
     .innerJoin(parties, and(eq(parties.tenantId, partyStaff.tenantId), eq(parties.id, partyStaff.partyId)))
@@ -52,6 +55,41 @@ export async function findStaff(tx: Tx, tenantId: Id<"Tenant">, staffId: string)
   return staff ?? null;
 }
 
+// -----
+// The staff who may sign in at a store's terminals: active, with that store on
+// their list or with no list. These are the verifiers such a terminal holds.
+// -----
+const staffOfStore = (tenantId: Id<"Tenant">, storeId: Id<"Store">) =>
+  and(
+    eq(partyStaff.tenantId, tenantId),
+    eq(partyStaff.status, "active"),
+    or(isNull(partyStaff.storeIds), arrayContains(partyStaff.storeIds, [storeId])),
+  );
+
+export function listStoreStaff(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">) {
+  return tx
+    .select({ id: partyStaff.partyId, name: parties.displayName })
+    .from(partyStaff)
+    .innerJoin(parties, and(eq(parties.tenantId, partyStaff.tenantId), eq(parties.id, partyStaff.partyId)))
+    .where(staffOfStore(tenantId, storeId))
+    .orderBy(asc(parties.displayName), asc(partyStaff.partyId));
+}
+
+export async function findStoreStaff(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">, staffId: string) {
+  const [staff] = await tx
+    .select({
+      id: partyStaff.partyId,
+      name: parties.displayName,
+      pinVerifier: partyStaff.pinVerifier,
+      permissions: accessRoles.permissions,
+    })
+    .from(partyStaff)
+    .innerJoin(parties, and(eq(parties.tenantId, partyStaff.tenantId), eq(parties.id, partyStaff.partyId)))
+    .innerJoin(accessRoles, and(eq(accessRoles.tenantId, partyStaff.tenantId), eq(accessRoles.id, partyStaff.roleId)))
+    .where(and(staffOfStore(tenantId, storeId), eq(partyStaff.partyId, staffId)));
+  return staff === undefined ? null : { ...staff, id: parseId<"Staff">(staff.id) };
+}
+
 export async function updateStaffPin(tx: Tx, tenantId: Id<"Tenant">, staffId: string, pinVerifier: string) {
   await tx.update(partyStaff).set({ pinVerifier }).where(staffOf(tenantId, staffId));
 }
@@ -59,8 +97,30 @@ export async function updateStaffPin(tx: Tx, tenantId: Id<"Tenant">, staffId: st
 export async function setStaffEnded(tx: Tx, tenantId: Id<"Tenant">, staffId: string, endedAt: Date) {
   await tx
     .update(partyStaff)
-    .set({ status: "ended", endedAt, pinVerifier: null, offlinePinVerifier: null })
+    .set({ status: "ended", endedAt, pinVerifier: null, offlinePinVerifier: null, deadPinVerifier: null })
     .where(staffOf(tenantId, staffId));
+}
+
+// -----
+// Revokes the verifiers a lost terminal of this store held. The old staff PIN's
+// verifier is kept apart, only so the same PIN cannot be set again.
+// -----
+export async function resetStoreStaffPins(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">) {
+  const reset = await tx
+    .update(partyStaff)
+    .set({
+      pinVerifier: null,
+      offlinePinVerifier: null,
+      deadPinVerifier: sql`coalesce(${partyStaff.pinVerifier}, ${partyStaff.deadPinVerifier})`,
+    })
+    .where(
+      and(
+        staffOfStore(tenantId, storeId),
+        or(isNotNull(partyStaff.pinVerifier), isNotNull(partyStaff.offlinePinVerifier)),
+      ),
+    )
+    .returning({ id: partyStaff.partyId });
+  return reset.map((staff) => staff.id);
 }
 
 export async function insertPerson(tx: Tx, tenantId: Id<"Tenant">, partyId: Id<"Staff">, name: string) {

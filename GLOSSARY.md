@@ -52,6 +52,20 @@ _Avoid_: user, account, person (for a login)
 The PIN a staff member signs in with at a paired terminal.
 _Avoid_: password, login (for a terminal sign-in)
 
+**Terminal**:
+A device paired to one store, where staff sign in with their staff PIN.
+_Avoid_: device (alone), register
+
+**Pairing code**:
+The one-time code a manager types on a tablet to pair it as a terminal.
+
+**Device credential**:
+The secret a paired terminal keeps, which names it and so its tenant and store.
+
+**Staff session**:
+One staff member's signed-in time at one terminal.
+_Avoid_: login
+
 **Invite**:
 A one-time offer of dashboard access to a staff member, sent to an email or a phone; accepting it links a login to their person.
 _Avoid_: invitation link, sign-up

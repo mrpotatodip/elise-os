@@ -9,6 +9,7 @@ export * from "./price-data.ts";
 export * from "./price-lists.ts";
 export * from "./schema/index.ts";
 export * as schema from "./schema/index.ts";
+export * from "./shifts.ts";
 export * from "./staff.ts";
 export * from "./staff-tenants.ts";
 export * from "./stores.ts";

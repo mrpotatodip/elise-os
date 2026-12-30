@@ -61,6 +61,9 @@ A manager email that already has a login gets the new tenant on that login, and 
 | `GET /terminal/staff` | A device credential | The staff who may sign in there |
 | `POST /terminal/session` | A device credential and a staff PIN | A staff session token |
 | `GET /terminal/session` | A device credential and `x-staff-session` | Who is signed in |
+| `POST /terminal/shifts` | A device credential and `x-staff-session`, POS on | Opens the terminal's shift with a float |
+| `GET /terminal/shifts/current` | A device credential and `x-staff-session`, POS on | The open shift, without its expected cash |
+| `PATCH /terminal/shifts/:shiftId` | A device credential and `x-staff-session`, POS on | Closes it with a blind count and a reason, and answers the variance |
 
 A device credential is sent as `Authorization: Bearer <credential>`.
 

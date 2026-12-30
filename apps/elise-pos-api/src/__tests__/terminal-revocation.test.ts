@@ -69,7 +69,14 @@ describe("revoking a terminal", () => {
     const cashier = await addStaff(manager, tenant, "Cora", [tenant.storeId]);
     const session = await sessionAt(test, till, cashier);
     expect((await revoke(manager, till.id)).status).toBe(200);
-    expect(terminalRoutes()).toEqual(["GET /terminal/session", "GET /terminal/staff", "POST /terminal/session"]);
+    expect(terminalRoutes()).toEqual([
+      "GET /terminal/session",
+      "GET /terminal/shifts/current",
+      "GET /terminal/staff",
+      "PATCH /terminal/shifts/:shiftId",
+      "POST /terminal/session",
+      "POST /terminal/shifts",
+    ]);
     const answers = await Promise.all(
       terminalRoutes().map((route) => {
         const [method = "", path = ""] = route.split(" ");
@@ -77,7 +84,7 @@ describe("revoking a terminal", () => {
         return send(test, method, path, body, deviceHeaders(till, session));
       }),
     );
-    expect(answers).toMatchObject([UNAUTHORIZED, UNAUTHORIZED, UNAUTHORIZED]);
+    expect(answers).toMatchObject(terminalRoutes().map(() => UNAUTHORIZED));
   });
 
   it("answers with the revoked terminal, and keeps no verifier or secret in the audit log", async () => {

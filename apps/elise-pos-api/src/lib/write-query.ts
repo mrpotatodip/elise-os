@@ -24,6 +24,7 @@ const REFUSALS: ReadonlyMap<string, { readonly code: string; readonly message: s
     { code: "PRICE_ROW_EXISTS", message: "This list already has this price row from that date" },
   ],
   ["pos_channels_tenantId_key_unique", { code: "CHANNEL_KEY_TAKEN", message: "A channel has this key" }],
+  ["pos_shifts_open_per_terminal", { code: "SHIFT_ALREADY_OPEN", message: "This terminal already has an open shift" }],
 ]);
 
 // -----

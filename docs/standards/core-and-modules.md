@@ -31,7 +31,7 @@
 
 **2.2 `[Lint]` Import a package from its name only,** never a file inside it (`@repo/core`, not `@repo/core/src/money.ts`). What a package does not export, others cannot use.
 
-**2.3 `[House]` The core never names a business concept.** No order, payment, round, tee, table or stylist in core code, types, tables or messages. The core holds what every module shares: tenants, stores, staff, roles, customers, the audit log, money and the module registry.
+**2.3 `[House]` The core never names a business concept.** No order, payment, round, tee, table or stylist in core code, types, tables or messages. The core holds what every module shares: tenants, stores, parties and their roles (customers, staff), permission roles, the audit log, money and the module registry.
 
 **2.4 `[House]` A module changes another module's behaviour only through that module's extension points.** Golf extends the POS through the POS extension points (`docs/design/pos-design.md`, section 4), never by reaching into its tables or code.
 

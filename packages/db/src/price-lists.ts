@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 
 import { PRICE_DAYS } from "@repo/pos";
 
@@ -7,7 +7,7 @@ import type { PriceList } from "@repo/pos";
 
 import type { Tx } from "./database.ts";
 import { toPriceList } from "./price-data.ts";
-import { partyCustomerGroups, posChannels, posPriceLists } from "./schema/index.ts";
+import { partyCustomerGroups, posChannels, posPriceLists, posPriceRows, posProducts, posSkus } from "./schema/index.ts";
 
 export type PosSetup = {
   readonly standardPriceListId: Id<"PriceList">;
@@ -38,6 +38,36 @@ export async function listPriceLists(tx: Tx, tenantId: Id<"Tenant">) {
     .where(eq(posPriceLists.tenantId, tenantId))
     .orderBy(asc(posPriceLists.priority), asc(posPriceLists.createdAt), asc(posPriceLists.id));
   return rows.map(toPriceListView);
+}
+
+// -----
+// `null` is a list this tenant does not have. The newest start comes first
+// within a SKU.
+// -----
+export async function listPriceRows(tx: Tx, tenantId: Id<"Tenant">, listId: string) {
+  const [list] = await tx
+    .select({ id: posPriceLists.id })
+    .from(posPriceLists)
+    .where(and(eq(posPriceLists.tenantId, tenantId), eq(posPriceLists.id, listId)));
+  if (list === undefined) return null;
+  return tx
+    .select({
+      id: posPriceRows.id,
+      priceListId: posPriceRows.priceListId,
+      skuId: posPriceRows.skuId,
+      price: posPriceRows.price,
+      effectiveFrom: posPriceRows.effectiveFrom,
+      customerGroupId: posPriceRows.customerGroupId,
+      channelId: posPriceRows.channelId,
+      skuCode: posSkus.code,
+      variant: posSkus.variant,
+      productName: posProducts.name,
+    })
+    .from(posPriceRows)
+    .innerJoin(posSkus, and(eq(posSkus.tenantId, posPriceRows.tenantId), eq(posSkus.id, posPriceRows.skuId)))
+    .innerJoin(posProducts, and(eq(posProducts.tenantId, posSkus.tenantId), eq(posProducts.id, posSkus.productId)))
+    .where(and(eq(posPriceRows.tenantId, tenantId), eq(posPriceRows.priceListId, listId)))
+    .orderBy(asc(posProducts.name), asc(posSkus.code), desc(posPriceRows.effectiveFrom), asc(posPriceRows.id));
 }
 
 export async function hasPriceDimensions(

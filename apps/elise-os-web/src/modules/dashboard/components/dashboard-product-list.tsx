@@ -112,6 +112,15 @@ export function DashboardProductList() {
                           {sku.archived ? " (archived)" : ""}
                         </Badge>
                       ))}
+                      {product.skus.some((sku) => sku.noStandardPrice) ? (
+                        <Badge variant="warning">
+                          No standard price:{" "}
+                          {product.skus
+                            .filter((sku) => sku.noStandardPrice)
+                            .map((sku) => sku.code)
+                            .join(", ")}
+                        </Badge>
+                      ) : null}
                     </div>
                   </TableCell>
                 </TableRow>

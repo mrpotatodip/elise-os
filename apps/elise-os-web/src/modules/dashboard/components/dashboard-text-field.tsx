@@ -7,14 +7,16 @@ export type DashboardTextFieldProps = {
   readonly value: string;
   readonly message?: string | undefined;
   readonly disabled?: boolean;
+  readonly type?: "text" | "date" | "time" | "datetime-local";
   readonly onChange: (value: string) => void;
 };
 
-export function DashboardTextField({ id, label, value, message, disabled, onChange }: DashboardTextFieldProps) {
+export function DashboardTextField({ id, label, value, message, disabled, type, onChange }: DashboardTextFieldProps) {
   return (
     <Field id={id} label={label} message={message}>
       <Input
         id={id}
+        type={type}
         density="compact"
         autoComplete="off"
         value={value}

@@ -98,6 +98,50 @@ describe("the product list", () => {
 
 const refused = (status: number, code: string) => ({ status, body: { data: null, error: { code } } });
 
+describe("a SKU with no standard price", () => {
+  const flagOf = async (code: string) => {
+    const answer = await session.call("GET", `/pos/products?q=${code}`);
+    const Listed = z.object({
+      data: z.array(z.object({ skus: z.array(z.object({ code: z.string(), noStandardPrice: z.boolean() })) })),
+    });
+    return Listed.parse(answer.body).data.flatMap((product) => product.skus)[0]?.noStandardPrice;
+  };
+
+  const sku = async (code: string) => {
+    const categoryId = await create("/pos/categories", { name: `${code} category` });
+    const taxClassId = await create("/pos/tax-classes", { key: code, name: `${code} tax` });
+    return addProduct(code, categoryId, taxClassId, code);
+  };
+
+  const price = async (skuId: string, effectiveFrom: string, extra: Body = {}) => {
+    const answer = await session.call("GET", "/pos/price-lists");
+    const lists = z.object({ data: z.array(z.object({ id: z.uuid(), standard: z.boolean() })) }).parse(answer.body);
+    const listId = lists.data.find((list) => list.standard)?.id ?? "";
+    await create(`/pos/price-lists/${listId}/price-rows`, { skuId, price: 100, effectiveFrom, ...extra });
+  };
+
+  it("is flagged until a standard price is in force for every sale", async () => {
+    const { skuId } = await sku("FLAG-1");
+    expect(await flagOf("FLAG-1")).toBe(true);
+    await price(skuId, "2027-02-01");
+    const channel = await create("/pos/channels", { key: "flag", name: "Flag" });
+    await price(skuId, "2027-01-01", { channelId: channel });
+    expect(await flagOf("FLAG-1")).toBe(true);
+    await price(skuId, "2027-01-15");
+    expect(await flagOf("FLAG-1")).toBe(false);
+  });
+
+  it.each([
+    { kind: "an archived SKU", change: { archived: true }, path: "skus" },
+    { kind: "an open-price SKU", change: { openPrice: true }, path: "skus" },
+  ])("is not flagged for $kind", async ({ change }) => {
+    const code = `FLAG-${Object.keys(change).join("")}`;
+    const { skuId } = await sku(code);
+    await session.call("PATCH", `/pos/skus/${skuId}`, change);
+    expect(await flagOf(code)).toBe(false);
+  });
+});
+
 const addOne = async (label: string) => {
   const categoryId = await create("/pos/categories", { name: `${label} category` });
   const taxClassId = await create("/pos/tax-classes", { key: label, name: `${label} tax` });

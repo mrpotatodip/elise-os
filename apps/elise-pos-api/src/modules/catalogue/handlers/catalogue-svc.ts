@@ -14,6 +14,8 @@ import {
   updateProduct,
   updateSku,
 } from "@repo/db";
+import { parseId } from "@repo/core";
+import { catchAllStandardPrice } from "@repo/pos";
 
 import type {
   Category,
@@ -36,6 +38,7 @@ import type { StaffContext, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound } from "#/lib/effect-runner";
+import { priceDataNow } from "#/lib/price-data-now";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
 export const createCategorySvc = (
@@ -107,12 +110,33 @@ export const createSkuSvc = (
   return writeQuery(() => insertSku(tx, staff.tenantId, created)).pipe(Effect.as(created));
 };
 
+// -----
+// A SKU that can be sold needs a standard price with no customer group or
+// channel on today's business date (ADR 0009). An open-price SKU takes the price
+// typed at the sale, and an archived SKU or product is not sold.
+// -----
 export const listProductsSvc = (
   tx: Tx,
   staff: StaffContext,
+  now: AppDeps["now"],
   query: ProductQuery,
-): Effect.Effect<ProductListItem[], DbError> =>
-  dbQuery(() => listProducts(tx, staff.tenantId, { ...query, archived: query.archived === "true" }));
+): Effect.Effect<ProductListItem[], DbError | NotFound> =>
+  Effect.gen(function* () {
+    const filter = { ...query, archived: query.archived === "true" };
+    const products = yield* dbQuery(() => listProducts(tx, staff.tenantId, filter));
+    const { data, date } = yield* priceDataNow(tx, staff, now);
+    return products.map((product) => ({
+      ...product,
+      skus: product.skus.map((sku) => ({
+        ...sku,
+        noStandardPrice:
+          !product.archived &&
+          !sku.archived &&
+          !sku.openPrice &&
+          catchAllStandardPrice(parseId<"Sku">(sku.id), date, data) === null,
+      })),
+    }));
+  });
 
 export const listCategoriesSvc = (tx: Tx, staff: StaffContext): Effect.Effect<Category[], DbError> =>
   dbQuery(() => listCategories(tx, staff.tenantId));

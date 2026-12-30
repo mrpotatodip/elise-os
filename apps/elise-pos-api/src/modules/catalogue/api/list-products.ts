@@ -9,7 +9,7 @@ import type { AppEnv } from "#/types/app-env";
 const app = new Hono<AppEnv>();
 
 app.get("/products", zValidator("query", ProductQuerySchema), async (c) => {
-  const data = await runEffect(listProductsSvc(c.get("tx"), c.get("staff"), c.req.valid("query")));
+  const data = await runEffect(listProductsSvc(c.get("tx"), c.get("staff"), c.get("deps").now, c.req.valid("query")));
   return c.json({ data, error: null });
 });
 

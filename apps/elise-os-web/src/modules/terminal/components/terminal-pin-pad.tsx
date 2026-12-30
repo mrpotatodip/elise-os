@@ -6,9 +6,13 @@ import { Button } from "#/components/ui/button";
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const LONGEST_PIN = 6;
 
-export type TerminalPinPadProps = { readonly pending: boolean; readonly onSubmit: (pin: string) => void };
+export type TerminalPinPadProps = {
+  readonly action?: string;
+  readonly pending: boolean;
+  readonly onSubmit: (pin: string) => void;
+};
 
-export function TerminalPinPad({ pending, onSubmit }: TerminalPinPadProps) {
+export function TerminalPinPad({ action = "Sign in", pending, onSubmit }: TerminalPinPadProps) {
   const [pin, setPin] = useState("");
   const press = (digit: string) => setPin((typed) => `${typed}${digit}`.slice(0, LONGEST_PIN));
   const key = (digit: string) => (
@@ -38,7 +42,7 @@ export function TerminalPinPad({ pending, onSubmit }: TerminalPinPadProps) {
           setPin("");
         }}
       >
-        Sign in
+        {action}
       </Button>
     </div>
   );

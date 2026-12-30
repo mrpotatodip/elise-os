@@ -1,6 +1,8 @@
 import { PairedTerminalSchema, TerminalCopySchema, type PairedTerminal, type TerminalCopy } from "@repo/contracts";
+import { z } from "zod";
 
 import { QueueEntrySchema, type QueueEntry } from "../schemas/terminal-queue.ts";
+import { newPinKey } from "./terminal-pin.ts";
 
 const DATABASE = "elise-terminal";
 const STORE = "device";
@@ -8,6 +10,14 @@ const PAIRING = "pairing";
 const COPY = "copy";
 const QUEUE = "queue";
 const COUNTER = "counter";
+const PIN_KEY = "pin-key";
+const WRONG_PINS = "wrong-pins";
+
+// -----
+// Wrong tries by staff member. Unreadable counts are an error: reading them as
+// none would open a lock.
+// -----
+const WrongPinsSchema = z.record(z.string(), z.int());
 
 // -----
 // What the terminal sells from: its terminal copy, its queue and the last order
@@ -113,6 +123,45 @@ export function deviceStore(databases: IDBFactory) {
         return () => !unsent;
       });
       if (!forgotten) throw new UnsentActions();
+    },
+    // -----
+    // The key that seals the PIN verifiers, made once per pairing. It is made
+    // before the transaction, which cannot wait for it, and the one already
+    // stored wins.
+    // -----
+    pinKey: async () => {
+      const made = await newPinKey();
+      return transact(databases, "readwrite", (store) => {
+        const saved = store.get(PIN_KEY);
+        saved.addEventListener("success", () => {
+          if (saved.result === undefined) store.put(made, PIN_KEY);
+        });
+        // SAFETY: only this function writes under PIN_KEY, always a key from newPinKey.
+        return () => (saved.result ?? made) as CryptoKey;
+      });
+    },
+    wrongPins: async (staffId: string) => {
+      const saved = await transact(databases, "readonly", (store) => {
+        const request = store.get(WRONG_PINS);
+        return () => request.result;
+      });
+      return WrongPinsSchema.parse(saved ?? {})[staffId] ?? 0;
+    },
+    // -----
+    // Read and written in one transaction, so two tabs never lose a try.
+    // -----
+    setWrongPins: async (staffId: string, count: (tries: number) => number) => {
+      let tries = 0;
+      await transact(databases, "readwrite", (store) => {
+        const request = store.get(WRONG_PINS);
+        request.addEventListener("success", () => {
+          const all = WrongPinsSchema.parse(request.result ?? {});
+          tries = count(all[staffId] ?? 0);
+          store.put({ ...all, [staffId]: tries }, WRONG_PINS);
+        });
+        return () => null;
+      });
+      return tries;
     },
     readTill: () =>
       transact(databases, "readonly", (store) => {

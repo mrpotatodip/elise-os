@@ -1,12 +1,14 @@
-import type { PairedTerminal, StaffSession, TerminalStaffListItem } from "@repo/contracts";
+import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
 import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
 
 import { useTerminalStaff } from "../hooks/use-terminal.ts";
 import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
+import { useTerminalTill } from "../hooks/use-terminal-till.ts";
 import { initialsOf } from "../utils/terminal-initials.ts";
 import { codeOf, signInProblem } from "../utils/terminal-problems.ts";
+import { TerminalLocked } from "./terminal-locked.tsx";
 import { TerminalNewPin } from "./terminal-new-pin.tsx";
 import { TerminalPinPad } from "./terminal-pin-pad.tsx";
 import { TerminalUnpair } from "./terminal-unpair.tsx";
@@ -15,11 +17,17 @@ import { TerminalUnpaired } from "./terminal-unpaired.tsx";
 export type TerminalSignInProps = {
   readonly pairing: PairedTerminal;
   readonly unsent: number;
-  readonly onSignedIn: (session: StaffSession) => void;
+  readonly onSignedIn: (staff: TerminalStaffListItem) => void;
 };
 
 export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInProps) {
   const staff = useTerminalStaff(pairing);
+  // -----
+  // With no connection the names come from the terminal copy.
+  // -----
+  const held = useTerminalTill().data?.copy?.staff ?? [];
+  const fromCopy = staff.error !== null && codeOf(staff.error) === "OFFLINE" && held.length > 0;
+  const members: readonly TerminalStaffListItem[] = fromCopy ? held : (staff.data ?? []);
   const [chosen, setChosen] = useState<TerminalStaffListItem | null>(null);
   const { signIn } = useTerminalActions();
   const leave = () => {
@@ -35,7 +43,8 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
       <div className="space-y-4">
         <h1 className="text-3xl font-bold">Who is signing in?</h1>
         {staff.isPending ? <p role="status">Loading staff…</p> : null}
-        {staff.error === null ? null : (
+        {fromCopy ? <p role="status">No connection. Sign in with your staff PIN.</p> : null}
+        {staff.error === null || fromCopy ? null : (
           <div className="space-y-3">
             <p role="alert" className="text-destructive">
               {staff.error.message}
@@ -46,7 +55,7 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
           </div>
         )}
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {staff.data?.map((member) => (
+          {members.map((member) => (
             <li key={member.id}>
               <Button variant="secondary" size="tile" className="w-full" onClick={() => setChosen(member)}>
                 <span aria-hidden className="text-2xl text-primary">
@@ -73,6 +82,17 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
     );
   }
 
+  if (signIn.error !== null && codeOf(signIn.error) === "PIN_LOCKED") {
+    return (
+      <div className="space-y-5 text-center">
+        <TerminalLocked pairing={pairing} staff={chosen} onUnlocked={signIn.reset} />
+        <Button variant="ghost" onClick={leave}>
+          Someone else
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5 text-center">
       <h1 className="text-3xl font-bold">{chosen.name}</h1>
@@ -84,9 +104,7 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
       )}
       <TerminalPinPad
         pending={signIn.isPending}
-        onSubmit={(pin) =>
-          signIn.mutate({ credential: pairing.credential, staffId: chosen.id, pin }, { onSuccess: onSignedIn })
-        }
+        onSubmit={(pin) => signIn.mutate({ pairing, staffId: chosen.id, pin }, { onSuccess: onSignedIn })}
       />
       <Button variant="ghost" onClick={leave}>
         Someone else

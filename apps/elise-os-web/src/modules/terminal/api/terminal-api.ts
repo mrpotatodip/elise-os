@@ -26,6 +26,7 @@ const post = (body: string, headers: Record<string, string> = {}): RequestInit =
 // queue is tried again and selling is never held up by it.
 // -----
 const COPY_TIMEOUT = 10_000;
+const SIGN_IN_TIMEOUT = 10_000;
 const SEND_TIMEOUT = 30_000;
 
 export function terminalApi(send: typeof fetch) {
@@ -44,13 +45,15 @@ export function terminalApi(send: typeof fetch) {
     pair: (code: string) =>
       call(PairedTerminalSchema, "/pairings", post(JSON.stringify(PairTerminalBodySchema.parse({ code })))),
     listStaff: (credential: string) =>
-      call(TerminalStaffListItemSchema.array(), "/terminal/staff", { headers: bearer(credential) }),
+      call(TerminalStaffListItemSchema.array(), "/terminal/staff", {
+        headers: bearer(credential),
+        signal: AbortSignal.timeout(SIGN_IN_TIMEOUT),
+      }),
     signIn: (credential: string, body: SignInStaffBody) =>
-      call(
-        StaffSessionSchema,
-        "/terminal/session",
-        post(JSON.stringify(SignInStaffBodySchema.parse(body)), bearer(credential)),
-      ),
+      call(StaffSessionSchema, "/terminal/session", {
+        ...post(JSON.stringify(SignInStaffBodySchema.parse(body)), bearer(credential)),
+        signal: AbortSignal.timeout(SIGN_IN_TIMEOUT),
+      }),
   };
 }
 

@@ -4,6 +4,7 @@ import type { TerminalApi } from "../api/terminal-api.ts";
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 import type { DeviceStore } from "./terminal-device-store.ts";
 import type { Locks } from "./terminal-locks.ts";
+import { sealVerifiers } from "./terminal-pin.ts";
 
 const BATCH = 200;
 const SETTLED_KEPT = 50;
@@ -53,7 +54,7 @@ export function syncTerminal(api: TerminalApi, store: DeviceStore, locks: Locks,
   const download = () =>
     locks.request(copyLock(terminal.id), async () => {
       if ((await store.readTill()).queue.some(waiting)) return false;
-      const copy = await api.copy(credential);
+      const copy = await sealVerifiers(await api.copy(credential), await store.pinKey());
       await store.updateTill((till) => ({ ...till, copy, queue: held(till.queue) }));
       return true;
     });

@@ -1,12 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import type { PairedTerminal } from "@repo/contracts";
+
+import { signInStaff, unlockStaff, type SignInAttempt, type UnlockAttempt } from "../utils/terminal-sign-in.ts";
 import { useTerminalDevice } from "./use-terminal-device.ts";
 import { terminalKeys } from "./use-terminal.ts";
 
-type SignIn = { readonly credential: string; readonly staffId: string; readonly pin: string };
+type SignIn = SignInAttempt & { readonly pairing: PairedTerminal };
+type Unlock = UnlockAttempt & { readonly pairing: PairedTerminal };
 
 export function useTerminalActions() {
-  const { api, store } = useTerminalDevice();
+  const device = useTerminalDevice();
+  const { api, store } = device;
   const queryClient = useQueryClient();
   const pair = useMutation({
     mutationFn: async (code: string) => {
@@ -18,12 +23,21 @@ export function useTerminalActions() {
     onSuccess: (pairing) => queryClient.setQueryData(terminalKeys.pairing(), pairing),
   });
   const signIn = useMutation({
-    mutationFn: ({ credential, staffId, pin }: SignIn) => api.signIn(credential, { staffId, pin }),
+    mutationFn: ({ pairing, staffId, pin }: SignIn) => signInStaff(device, pairing, { staffId, pin }),
+    // -----
+    // The PIN typed is not kept once the answer is in.
+    // -----
+    gcTime: 0,
+    onError: () => queryClient.invalidateQueries({ queryKey: terminalKeys.all, refetchType: "active" }),
+  });
+  const unlock = useMutation({
+    mutationFn: ({ pairing, ...attempt }: Unlock) => unlockStaff(device, pairing, attempt),
+    gcTime: 0,
     onError: () => queryClient.invalidateQueries({ queryKey: terminalKeys.all, refetchType: "active" }),
   });
   const forget = useMutation({
     mutationFn: store.forgetPairing,
     onSuccess: () => queryClient.setQueryData(terminalKeys.pairing(), null),
   });
-  return { pair, signIn, forget };
+  return { pair, signIn, unlock, forget };
 }

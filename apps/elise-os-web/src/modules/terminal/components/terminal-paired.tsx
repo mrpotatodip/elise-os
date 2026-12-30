@@ -1,4 +1,4 @@
-import type { PairedTerminal, StaffSession } from "@repo/contracts";
+import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
 import { useState } from "react";
 
 import { useTerminalSync, useTerminalTill } from "../hooks/use-terminal-till.ts";
@@ -12,7 +12,7 @@ import { TerminalUnpaired } from "./terminal-unpaired.tsx";
 export type TerminalPairedProps = { readonly pairing: PairedTerminal };
 
 export function TerminalPaired({ pairing }: TerminalPairedProps) {
-  const [session, setSession] = useState<StaffSession | null>(null);
+  const [staff, setStaff] = useState<TerminalStaffListItem | null>(null);
   const sync = useTerminalSync(pairing);
   const queue = useTerminalTill().data?.queue ?? [];
   const unsent = queue.filter((entry) => entry.status === "waiting").length;
@@ -29,10 +29,10 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
       )}
       {revoked ? (
         <TerminalUnpaired unsent={unsent} />
-      ) : session === null ? (
-        <TerminalSignIn pairing={pairing} unsent={unsent} onSignedIn={setSession} />
+      ) : staff === null ? (
+        <TerminalSignIn pairing={pairing} unsent={unsent} onSignedIn={setStaff} />
       ) : (
-        <TerminalSignedIn pairing={pairing} session={session} onSignOut={() => setSession(null)} />
+        <TerminalSignedIn pairing={pairing} staff={staff} onSignOut={() => setStaff(null)} />
       )}
       {queue.length === 0 ? null : <TerminalActions queue={queue} />}
     </section>

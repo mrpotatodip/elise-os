@@ -119,6 +119,10 @@ describe("a paired terminal that cannot reach its staff list", () => {
   it("says there is no connection, keeps the store and code, and loads the list on a retry", async () => {
     const api = fakeApi();
     const databases = new IDBFactory();
+    // -----
+    // With a terminal copy the names would come from it.
+    // -----
+    api.network.noCopy = true;
     const first = open(api, databases);
     await enterPairingCode(PAIRING_CODE);
     await screen.findByText("Harbour Shop");

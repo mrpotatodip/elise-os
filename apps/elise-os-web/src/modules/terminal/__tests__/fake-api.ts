@@ -11,6 +11,7 @@ import {
 } from "@repo/contracts";
 
 import { accepted, fakeCopy } from "./fake-copy.ts";
+import { fakeVerifier } from "./fake-verifier.ts";
 
 export const PAIRING_CODE = "7KQ2MB9XTR";
 
@@ -20,9 +21,21 @@ export const PAIRED: PairedTerminal = PairedTerminalSchema.parse({
   store: { id: "01900000-0000-7000-8000-000000000002", name: "Harbour Shop" },
 });
 
-export type FakeStaff = { readonly id: string; readonly name: string; pin: string | null; ended: boolean };
+export type FakeStaff = {
+  readonly id: string;
+  readonly name: string;
+  readonly permissions: string[];
+  pin: string | null;
+  ended: boolean;
+};
 
-const staffMember = (id: string, name: string, pin: string): FakeStaff => ({ id, name, pin, ended: false });
+const staffMember = (id: string, name: string, pin: string, permissions: string[] = []): FakeStaff => ({
+  id,
+  name,
+  permissions,
+  pin,
+  ended: false,
+});
 
 const answer = <Data>(status: number, data: Data) => Response.json({ data, error: null }, { status });
 
@@ -34,7 +47,7 @@ const notFound = () => refuse(404, "NOT_FOUND", "Not found");
 export function fakeApi() {
   let pairingCode: string | null = PAIRING_CODE;
   const ana = staffMember("01900000-0000-7000-8000-00000000000a", "Ana Reyes", "4821");
-  const ben = staffMember("01900000-0000-7000-8000-00000000000b", "Ben Cruz", "135790");
+  const ben = staffMember("01900000-0000-7000-8000-00000000000b", "Ben Cruz", "135790", ["staff.manage"]);
   const staff = [ana, ben];
 
   let revoked = false;
@@ -90,7 +103,13 @@ export function fakeApi() {
 
   const terminalCopy = (request: Request) => {
     if (network.noCopy) throw new TypeError("Failed to fetch");
-    return isPaired(request) ? answer(200, data.copy) : unpaired();
+    // -----
+    // Only active staff with a staff PIN have a verifier.
+    // -----
+    const verifiers = staff.flatMap(({ id, name, permissions, pin, ended }) =>
+      pin === null || ended ? [] : [{ id, name, permissions, pinVerifier: fakeVerifier(pin) }],
+    );
+    return isPaired(request) ? answer(200, { ...data.copy, staff: verifiers }) : unpaired();
   };
 
   const send: typeof fetch = async (input, init) => {

@@ -12,6 +12,7 @@ import { OpenShiftSchema } from "../shift/index.ts";
 import { SkuSchema } from "../sku/index.ts";
 import { StoreSchema } from "../store/index.ts";
 import { TaxClassSchema } from "../tax-class/index.ts";
+import { TenderTypeSchema } from "../tender-type/index.ts";
 
 const BundleSchema = z.object({
   skuId: z.uuid(),
@@ -61,7 +62,11 @@ export const TerminalCopySchema = z.object({
     lists: z.array(CopyPriceListSchema),
     rows: z.array(PriceRowSchema),
   }),
-  openOrders: z.array(OrderSchema),
+  // -----
+  // `paid` is the order's charges so far, so a part-paid order shows what is due.
+  // -----
+  openOrders: z.array(OrderSchema.extend({ paid: z.int() })),
+  tenderTypes: z.array(TenderTypeSchema),
   orderGroups: z.array(OrderGroupSchema),
   openShift: OpenShiftSchema.nullable(),
   customerGroups: z.array(CustomerGroupSchema),

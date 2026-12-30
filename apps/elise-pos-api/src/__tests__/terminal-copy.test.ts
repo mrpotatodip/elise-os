@@ -209,6 +209,36 @@ describe("the copy's orders and shift", () => {
   });
 });
 
+describe("what a terminal needs to take payment offline", () => {
+  it("holds the tenant's tender types and what each open order has been paid", async () => {
+    const shop = await openShop();
+    const goods = await stock(shop, "cap");
+    const headers = await signedInCashier(shop);
+    expect((await copyOf(shop.till)).tenderTypes).toEqual([]);
+    const cash = { key: "cash", name: "Cash", kind: "cash", opensDrawer: true, needsReference: false };
+    const tenderTypeId = await make(shop.manager, "/pos/tender-types", {
+      ...cash,
+      givesChange: true,
+      takesTips: false,
+    });
+    await post("/terminal/shifts", { id: test.deps.newId<"Shift">(), openingFloat: 0 }, headers);
+    const part = await openOrder(headers, "T1-00001");
+    const unpaid = await openOrder(headers, "T1-00002");
+    const line = { id: test.deps.newId<"OrderLine">(), skuId: goods.skuId, quantity: 1, priceDataVersion: 5 };
+    await post(`/terminal/orders/${part}/lines`, line, headers);
+    const allocations = [{ orderId: part, kind: "charge", amount: 10000, version: 2 }];
+    const payment = { id: test.deps.newId<"Payment">(), kind: "sale", tenderTypeId, amount: 10000, allocations };
+    await post("/terminal/payments", payment, headers);
+
+    const copy = await copyOf(shop.till);
+    expect(copy.tenderTypes).toEqual([{ id: tenderTypeId, ...cash, givesChange: true, takesTips: false }]);
+    expect(copy.openOrders.map(({ id, total, paid }) => ({ id, total, paid }))).toEqual([
+      { id: part, total: 30000, paid: 10000 },
+      { id: unpaid, total: 0, paid: 0 },
+    ]);
+  });
+});
+
 const RawCopySchema = z.object({ data: z.looseObject({ customers: z.array(z.record(z.string(), z.unknown())) }) });
 
 describe("the copy's customers", () => {

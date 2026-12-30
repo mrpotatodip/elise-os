@@ -4,8 +4,13 @@ import {
   SignInStaffBodySchema,
   StaffSessionSchema,
   TerminalStaffListItemSchema,
+  SyncAnswerSchema,
+  SyncBodySchema,
   type PairedTerminal,
+  type SyncCommand,
 } from "@repo/contracts";
+
+import { accepted, fakeCopy } from "./fake-copy.ts";
 
 export const PAIRING_CODE = "7KQ2MB9XTR";
 
@@ -65,7 +70,28 @@ export function fakeApi() {
     return answer(201, StaffSessionSchema.parse(session));
   };
 
-  const network = { offline: false };
+  const network = { offline: false, noCopy: false };
+  const data = { copy: fakeCopy() };
+  const received: SyncCommand[] = [];
+  const refusals = new Map<SyncCommand["type"], string>();
+
+  const sync = async (request: Request) => {
+    if (!isPaired(request)) return unpaired();
+    const { commands } = SyncBodySchema.parse(await request.json());
+    received.push(...commands);
+    const results = commands.map((command) => {
+      const { commandId, type } = command;
+      const code = refusals.get(type) ?? null;
+      if (code === null) data.copy = accepted(data.copy, command);
+      return { commandId, outcome: code === null ? "sent" : "refused", code, flags: [] };
+    });
+    return answer(200, SyncAnswerSchema.parse(results));
+  };
+
+  const terminalCopy = (request: Request) => {
+    if (network.noCopy) throw new TypeError("Failed to fetch");
+    return isPaired(request) ? answer(200, data.copy) : unpaired();
+  };
 
   const send: typeof fetch = async (input, init) => {
     if (network.offline) throw new TypeError("Failed to fetch");
@@ -74,8 +100,10 @@ export function fakeApi() {
     if (route === "POST /api/pairings") return pair(request);
     if (route === "GET /api/terminal/staff") return listStaff(request);
     if (route === "POST /api/terminal/session") return signIn(request);
+    if (route === "GET /api/terminal/copy") return terminalCopy(request);
+    if (route === "POST /api/terminal/sync") return sync(request);
     return notFound();
   };
 
-  return { send, ana, ben, network, revoke };
+  return { send, ana, ben, network, revoke, data, received, refusals };
 }

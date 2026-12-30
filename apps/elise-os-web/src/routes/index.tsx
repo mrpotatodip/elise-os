@@ -15,6 +15,12 @@ export const Route = createFileRoute("/")({
 
 const send: typeof fetch = (input, init) => fetch(input, init);
 
+const locks = {
+  request: <Value,>(name: string, work: () => Promise<Value>) =>
+    // SAFETY: a Web Locks request settles as the promise its callback returns, which the DOM types nest.
+    navigator.locks.request(name, work) as Promise<Value>,
+};
+
 function RouteComponent() {
-  return <TerminalMain send={send} databases={indexedDB} />;
+  return <TerminalMain send={send} databases={indexedDB} locks={locks} />;
 }

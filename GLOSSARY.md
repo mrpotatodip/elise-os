@@ -70,6 +70,10 @@ _Avoid_: login
 What a paired terminal downloads of its store so it can sell with no connection.
 _Avoid_: snapshot, cache
 
+**Queue**:
+The commands a terminal has taken that the server has not answered, and those it just has, kept in the order they were taken.
+_Avoid_: outbox
+
 **Invite**:
 A one-time offer of dashboard access to a staff member, sent to an email or a phone; accepting it links a login to their person.
 _Avoid_: invitation link, sign-up

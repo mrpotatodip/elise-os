@@ -8,9 +8,11 @@ import {
   listOpenOrders,
   listOrderGroups,
   listStoreVerifiers,
+  listTenderTypes,
   loadCatalogue,
   loadPriceData,
   setSyncedPriceVersion,
+  sumChargesByOrder,
 } from "@repo/db";
 
 import type { TerminalCopy } from "@repo/contracts";
@@ -59,6 +61,14 @@ export const getTerminalCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect
     const open = yield* dbQuery(() => listOpenOrders(tx, tenantId, storeId));
     const groupIds = open.flatMap(({ order }) => (order.orderGroupId === null ? [] : [order.orderGroupId]));
     const orderGroups = yield* dbQuery(() => listOrderGroups(tx, tenantId, [...new Set(groupIds)]));
+    const paid = yield* dbQuery(() =>
+      sumChargesByOrder(
+        tx,
+        tenantId,
+        open.map(({ order }) => order.id),
+      ),
+    );
+    const tenderTypes = yield* dbQuery(() => listTenderTypes(tx, tenantId));
     const shift = yield* dbQuery(() => findOpenShift(tx, tenantId, terminal.id));
     const customerGroups = yield* dbQuery(() => listCustomerGroups(tx, tenantId));
     const defaultGroupId = customerGroups.find((group) => group.isDefault)?.id ?? null;
@@ -74,7 +84,8 @@ export const getTerminalCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect
       store,
       catalogue: { ...catalogue, channels, bundles },
       prices: pricesAt(prices, terminal),
-      openOrders: open.map(({ order, lines }) => toOrder(order, lines)),
+      openOrders: open.map(({ order, lines }) => ({ ...toOrder(order, lines), paid: paid.get(order.id) ?? 0 })),
+      tenderTypes,
       orderGroups,
       openShift: shift === null ? null : toOpenShift(shift),
     };

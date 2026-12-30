@@ -1,0 +1,40 @@
+import type { PairedTerminal, StaffSession } from "@repo/contracts";
+import { useState } from "react";
+
+import { useTerminalSync, useTerminalTill } from "../hooks/use-terminal-till.ts";
+import { codeOf } from "../utils/terminal-problems.ts";
+import { TerminalActions } from "./terminal-actions.tsx";
+import { TerminalHeader } from "./terminal-header.tsx";
+import { TerminalSignIn } from "./terminal-sign-in.tsx";
+import { TerminalSignedIn } from "./terminal-signed-in.tsx";
+import { TerminalUnpaired } from "./terminal-unpaired.tsx";
+
+export type TerminalPairedProps = { readonly pairing: PairedTerminal };
+
+export function TerminalPaired({ pairing }: TerminalPairedProps) {
+  const [session, setSession] = useState<StaffSession | null>(null);
+  const sync = useTerminalSync(pairing);
+  const queue = useTerminalTill().data?.queue ?? [];
+  const unsent = queue.filter((entry) => entry.status === "waiting").length;
+  const revoked = sync.error !== null && codeOf(sync.error) === "UNAUTHORIZED";
+  const problem = sync.error !== null && codeOf(sync.error) !== "OFFLINE" ? sync.error.message : null;
+
+  return (
+    <section className="w-full max-w-2xl space-y-6">
+      <TerminalHeader pairing={pairing} />
+      {problem === null || revoked ? null : (
+        <p role="alert" className="text-destructive">
+          The queue could not be sent: {problem}
+        </p>
+      )}
+      {revoked ? (
+        <TerminalUnpaired unsent={unsent} />
+      ) : session === null ? (
+        <TerminalSignIn pairing={pairing} unsent={unsent} onSignedIn={setSession} />
+      ) : (
+        <TerminalSignedIn pairing={pairing} session={session} onSignOut={() => setSession(null)} />
+      )}
+      {queue.length === 0 ? null : <TerminalActions queue={queue} />}
+    </section>
+  );
+}

@@ -1,0 +1,197 @@
+import { TerminalCopySchema, type SyncCommand, type TerminalCopy } from "@repo/contracts";
+
+const id = (suffix: string) => `01900000-0000-7000-8000-0000000000${suffix}`;
+
+export const IDS = {
+  store: "01900000-0000-7000-8000-000000000002",
+  category: id("10"),
+  taxClass: id("11"),
+  product: id("12"),
+  ball: id("13"),
+  channel: id("14"),
+  standardList: id("15"),
+  ballRow: id("16"),
+  cash: id("17"),
+};
+
+// -----
+// An order another terminal opened: 100.00 paid on one line, and a share of a
+// ball split off it by amount, which holds no units.
+// -----
+export const partPaidShare = (): TerminalCopy["openOrders"][number] => {
+  const line = {
+    orderId: id("20"),
+    status: "active" as const,
+    voidReason: null,
+    skuId: IDS.ball,
+    modifiers: [],
+    taxClassId: IDS.taxClass,
+    standardPrice: 15000,
+    unitPrice: 15000,
+    priceRowId: IDS.ballRow,
+    priceDataVersion: 7,
+    note: null,
+    serviceTime: null,
+    postedBy: id("0a"),
+    postedAt: "2026-12-30T01:00:00.000Z",
+    bundle: null,
+  };
+  return {
+    id: id("20"),
+    number: "FD2-00004",
+    status: "open",
+    version: 4,
+    customerId: null,
+    orderGroupId: null,
+    channelId: IDS.channel,
+    linkedOrderId: null,
+    openedBy: id("0a"),
+    openedAt: "2026-12-30T01:00:00.000Z",
+    total: 15000,
+    paid: 10000,
+    lines: [
+      { ...line, id: id("21"), splitFromLineId: null, quantity: 1, net: 10000 },
+      { ...line, id: id("22"), splitFromLineId: id("21"), quantity: 0, net: 5000 },
+    ],
+  };
+};
+
+// -----
+// The next terminal copy holds what the server accepted, as far as these tests
+// read it back.
+// -----
+export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy => {
+  const { staffId, at } = command;
+  switch (command.type) {
+    case "shift.open": {
+      const { id: shiftId, openingFloat } = command.body;
+      const openShift = { id: shiftId, status: "open" as const, openingFloat, openedBy: staffId, openedAt: at };
+      return { ...copy, openShift };
+    }
+    case "shift.close":
+      return { ...copy, openShift: null };
+    case "order.open": {
+      const { channelId = IDS.channel, ...body } = command.body;
+      const order = {
+        ...body,
+        channelId,
+        status: "open" as const,
+        version: 1,
+        linkedOrderId: null,
+        openedBy: staffId,
+        openedAt: at,
+        total: 0,
+        paid: 0,
+        lines: [],
+      };
+      return { ...copy, openOrders: [...copy.openOrders, order] };
+    }
+    case "order.add_line": {
+      const { orderId, body } = command;
+      const line = {
+        id: body.id,
+        orderId,
+        status: "active" as const,
+        voidReason: null,
+        splitFromLineId: null,
+        skuId: body.skuId,
+        quantity: body.quantity,
+        modifiers: [],
+        taxClassId: IDS.taxClass,
+        standardPrice: body.standardPrice,
+        unitPrice: body.unitPrice,
+        priceRowId: body.priceRowId,
+        priceDataVersion: body.priceDataVersion,
+        net: body.unitPrice * body.quantity,
+        note: null,
+        serviceTime: null,
+        postedBy: staffId,
+        postedAt: at,
+        bundle: null,
+      };
+      const openOrders = copy.openOrders.map((order) =>
+        order.id === orderId
+          ? { ...order, version: order.version + 1, total: order.total + line.net, lines: [...order.lines, line] }
+          : order,
+      );
+      return { ...copy, openOrders };
+    }
+    default:
+      return copy;
+  }
+};
+
+const PRICE_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun", "holiday"];
+
+export const fakeCopy = (): TerminalCopy =>
+  TerminalCopySchema.parse({
+    store: { id: IDS.store, name: "Harbour Shop", timezone: "Asia/Manila", dayCutoffMinutes: 240, holidays: [] },
+    catalogue: {
+      categories: [{ id: IDS.category, name: "Goods" }],
+      taxClasses: [{ id: IDS.taxClass, key: "vat", name: "VAT" }],
+      channels: [{ id: IDS.channel, key: "counter", name: "Counter" }],
+      products: [{ id: IDS.product, categoryId: IDS.category, name: "Ball", modifierGroupIds: [], archived: false }],
+      skus: [
+        {
+          id: IDS.ball,
+          productId: IDS.product,
+          code: "BALL",
+          variant: "",
+          barcode: null,
+          taxClassId: IDS.taxClass,
+          discountable: true,
+          soldAlone: true,
+          openPrice: false,
+          customerRule: "none",
+          archived: false,
+        },
+      ],
+      modifierGroups: [],
+      bundles: [],
+    },
+    prices: {
+      version: 7,
+      lists: [
+        {
+          id: IDS.standardList,
+          standard: true,
+          priority: 0,
+          validFrom: null,
+          validTo: null,
+          days: PRICE_DAYS,
+          window: null,
+          storeIds: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+      rows: [
+        {
+          id: IDS.ballRow,
+          priceListId: IDS.standardList,
+          skuId: IDS.ball,
+          price: 25050,
+          effectiveFrom: "2026-01-01",
+          customerGroupId: null,
+          channelId: null,
+        },
+      ],
+    },
+    openOrders: [],
+    tenderTypes: [
+      {
+        id: IDS.cash,
+        key: "cash",
+        name: "Cash",
+        kind: "cash",
+        opensDrawer: true,
+        needsReference: false,
+        givesChange: true,
+        takesTips: false,
+      },
+    ],
+    orderGroups: [],
+    openShift: null,
+    customerGroups: [],
+    customers: [],
+    staff: [],
+  });

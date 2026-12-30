@@ -1,4 +1,3 @@
-import type { StaffSession } from "@repo/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
 
@@ -6,14 +5,14 @@ import { terminalApi } from "../api/terminal-api.ts";
 import { TerminalDeviceContext } from "../hooks/use-terminal-device.ts";
 import { useSuspenseTerminalPairing } from "../hooks/use-terminal.ts";
 import { deviceStore } from "../utils/terminal-device-store.ts";
-import { TerminalHeader } from "./terminal-header.tsx";
+import type { Locks } from "../utils/terminal-locks.ts";
+import { TerminalPaired } from "./terminal-paired.tsx";
 import { TerminalPairing } from "./terminal-pairing.tsx";
-import { TerminalSignIn } from "./terminal-sign-in.tsx";
-import { TerminalSignedIn } from "./terminal-signed-in.tsx";
 
 export type TerminalMainProps = {
   readonly send: typeof fetch;
   readonly databases: IDBFactory;
+  readonly locks: Locks;
 };
 
 // -----
@@ -25,9 +24,9 @@ const newQueryClient = () =>
     defaultOptions: { queries: { networkMode: "always", retry: false }, mutations: { networkMode: "always" } },
   });
 
-export function TerminalMain({ send, databases }: TerminalMainProps) {
+export function TerminalMain({ send, databases, locks }: TerminalMainProps) {
   const [queryClient] = useState(newQueryClient);
-  const [device] = useState(() => ({ api: terminalApi(send), store: deviceStore(databases) }));
+  const [device] = useState(() => ({ api: terminalApi(send), store: deviceStore(databases), locks }));
   return (
     <QueryClientProvider client={queryClient}>
       <TerminalDeviceContext value={device}>
@@ -43,16 +42,6 @@ export function TerminalMain({ send, databases }: TerminalMainProps) {
 
 function TerminalView() {
   const pairing = useSuspenseTerminalPairing();
-  const [session, setSession] = useState<StaffSession | null>(null);
   if (pairing === null) return <TerminalPairing />;
-  return (
-    <section className="w-full max-w-2xl space-y-6">
-      <TerminalHeader pairing={pairing} />
-      {session === null ? (
-        <TerminalSignIn pairing={pairing} onSignedIn={setSession} />
-      ) : (
-        <TerminalSignedIn session={session} onSignOut={() => setSession(null)} />
-      )}
-    </section>
-  );
+  return <TerminalPaired key={pairing.terminal.id} pairing={pairing} />;
 }

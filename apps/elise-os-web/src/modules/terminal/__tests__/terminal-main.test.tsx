@@ -4,11 +4,12 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
+import { fakeLocks } from "./fake-locks.ts";
 
 afterEach(cleanup);
 
 const open = (api: ReturnType<typeof fakeApi>, databases: IDBFactory) =>
-  render(<TerminalMain send={api.send} databases={databases} />);
+  render(<TerminalMain send={api.send} databases={databases} locks={fakeLocks()} />);
 
 const enterPairingCode = async (code: string) => {
   fireEvent.change(await screen.findByLabelText("Pairing code"), { target: { value: code } });
@@ -155,7 +156,11 @@ describe("an answer outside the contract", () => {
     const databases = new IDBFactory();
     const truncated = { data: { credential: "half-an-answer" }, error: null };
     const first = render(
-      <TerminalMain send={async () => Response.json(truncated, { status: 201 })} databases={databases} />,
+      <TerminalMain
+        send={async () => Response.json(truncated, { status: 201 })}
+        databases={databases}
+        locks={fakeLocks()}
+      />,
     );
     await enterPairingCode(PAIRING_CODE);
     expect((await screen.findByRole("alert")).textContent).toBe("The server answered something this app cannot read");

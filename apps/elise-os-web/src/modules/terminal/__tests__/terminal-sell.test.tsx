@@ -1,0 +1,244 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { IDBFactory } from "fake-indexeddb";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { TerminalMain } from "../components/terminal-main.tsx";
+import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
+import { partPaidShare } from "./fake-copy.ts";
+import { fakeLocks } from "./fake-locks.ts";
+import { actions, cleanup, connection, press, signIn, type } from "./till.ts";
+
+afterEach(cleanup);
+
+const device = () => ({ databases: new IDBFactory(), locks: fakeLocks() });
+
+const open = (api: ReturnType<typeof fakeApi>, on: ReturnType<typeof device>) =>
+  render(<TerminalMain send={api.send} databases={on.databases} locks={on.locks} />);
+
+// -----
+// A paired terminal with its terminal copy downloaded and Ana signed in.
+// -----
+const atTheTill = async (api: ReturnType<typeof fakeApi> = fakeApi(), on = device()) => {
+  const view = open(api, on);
+  await type("Pairing code", PAIRING_CODE);
+  await press("Pair");
+  await signIn();
+  await screen.findByRole("button", { name: "Open shift" });
+  return { api, on, view };
+};
+
+const openShift = async (float: string) => {
+  await type("Opening float", float);
+  await press("Open shift");
+  await screen.findByRole("button", { name: "New order" });
+};
+
+const sellABall = async () => {
+  await press("New order");
+  await press("Ball 250.50");
+};
+
+describe("selling with the network off", () => {
+  it("opens a shift and an order, and prices a line from the terminal copy", async () => {
+    const { api } = await atTheTill();
+    connection(api.network, true);
+    await openShift("500");
+    await sellABall();
+    expect(await screen.findByRole("heading", { name: "Order FD1-00001" })).toBeTruthy();
+    expect(await screen.findByText("1 × Ball")).toBeTruthy();
+    expect(screen.getByText("Total 250.50")).toBeTruthy();
+    expect(api.received).toEqual([]);
+  });
+
+  it("takes a cash payment with change and closes the shift", async () => {
+    const { api } = await atTheTill();
+    connection(api.network, true);
+    await openShift("500");
+    await sellABall();
+    await type("Cash received", "300");
+    await press("Pay");
+    expect((await screen.findByText("Change 49.50")).textContent).toBe("Change 49.50");
+    expect(screen.queryByRole("button", { name: /FD1-00001 ·/u })).toBeNull();
+
+    await press("End shift");
+    await type("Counted cash", "750.50");
+    await type("Reason", "Counted at handover");
+    await press("Close shift");
+    expect(await screen.findByRole("button", { name: "Open shift" })).toBeTruthy();
+    expect(actions()).toEqual([
+      "Close shift · waiting",
+      "Cash payment 250.50 for FD1-00001 · waiting",
+      "Add Ball to FD1-00001 · waiting",
+      "Open order FD1-00001 · waiting",
+      "Open shift · waiting",
+    ]);
+  });
+});
+
+describe("an order changed in another tab", () => {
+  it("gives the change for what was taken, not for what the screen last showed", async () => {
+    const on = device();
+    const { api, view } = await atTheTill(fakeApi(), on);
+    connection(api.network, true);
+    await openShift("0");
+    await sellABall();
+    await screen.findByText("1 × Ball");
+    const second = open(api, on);
+    connection(api.network, false);
+    const other = within(second.container);
+    fireEvent.click(await other.findByRole("button", { name: /Ana Reyes/u }));
+    for (const digit of "4821") fireEvent.click(other.getByRole("button", { name: digit }));
+    fireEvent.click(other.getByRole("button", { name: "Sign in" }));
+    await other.findByRole("heading", { name: "Ana Reyes is signed in" });
+    connection(api.network, true);
+    fireEvent.click(await other.findByRole("button", { name: /FD1-00001 ·/u }));
+    fireEvent.click(await other.findByRole("button", { name: "Ball 250.50" }));
+    await waitFor(() => expect(second.container.textContent).toContain("Total 501.00"));
+
+    const first = within(view.container);
+    fireEvent.change(first.getByLabelText("Cash received"), { target: { value: "600" } });
+    fireEvent.click(first.getByRole("button", { name: "Pay" }));
+    expect(await first.findByText("Change 99.00")).toBeTruthy();
+  });
+});
+
+describe("when the network returns", () => {
+  it("sends the queue in order and shows each action sent or refused with its reason", async () => {
+    const { api } = await atTheTill();
+    connection(api.network, true);
+    await openShift("0");
+    await sellABall();
+    await screen.findByText("1 × Ball");
+    api.refusals.set("order.add_line", "PRICE_DATA_STALE");
+    connection(api.network, false);
+
+    await waitFor(() => expect(actions()[0]).toContain("refused"));
+    expect(api.received.map((command) => command.type)).toEqual(["shift.open", "order.open", "order.add_line"]);
+    expect(actions()).toEqual([
+      "Add Ball to FD1-00001 · refused: the prices were older than this terminal's last download",
+      "Open order FD1-00001 · sent",
+      "Open shift · sent",
+    ]);
+    await waitFor(() => expect(screen.queryByText("1 × Ball")).toBeNull());
+  });
+
+  it("keeps what was sent and drops what was refused while no new terminal copy arrives", async () => {
+    const { api } = await atTheTill();
+    connection(api.network, true);
+    await openShift("0");
+    await sellABall();
+    await screen.findByText("1 × Ball");
+    api.refusals.set("order.add_line", "PRICE_DATA_STALE");
+    api.network.noCopy = true;
+    connection(api.network, false);
+
+    await waitFor(() => expect(actions()[0]).toContain("refused"));
+    await waitFor(() => expect(screen.queryByText("1 × Ball")).toBeNull());
+    expect(screen.getByRole("heading", { name: "Order FD1-00001" })).toBeTruthy();
+    expect(screen.getByText("Total 0.00")).toBeTruthy();
+  });
+
+  it("sends the queue before it downloads a new terminal copy", async () => {
+    const api = fakeApi();
+    const calls: string[] = [];
+    const send = api.send;
+    api.send = async (input, init) => {
+      const answer = await send(input, init);
+      calls.push(String(input));
+      return answer;
+    };
+    await atTheTill(api);
+    connection(api.network, true);
+    await openShift("0");
+    calls.length = 0;
+    connection(api.network, false);
+
+    await waitFor(() => expect(calls).toContain("/api/terminal/copy"));
+    expect(calls.indexOf("/api/terminal/sync")).toBeLessThan(calls.indexOf("/api/terminal/copy"));
+    expect(calls.indexOf("/api/terminal/sync")).toBeGreaterThanOrEqual(0);
+  });
+
+  it("sends the queue once when two tabs are open", async () => {
+    const on = device();
+    const { api, view } = await atTheTill(fakeApi(), on);
+    const second = open(api, on);
+    await within(second.container).findByText("Ana Reyes");
+    connection(api.network, true);
+    const firstTab = within(view.container);
+    fireEvent.change(firstTab.getByLabelText("Opening float"), { target: { value: "0" } });
+    fireEvent.click(firstTab.getByRole("button", { name: "Open shift" }));
+    await within(view.container).findByRole("button", { name: "New order" });
+
+    connection(api.network, false);
+    await waitFor(() => expect(screen.getAllByText("Open shift · sent")).toHaveLength(2), { timeout: 8000 });
+    expect(api.received.map((command) => command.type)).toEqual(["shift.open"]);
+  }, 15_000);
+});
+
+describe("a queue that is not empty", () => {
+  it("lets a cashier sign out, and blocks unpairing until it is sent", async () => {
+    const { api } = await atTheTill();
+    connection(api.network, true);
+    await openShift("0");
+    await press("Sign out");
+    const unpair = await screen.findByRole("button", { name: "Unpair this terminal" });
+    expect(unpair.hasAttribute("disabled")).toBe(true);
+    expect(actions()).toEqual(["Open shift · waiting"]);
+
+    connection(api.network, false);
+    await waitFor(() => expect(actions()).toEqual(["Open shift · sent"]));
+    await press("Unpair this terminal");
+    await press("Yes, unpair");
+    expect(await screen.findByLabelText("Pairing code")).toBeTruthy();
+  });
+
+  it("keeps a revoked terminal from being paired again while actions are unsent", async () => {
+    const { api } = await atTheTill();
+    connection(api.network, true);
+    await openShift("0");
+    api.revoke();
+    connection(api.network, false);
+
+    expect(await screen.findByRole("heading", { name: "This terminal is no longer paired" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pair again" }).hasAttribute("disabled")).toBe(true);
+    expect(actions()).toEqual(["Open shift · waiting"]);
+  });
+});
+
+describe("order numbers", () => {
+  it("counts up from the terminal code with no connection, and keeps counting after a reload", async () => {
+    const { api, on, view } = await atTheTill();
+    await openShift("0");
+    await press("New order");
+    await screen.findByRole("heading", { name: "Order FD1-00001" });
+    view.unmount();
+
+    open(api, on);
+    await signIn();
+    connection(api.network, true);
+    await press("New order");
+    expect(await screen.findByRole("heading", { name: "Order FD1-00002" })).toBeTruthy();
+  });
+});
+
+describe("what cannot be paid at the till", () => {
+  it("says there is no cash tender type until a manager adds one", async () => {
+    const api = fakeApi();
+    api.data.copy = { ...api.data.copy, tenderTypes: [] };
+    await atTheTill(api);
+    await openShift("0");
+    await sellABall();
+    expect((await screen.findByRole("alert")).textContent).toContain("No cash tender type yet");
+    expect(screen.queryByRole("button", { name: "Pay" })).toBeNull();
+  });
+
+  it("shows a part-paid order's due amount and a share split off by amount", async () => {
+    const api = fakeApi();
+    api.data.copy = { ...api.data.copy, openOrders: [partPaidShare()] };
+    await atTheTill(api);
+    await openShift("0");
+    await press("FD2-00004 · 50.00");
+    expect(await screen.findByText("Share of Ball")).toBeTruthy();
+    expect(screen.getByText("Paid 100.00, due 50.00")).toBeTruthy();
+  });
+});

@@ -1,0 +1,56 @@
+import type { PairedTerminal } from "@repo/contracts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { queueAction, type TillAction } from "../utils/terminal-actions.ts";
+import { copyLock, syncTerminal } from "../utils/terminal-sync.ts";
+import { useTerminalDevice } from "./use-terminal-device.ts";
+import { terminalKeys, terminalQueries } from "./use-terminal.ts";
+
+const SEND_EVERY = 5000;
+
+export function useTerminalTill() {
+  const { store } = useTerminalDevice();
+  return useQuery(terminalQueries.till(store));
+}
+
+// -----
+// Sends the queue while the terminal is paired, signed in or not: the queue
+// belongs to the device credential. React Query runs it on an interval and when
+// the connection returns.
+// -----
+export function useTerminalSync(pairing: PairedTerminal) {
+  const { api, store, locks } = useTerminalDevice();
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: terminalKeys.sync(pairing.terminal.id),
+    queryFn: async () => {
+      try {
+        await syncTerminal(api, store, locks, pairing);
+        return null;
+      } finally {
+        await queryClient.invalidateQueries({ queryKey: terminalKeys.till() });
+      }
+    },
+    refetchInterval: SEND_EVERY,
+    refetchIntervalInBackground: true,
+    refetchOnReconnect: "always",
+    refetchOnWindowFocus: "always",
+  });
+}
+
+export function useTerminalQueue(pairing: PairedTerminal, staffId: string) {
+  const { store, locks } = useTerminalDevice();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: TillAction) =>
+      locks.request(copyLock(pairing.terminal.id), () =>
+        store.updateTill(queueAction(action, { staffId, terminalCode: pairing.terminal.code }, Date.now())),
+      ),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: terminalKeys.till() });
+      void queryClient.invalidateQueries({ queryKey: terminalKeys.sync(pairing.terminal.id) });
+    },
+  });
+}
+
+export type TerminalQueue = ReturnType<typeof useTerminalQueue>;

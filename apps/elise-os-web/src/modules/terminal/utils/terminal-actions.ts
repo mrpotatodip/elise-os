@@ -1,0 +1,163 @@
+import { SyncCommandSchema, type TenderType, type TerminalCopy } from "@repo/contracts";
+import { idAt, parseInstant } from "@repo/core";
+import { checkPicks, checkSale, meetsCustomerRule } from "@repo/pos";
+
+import type { QueueEntry } from "../schemas/terminal-queue.ts";
+import { skuName } from "./terminal-catalogue.ts";
+import type { Till } from "./terminal-device-store.ts";
+import { formatAmount } from "./terminal-money.ts";
+import { orderPrices } from "./terminal-pricing.ts";
+import { dueOf, tillView, type TillOrder, type TillView } from "./terminal-view.ts";
+
+export class TillRefusal extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "TillRefusal";
+  }
+}
+
+export const newId = () => idAt<"Command">(parseInstant(Date.now()), crypto.getRandomValues(new Uint8Array(10)));
+
+export type TillAction =
+  | { readonly type: "shift.open"; readonly openingFloat: number }
+  | { readonly type: "shift.close"; readonly countedCash: number; readonly reason: string }
+  | { readonly type: "order.open"; readonly orderId: string; readonly customerId: string | null }
+  | { readonly type: "item.add"; readonly orderId: string; readonly skuId: string; readonly choiceIds: string[] }
+  | { readonly type: "cash.pay"; readonly orderId: string; readonly tendered: number };
+
+export type Signer = { readonly staffId: string; readonly terminalCode: string };
+
+export const cashTender = (copy: TerminalCopy): TenderType | null => {
+  const cash = copy.tenderTypes.filter((tender) => tender.kind === "cash");
+  return cash.find((tender) => !tender.needsReference) ?? cash[0] ?? null;
+};
+
+const orderNumber = (terminalCode: string, counter: number) => `${terminalCode}-${String(counter).padStart(5, "0")}`;
+
+const orderIn = (view: TillView, orderId: string): TillOrder => {
+  const order = view.orders.find((each) => each.id === orderId);
+  if (order === undefined) throw new TillRefusal("That order is no longer open");
+  return order;
+};
+
+const openShiftOf = (view: TillView) => {
+  if (view.shiftId === null) throw new TillRefusal("No shift is open");
+  return view.shiftId;
+};
+
+const addItem = (
+  copy: TerminalCopy,
+  order: TillOrder,
+  { skuId, choiceIds }: Extract<TillAction, { type: "item.add" }>,
+  at: number,
+) => {
+  const sku = copy.catalogue.skus.find((each) => each.id === skuId);
+  if (sku === undefined) throw new TillRefusal("That item is not in the terminal copy");
+  if (order.customerId === null && !meetsCustomerRule(sku.customerRule, null)) {
+    throw new TillRefusal("This item needs a customer on the order");
+  }
+  const prices = orderPrices(copy, order, at);
+  const sold = { id: newId(), skuId, quantity: 1, priceDataVersion: copy.prices.version };
+  const label = `Add ${skuName(copy, skuId)} to ${order.number}`;
+  if (copy.catalogue.bundles.some((bundle) => bundle.skuId === skuId)) {
+    const bundle = prices.bundle(skuId);
+    if (bundle === null) throw new TillRefusal("This bundle has no price");
+    const lines = bundle.lines.map(({ amount, ...line }) => ({ ...line, id: newId(), net: amount }));
+    return { label, type: "order.sell_bundle" as const, orderId: order.id, body: { ...sold, lines } };
+  }
+  const product = copy.catalogue.products.find((each) => each.id === sku.productId);
+  const groups = copy.catalogue.modifierGroups.filter((group) => product?.modifierGroupIds.includes(group.id));
+  const offered = groups.map((group) => ({ ...group, choiceIds: group.choices.map((choice) => choice.id) }));
+  if (checkPicks(offered, choiceIds) !== null) throw new TillRefusal("Check how many choices each group takes");
+  const price = prices.price(skuId);
+  if (price === null) throw new TillRefusal("This item has no price");
+  const modifiers = choiceIds.map((choiceId) => {
+    const choice = groups.flatMap((group) => group.choices).find((each) => each.id === choiceId);
+    const chosen = choice === undefined ? null : prices.price(choice.skuId);
+    if (chosen === null) throw new TillRefusal("A choice has no price");
+    return { choiceId, ...chosen };
+  });
+  return { label, type: "order.add_line" as const, orderId: order.id, body: { ...sold, ...price, modifiers } };
+};
+
+const payCash = (copy: TerminalCopy, view: TillView, order: TillOrder, tendered: number) => {
+  const tender = cashTender(copy);
+  if (tender === null) throw new TillRefusal("This business has no cash tender type yet");
+  const amount = dueOf(order);
+  const allocation = { orderId: order.id, kind: "charge" as const, amount, version: order.version };
+  const check = checkSale({ tender, amount, tendered, reference: null, allocations: [allocation] });
+  if (check.refusal === "tendered_short") throw new TillRefusal("Cash received is less than the amount due");
+  if (check.refusal === "no_change_given") throw new TillRefusal("This tender gives no change: take the exact amount");
+  if (check.refusal !== null) throw new TillRefusal("This payment cannot be taken at the till");
+  return {
+    label: `Cash payment ${formatAmount(amount)} for ${order.number}`,
+    type: "payment.record" as const,
+    shiftId: openShiftOf(view),
+    body: {
+      id: newId(),
+      kind: "sale" as const,
+      tenderTypeId: tender.id,
+      amount,
+      tendered,
+      allocations: [allocation],
+    },
+  };
+};
+
+const draft = (copy: TerminalCopy, view: TillView, action: TillAction, number: string, at: number) => {
+  switch (action.type) {
+    case "shift.open":
+      return {
+        label: "Open shift",
+        type: "shift.open" as const,
+        body: { id: newId(), openingFloat: action.openingFloat },
+      };
+    case "shift.close": {
+      const { countedCash, reason } = action;
+      const body = { countedCash, reason };
+      return { label: "Close shift", type: "shift.close" as const, shiftId: openShiftOf(view), body };
+    }
+    case "order.open": {
+      const body = { id: action.orderId, number, customerId: action.customerId };
+      return { label: `Open order ${number}`, type: "order.open" as const, body };
+    }
+    case "item.add":
+      return addItem(copy, orderIn(view, action.orderId), action, at);
+    case "cash.pay":
+      return payCash(copy, view, orderIn(view, action.orderId), action.tendered);
+  }
+};
+
+// -----
+// The change for the payment just queued. It is read from the action itself:
+// the amount due may have moved since the screen was drawn.
+// -----
+export const changeOf = ({ queue }: Till) => {
+  const command = queue.at(-1)?.command;
+  if (command?.type !== "payment.record" || command.body.kind !== "sale") return 0;
+  return (command.body.tendered ?? command.body.amount) - command.body.amount;
+};
+
+// -----
+// An action is worked out from the till as it is at the moment it is queued, not
+// as a screen last drew it, so a second tab cannot act on an old order.
+// -----
+export const queueAction =
+  (action: TillAction, { staffId, terminalCode }: Signer, at: number) =>
+  (till: Till): Till => {
+    const { copy, queue } = till;
+    if (copy === null) throw new TillRefusal("This terminal has no terminal copy yet");
+    const opening = action.type === "order.open";
+    const counter = opening ? till.counter + 1 : till.counter;
+    const { label, ...sent } = draft(copy, tillView(copy, queue), action, orderNumber(terminalCode, counter), at);
+    const envelope = { commandId: newId(), staffId, at: new Date(at).toISOString() };
+    const entry: QueueEntry = {
+      command: SyncCommandSchema.parse({ ...envelope, ...sent }),
+      label,
+      status: "waiting",
+      code: null,
+      flags: [],
+      inCopy: false,
+    };
+    return { copy, queue: [...queue, entry], counter };
+  };

@@ -9,14 +9,16 @@ import { initialsOf } from "../utils/terminal-initials.ts";
 import { codeOf, signInProblem } from "../utils/terminal-problems.ts";
 import { TerminalNewPin } from "./terminal-new-pin.tsx";
 import { TerminalPinPad } from "./terminal-pin-pad.tsx";
+import { TerminalUnpair } from "./terminal-unpair.tsx";
 import { TerminalUnpaired } from "./terminal-unpaired.tsx";
 
 export type TerminalSignInProps = {
   readonly pairing: PairedTerminal;
+  readonly unsent: number;
   readonly onSignedIn: (session: StaffSession) => void;
 };
 
-export function TerminalSignIn({ pairing, onSignedIn }: TerminalSignInProps) {
+export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInProps) {
   const staff = useTerminalStaff(pairing);
   const [chosen, setChosen] = useState<TerminalStaffListItem | null>(null);
   const { signIn } = useTerminalActions();
@@ -26,7 +28,7 @@ export function TerminalSignIn({ pairing, onSignedIn }: TerminalSignInProps) {
   };
 
   const revoked = [staff.error, signIn.error].some((error) => error !== null && codeOf(error) === "UNAUTHORIZED");
-  if (revoked) return <TerminalUnpaired />;
+  if (revoked) return <TerminalUnpaired unsent={unsent} />;
 
   if (chosen === null) {
     return (
@@ -55,6 +57,7 @@ export function TerminalSignIn({ pairing, onSignedIn }: TerminalSignInProps) {
             </li>
           ))}
         </ul>
+        <TerminalUnpair unsent={unsent} />
       </div>
     );
   }

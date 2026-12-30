@@ -1,4 +1,4 @@
-import { and, asc, eq, sql, sum } from "drizzle-orm";
+import { and, asc, eq, inArray, sql, sum } from "drizzle-orm";
 
 import type { Id } from "@repo/core";
 
@@ -56,6 +56,22 @@ export async function sumOrderCharges(tx: Tx, tenantId: Id<"Tenant">, orderId: s
     .from(posAllocations)
     .where(and(onOrder(tenantId, orderId), eq(posAllocations.kind, "charge")));
   return Number(row?.charged ?? 0);
+}
+
+export async function sumChargesByOrder(tx: Tx, tenantId: Id<"Tenant">, orderIds: readonly string[]) {
+  if (orderIds.length === 0) return new Map<string, number>();
+  const rows = await tx
+    .select({ orderId: posAllocations.orderId, charged: sum(posAllocations.amount) })
+    .from(posAllocations)
+    .where(
+      and(
+        eq(posAllocations.tenantId, tenantId),
+        inArray(posAllocations.orderId, [...orderIds]),
+        eq(posAllocations.kind, "charge"),
+      ),
+    )
+    .groupBy(posAllocations.orderId);
+  return new Map(rows.map((row) => [row.orderId, Number(row.charged ?? 0)]));
 }
 
 // -----

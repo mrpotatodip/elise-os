@@ -17,6 +17,7 @@ import { ApiFailure, apiClient } from "#/lib/api-client";
 import { dashboardCatalogueApi } from "./dashboard-catalogue-api.ts";
 import { dashboardCustomerApi } from "./dashboard-customer-api.ts";
 import { dashboardImportApi } from "./dashboard-import-api.ts";
+import { dashboardInviteApi } from "./dashboard-invite-api.ts";
 import { dashboardPriceApi } from "./dashboard-price-api.ts";
 import { dashboardRoleApi } from "./dashboard-role-api.ts";
 import { dashboardStaffApi } from "./dashboard-staff-api.ts";
@@ -45,6 +46,7 @@ export const dashboardApi = (send: typeof fetch) => {
     importCsv: dashboardImportApi(send),
     roles: dashboardRoleApi(send),
     staff: dashboardStaffApi(send),
+    invites: dashboardInviteApi(send),
     selectTenant,
     signIn: (body: SignInBody) =>
       api(AcknowledgedSchema, "/auth/sign-in/email", json("POST", JSON.stringify(SignInBodySchema.parse(body)))),

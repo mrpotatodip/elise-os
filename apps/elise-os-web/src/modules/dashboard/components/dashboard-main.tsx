@@ -1,15 +1,13 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 
-import { dashboardApi } from "../api/dashboard-api.ts";
-import { DashboardApiContext } from "../hooks/use-dashboard-api.ts";
 import { useDashboardMe } from "../hooks/use-dashboard.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardAuthPage } from "./dashboard-auth-page.tsx";
 import { DashboardFrame } from "./dashboard-frame.tsx";
+import { DashboardProvider } from "./dashboard-provider.tsx";
 import { DashboardSignIn } from "./dashboard-sign-in.tsx";
 import { DashboardTenantPick } from "./dashboard-tenant-pick.tsx";
 
@@ -18,22 +16,11 @@ export type DashboardMainProps = {
   readonly children: ReactNode;
 };
 
-const newQueryClient = () =>
-  new QueryClient({
-    defaultOptions: { queries: { networkMode: "always", retry: false }, mutations: { networkMode: "always" } },
-  });
-
 export function DashboardMain({ send, children }: DashboardMainProps) {
-  const [queryClient] = useState(newQueryClient);
-  const [api] = useState(() => dashboardApi(send));
   return (
-    <QueryClientProvider client={queryClient}>
-      <DashboardApiContext value={api}>
-        <div data-app="dashboard">
-          <DashboardGate>{children}</DashboardGate>
-        </div>
-      </DashboardApiContext>
-    </QueryClientProvider>
+    <DashboardProvider send={send}>
+      <DashboardGate>{children}</DashboardGate>
+    </DashboardProvider>
   );
 }
 

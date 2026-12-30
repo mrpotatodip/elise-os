@@ -4,7 +4,7 @@ import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 
-export type DashboardStaffTask = "access" | "pin" | "end";
+export type DashboardStaffTask = "access" | "pin" | "invite" | "end";
 
 export type DashboardStaffTableProps = {
   readonly staff: readonly StaffListItem[];
@@ -58,6 +58,9 @@ export function DashboardStaffTable({ staff, stores, unlocking, onTask, onUnlock
                   </Button>
                   <Button variant="secondary" size="compact" onClick={() => onTask("pin", each)}>
                     Set PIN
+                  </Button>
+                  <Button variant="secondary" size="compact" onClick={() => onTask("invite", each)}>
+                    Invite
                   </Button>
                   <Button variant="ghost" size="compact" onClick={() => onTask("end", each)}>
                     End

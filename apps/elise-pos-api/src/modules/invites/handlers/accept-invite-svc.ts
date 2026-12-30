@@ -33,6 +33,11 @@ const newLoginSvc = (
     return loginId;
   });
 
+const usedLink = () =>
+  new Refused({ status: 410, code: "INVITE_USED", message: "This invite link has already been used" });
+const expiredLink = () =>
+  new Refused({ status: 410, code: "INVITE_EXPIRED", message: "This invite link has expired or was replaced" });
+
 const signedInLoginSvc = (deps: AppDeps, headers: Headers): Effect.Effect<Id<"Login">, DbError | Refused> =>
   Effect.gen(function* () {
     const session = yield* dbQuery(() => findSession(deps, headers));
@@ -52,6 +57,8 @@ export const acceptInviteSvc = (
     const at = new Date(deps.now());
     const invite = yield* dbQuery(() => deps.authDb((db) => findInviteByToken(db, tokenHash, at)));
     if (invite === null) return yield* new NotFound();
+    if (invite === "used") return yield* usedLink();
+    if (invite === "expired") return yield* expiredLink();
     const invitee = yield* dbQuery(() => deps.tenantDb((db) => findInvitee(db, invite)));
     if (invitee === null) return yield* new NotFound();
     const loginId =
@@ -59,7 +66,7 @@ export const acceptInviteSvc = (
         ? yield* signedInLoginSvc(deps, headers)
         : yield* newLoginSvc(deps, invite, invitee.name, password, email);
     const outcome = yield* dbQuery(() => deps.tenantDb((db) => acceptInvite(db, invite, loginId, at)));
-    if (outcome === "used") return yield* new NotFound();
+    if (outcome === "used") return yield* usedLink();
     if (outcome === "login_in_use") {
       const message = "This login is already another staff member here";
       return yield* new Refused({ status: 409, code: "LOGIN_IN_USE", message });

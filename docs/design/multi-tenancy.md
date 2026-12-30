@@ -10,11 +10,11 @@ How one database serves many businesses without one ever seeing another's rows. 
 | Tenant | One business that signs up and pays | A golf and country club | **Yes. Enforced by RLS. Fails closed** |
 | Store | One location of that business | The club; a second branch later | Permission scope, checked in code and by a restrictive policy |
 | Terminal | One device at a store | Front desk 1, Tee House #5 tablet | Credential scope |
-| Staff | A person's membership in one tenant, with a role and the stores it may use | Cashier at the club | Permission scope |
+| Staff | A person party's membership in one tenant, with a role and the stores it may use. Signs in at a terminal with a staff PIN, and at the dashboard with a login | Cashier at the club | Permission scope |
 
 Rules:
-- Every row of business data belongs to exactly one tenant. There is no shared customer, product or order across tenants. A golfer at two clubs is two customers.
-- A person (a login) can belong to several tenants, through one staff membership in each. The login is platform data; the membership is tenant data.
+- Every row of business data belongs to exactly one tenant. There is no shared party, product or order across tenants. A golfer at two clubs is two parties, one in each (ADR 0007).
+- A login can reach several tenants, through one person party in each. The login is platform data; the party and its staff role are tenant data.
 - The tenant is the only hard boundary. Stores, roles and terminals narrow what a member can do inside it.
 
 ## 2. Tables
@@ -27,9 +27,11 @@ Rules:
 
 **Platform tables** have no `tenant_id`, a `platform_` name prefix, and are read-only to the app role.
 
-**Tenant setup tables:** `tenants`, `tenant_stores`, `tenant_terminals`, `tenant_staff` (person, role, store list), `tenant_modules` (which modules are on: golf, restaurant).
+**Tenant setup tables:** `tenants`, `tenant_stores`, `tenant_terminals`, `tenant_modules` (which modules are on: golf, restaurant).
 
-**IDs.** UUIDv7, made by the caller (core-and-modules 1.4), so an offline device can create rows. Uniqueness is per tenant: `unique (tenant_id, command_id)`, `unique (tenant_id, store_id, terminal_id, series, number)`. Human numbers (order no., receipt no., passport no.) are per tenant or per terminal, never global.
+**Party tables** (ADR 0007): `parties`, `party_persons`, `party_organisations`, `party_relationships`, and the role tables `party_customers` and `party_staff` (party, role, store list, staff PIN). They have no `store_id`.
+
+**IDs.** UUIDv7, made by the caller (core-and-modules 1.4), so an offline device can create rows. Uniqueness is per tenant: `unique (tenant_id, command_id)`, `unique (tenant_id, store_id, terminal_id, series, number)`. Human numbers (order no., invoice no., passport no.) are per tenant or per terminal, never global.
 
 ## 3. Database roles
 
@@ -42,7 +44,7 @@ Rules:
 
 Grants to `elise_app`:
 - `select, insert, update` on mutable tables: open orders, lines while open, catalogue, prices, customers, settings.
-- `select, insert` only on append-only tables: `payments`, `allocations`, `credit_movements`, `account_ledger`, `stock_movements`, `audit_log`, `document_numbers`, `entitlement_uses`. No `update` or `delete`, so the database itself enforces POS core 3.1.
+- `select, insert` only on append-only tables: `payments`, `allocations`, `store_credit_movements`, `house_account_ledger`, `stock_movements`, `audit_log`, `document_numbers`, `entitlement_uses`. No `update` or `delete`, so the database itself enforces core-and-modules 3.1.
 - No `delete` anywhere. A void or a removal is a status change or a new row.
 - `select` on `platform_*` tables.
 
@@ -99,7 +101,7 @@ commit;
 - Queries still filter by `tenant_id` in code. RLS is the second check, not the only one.
 
 **Before a tenant is known** (`elise_auth`):
-- Sign-in, session lookup, and listing the tenants a person belongs to.
+- Sign-in, session lookup, and listing the tenants a login belongs to.
 - A terminal's device credential names a terminal row, and only that row names the tenant and store.
 - A staff invite token, a device pairing code.
 
@@ -113,8 +115,8 @@ Each resolves the tenant, then the request continues on `elise_app` with the set
 
 - A device's local copy holds one tenant and one store only. The sync endpoint runs on `elise_app` with the device's tenant and store, so it cannot send another tenant's rows.
 - Queued commands carry their client ID. The server inserts them under `unique (tenant_id, command_id)`, so a replay changes nothing, and two tenants' IDs can never collide.
-- A device credential is revoked per terminal. A stolen tablet's queue is refused, and its local copy holds only that store's data.
-- Offline receipt numbers come from blocks reserved per terminal (POS design, section 3), stored per tenant.
+- A device credential is revoked per terminal. A stolen tablet's queue is refused, and its local copy holds only that store's data. Revoking it also forces a new staff PIN for every staff member whose verifier it held (ADR 0007).
+- A terminal numbers its own documents from its own series, online or offline (POS design, section 2, Documents; ADR 0005), stored per tenant.
 
 ## 7. Modules
 

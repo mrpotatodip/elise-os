@@ -1,0 +1,183 @@
+# elise-os
+
+A multi-tenant business platform that grows by modules. The POS is the first module; golf builds on it.
+
+## Platform
+
+**Platform core**:
+The shared base every module builds on: tenants, stores, parties, the audit log, money and the module registry. It names no business concept.
+_Avoid_: core (alone), POS core
+
+**Module**:
+One area of the business, built on the platform core and, where needed, on lower modules.
+
+**POS**:
+The point-of-sale module: catalogue, prices, orders, payments, discounts, corrections, shifts and documents. It knows nothing about golf.
+_Avoid_: POS core
+
+**Party**:
+A person or organisation one tenant deals with. A human at two businesses is two parties.
+_Avoid_: contact, entity, user
+
+**Person**:
+A party that is one human.
+
+**Organisation**:
+A party that is a company, club or other body, such as a corporate member or a tournament organiser.
+_Avoid_: company (alone), account
+
+**Party role**:
+What a party does for the tenant, such as customer or staff; one party can hold several.
+
+**Party relationship**:
+A dated link from one party to another, such as contact for, works for, or dependant of.
+
+**Customer**:
+The party role of buying from the tenant. Either kind of party can hold it.
+_Avoid_: client, guest, player
+
+**Staff**:
+The party role of a person who works for the tenant, with a permission role and the stores it may use.
+_Avoid_: user, employee, member (for staff)
+
+**Login**:
+A sign-in to the platform, used for the dashboard. It is not a party; it links to at most one person in each tenant.
+_Avoid_: user, account, person (for a login)
+
+**Staff PIN**:
+The PIN a staff member signs in with at a paired terminal.
+_Avoid_: password, login (for a terminal sign-in)
+
+**Ended staff**:
+A staff role that has ended: its PINs are revoked and it can sign nothing after its end time.
+
+**Archived party**:
+A party hidden from lookup. A party is archived, never deleted.
+
+**Customer group**:
+The one class a customer belongs to, such as member, staff or tourist, which prices can depend on. An active membership can decide it.
+_Avoid_: group (alone), player type
+
+**Holiday calendar**:
+The dates a store treats as holidays, which price lists can match like a day of the week.
+
+## Orders
+
+**Order**:
+What a customer is charged for: a set of lines that is open until its allocations equal its total, then paid, or void if nothing was ever allocated.
+_Avoid_: bill, tab, ticket, check
+
+**Order type**:
+A named preset for orders, supplied by a module, that sets the order's attributes and can block payment.
+
+**Passport**:
+The golf module's order type for one player's day at the club.
+_Avoid_: using it for any non-golf order
+
+**Order group**:
+A named set of orders, such as a table, a golf flight or an event, with an optional organiser, that can be paid together and listed on one statement.
+_Avoid_: group (alone), event
+
+**Linked order**:
+A new order that takes a line meant for an order that was already paid or void, linked to that order.
+_Avoid_: late tab
+
+**Adjustment**:
+A discount, service charge or rounding applied to a line or an order, kept apart from the price it changes.
+
+**Bill discount**:
+A discount applied to a whole order and spread over the lines that may take it.
+
+**Credit order**:
+An order of negative lines, linked to the lines of a paid or part-paid order, that corrects or refunds them.
+_Avoid_: refund order, return
+
+**Credit note**:
+The document issued for a credit order.
+
+## Prices
+
+**Price list**:
+A set of prices that applies at given dates, days and times, chosen by priority.
+_Avoid_: price book
+
+**Standard price list**:
+The one price list that always applies and prices everything sellable; the reference for gross sales and savings.
+
+**Promo price**:
+A lower price from a price list, as opposed to a discount.
+_Avoid_: promo (alone)
+
+**Entitlement**:
+A customer's right to use given items, in a date range, optionally a set number of times; a line it covers is charged nothing.
+_Avoid_: pass (except as the name of a product that grants one)
+
+## Payments
+
+**Payment**:
+Money received or paid out, on one tender, which is allocated to orders or a house account.
+_Avoid_: checkout, transaction
+
+**Allocation**:
+The part of a payment applied to one order or one house account payment; a tip is an allocation outside the order's total.
+
+**Store credit**:
+A balance a holder can spend as a tender: a deposit, voucher, gift card or rain check.
+_Avoid_: credit (alone)
+
+**House account**:
+A customer's charge account, with a credit limit, paid off later.
+_Avoid_: account (alone), member account
+
+**Signer**:
+A person allowed to charge a house account, optionally with a limit of their own.
+_Avoid_: nominee (for a signer)
+
+**Credit limit**:
+The most a house account may owe.
+
+**Manual entry**:
+A correction to a house account's ledger made by hand, with a reason.
+_Avoid_: adjustment (for the ledger)
+
+**Tender batch**:
+One batch of card or e-wallet payments, reconciled against what the bank paid.
+_Avoid_: settlement, settlement batch
+
+## Days and shifts
+
+**Business date**:
+The date a sale counts for: its time in the store's timezone, moved back by the store's day cut-off.
+
+**Business day**:
+One store's business date, open until it is closed; a closed business day never changes.
+
+**Shift**:
+One cashier's accountable period on one terminal, from opening float to counted close.
+
+**Prior period**:
+The part of a business day's report that shows entries belonging to an earlier, already closed business day.
+
+## Offline
+
+**Refused action**:
+An action a terminal took offline that the server would not apply as sent; staff resolve each one.
+_Avoid_: failed sync, conflict
+
+**Offline PIN**:
+An approver's second PIN, valid only for approvals on a terminal that is offline, and never for anything online.
+
+## Documents
+
+**Sales invoice**:
+The document issued for an order when it is paid.
+_Avoid_: receipt (until the accountant confirms the BIR terms)
+
+## Golf
+
+**Caddie**:
+The golf party role of a person who carries for players and is paid a fee per round. A caddie does not sign in.
+
+**Membership**:
+A club membership: a holder party, a number, a category such as individual, family or corporate, a status and dates, and the people it covers.
+_Avoid_: member account, customer group (for a membership)

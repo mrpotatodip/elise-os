@@ -99,6 +99,23 @@ const storeWrites = [
     route: "PUT a holiday",
     send: () => session.call("PUT", `/stores/${acme.storeId}/holidays/2027-12-25`, { name: "Christmas" }),
   },
+  {
+    route: "DELETE a holiday",
+    send: () => session.call("DELETE", `/stores/${acme.storeId}/holidays/2027-12-25`),
+  },
+  {
+    route: "POST a tender type",
+    send: () =>
+      session.call("POST", "/pos/tender-types", {
+        key: "cash",
+        name: "Cash",
+        kind: "cash",
+        opensDrawer: true,
+        needsReference: false,
+        givesChange: true,
+        takesTips: false,
+      }),
+  },
 ];
 
 const importWrites = [

@@ -26,6 +26,7 @@ pnpm install
 pnpm check          # format, lint, standards, typecheck and tests; the pre-commit hook and CI run the same
 pnpm format         # oxfmt rewrites TS, TSX, JS, MJS and CSS (root `.oxfmtrc.json`)
 pnpm lint           # oxlint on apps and packages (root `oxlint.config.ts`)
+pnpm env:check apps/elise-pos-api  # local env values against the project's `.env.schema` (`docs/standards/env.md`)
 ```
 
 ## Rules

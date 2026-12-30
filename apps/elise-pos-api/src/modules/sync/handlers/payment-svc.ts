@@ -8,18 +8,16 @@ import {
   findTenderType,
   insertPayment,
   insertStoreCredit,
-  listOrderLines,
   lockOpenShift,
-  lockOrder,
-  sumOrderCharges,
 } from "@repo/db";
-import { type OrderDue, orderTotal, settleOrder, splitUnallocatable, type SplitPayment } from "@repo/pos";
+import { type OrderDue, settleOrder, splitUnallocatable, type SplitPayment } from "@repo/pos";
 
 import type { SyncCommand } from "@repo/contracts";
 import type { NewPayment, StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
+import { lockOrderCharges, orderIdsInLockOrder } from "#/lib/order-charges";
 import { newPairingCode } from "#/lib/secret-token";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 import { recordCashMovement } from "#/modules/payments/handlers/payments-svc";
@@ -46,22 +44,35 @@ const shiftFor = (tx: Tx, terminal: TerminalRef, shiftId: string) =>
   });
 
 // -----
-// Orders are locked in ID order, so two payments for the same orders cannot
-// wait on each other. A device's order version is not checked: the money is
-// already taken, so it goes as far as the order still takes it.
+// A device's order version is not checked: the money is already taken, so it
+// goes as far as the order still takes it.
 // -----
-const ordersDue = (tx: Tx, { tenantId, storeId }: TerminalRef, { allocations }: SaleBody) =>
+const ordersDue = (tx: Tx, terminal: TerminalRef, { allocations }: SaleBody) =>
   Effect.gen(function* () {
     const orders = new Map<string, Due>();
-    for (const orderId of [...new Set(allocations.map((allocation) => allocation.orderId))].toSorted()) {
-      const order = yield* dbQuery(() => lockOrder(tx, tenantId, storeId, orderId));
-      if (order === null) continue;
-      const total = orderTotal(yield* dbQuery(() => listOrderLines(tx, tenantId, orderId)));
-      const paid = yield* dbQuery(() => sumOrderCharges(tx, tenantId, orderId));
+    for (const orderId of orderIdsInLockOrder(allocations)) {
+      const locked = yield* lockOrderCharges(tx, terminal, orderId);
+      if (locked === null) continue;
+      const { order, total, paid } = locked;
       const due = order.status === "open" ? total - paid : null;
       orders.set(orderId, { total, paid, due, holderId: order.customerId });
     }
     return orders;
+  });
+
+const advanceAllocated = (
+  tx: Tx,
+  tenantId: TerminalRef["tenantId"],
+  orders: Map<string, Due>,
+  kept: SplitPayment["kept"],
+) =>
+  Effect.gen(function* () {
+    for (const [orderId, order] of orders) {
+      if (!kept.some((allocation) => allocation.orderId === orderId)) continue;
+      const charge = kept.find((allocation) => allocation.orderId === orderId && allocation.kind === "charge");
+      const status = settleOrder(order.total, order.paid, charge?.amount ?? 0);
+      yield* dbQuery(() => advanceOrder(tx, tenantId, orderId, status === "paid" ? "paid" : "open"));
+    }
   });
 
 const issueCredits = (
@@ -115,12 +126,7 @@ const recordSale = (
       const allocations = kept.map(({ orderId, kind, amount: part }) => ({ orderId, kind, amount: part }));
       yield* writeQuery(() => insertPayment(tx, tenantId, sale, allocations));
     }
-    for (const [orderId, order] of orders) {
-      if (!kept.some((allocation) => allocation.orderId === orderId)) continue;
-      const charge = kept.find((allocation) => allocation.orderId === orderId && allocation.kind === "charge");
-      const status = settleOrder(order.total, order.paid, charge?.amount ?? 0);
-      yield* dbQuery(() => advanceOrder(tx, tenantId, orderId, status === "paid" ? "paid" : "open"));
-    }
+    yield* advanceAllocated(tx, tenantId, orders, kept);
     if (excess === 0) return [];
     const whole = amount === 0;
     const deposit = {

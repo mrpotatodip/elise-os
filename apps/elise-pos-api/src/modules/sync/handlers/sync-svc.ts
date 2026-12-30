@@ -55,6 +55,27 @@ const staleData = (command: SyncCommand, synced: number | null) =>
   synced !== null &&
   command.body.priceDataVersion < synced;
 
+type Apply = (savepoint: Tx) => Effect.Effect<string[], WriteError>;
+
+// -----
+// Each command runs in its own savepoint, so a refused one leaves nothing
+// behind and the rest of the batch goes on.
+// -----
+const verdictOf = (tx: Tx, signerCode: string | null, apply: Apply): Effect.Effect<Verdict, WriteError> =>
+  inSavepoint((run: (savepoint: Tx) => Promise<string[]>) => tx.transaction(run), apply).pipe(
+    Effect.map((flags): Verdict => ({
+      outcome: "sent",
+      code: null,
+      flags: signerCode === null ? flags : [signerCode, ...flags],
+    })),
+    Effect.catchTags({
+      NotFound: () => Effect.succeed(refusedWith("NOT_FOUND")),
+      Refused: (refused) => Effect.succeed(refusedWith(refused.code)),
+      DbError: (failure) => (isBadData(failure) ? Effect.succeed(refusedWith(FAILED)) : Effect.fail(failure)),
+    }),
+    Effect.catchDefect(() => Effect.succeed(refusedWith(FAILED))),
+  );
+
 const judge = (
   deps: AppDeps,
   tx: Tx,
@@ -69,29 +90,11 @@ const judge = (
     if (staff === null || (code !== null && !money)) return refusedWith(code ?? "STAFF_NOT_ALLOWED");
     if (staleData(command, synced)) return refusedWith("PRICE_DATA_STALE");
     const then = { ...deps, now: () => parseInstant(at) };
-    // -----
-    // Each command runs in its own savepoint, so a refused one leaves nothing
-    // behind and the rest of the batch goes on.
-    // -----
-    return yield* inSavepoint(
-      (run: (savepoint: Tx) => Promise<string[]>) => tx.transaction(run),
-      (savepoint) =>
-        Effect.gen(function* () {
-          yield* dbQuery(() => setStaffSetting(savepoint, staff.staffId));
-          return yield* applyCommandSvc(then, savepoint, terminal, staff, command);
-        }),
-    ).pipe(
-      Effect.map((flags): Verdict => ({
-        outcome: "sent",
-        code: null,
-        flags: code === null ? flags : [code, ...flags],
-      })),
-      Effect.catchTags({
-        NotFound: () => Effect.succeed(refusedWith("NOT_FOUND")),
-        Refused: (refused) => Effect.succeed(refusedWith(refused.code)),
-        DbError: (failure) => (isBadData(failure) ? Effect.succeed(refusedWith(FAILED)) : Effect.fail(failure)),
+    return yield* verdictOf(tx, code, (savepoint) =>
+      Effect.gen(function* () {
+        yield* dbQuery(() => setStaffSetting(savepoint, staff.staffId));
+        return yield* applyCommandSvc(then, savepoint, terminal, staff, command);
       }),
-      Effect.catchDefect(() => Effect.succeed(refusedWith(FAILED))),
     );
   });
 

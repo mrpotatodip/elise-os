@@ -7,6 +7,7 @@ export * from "./components/dashboard-price-lists.tsx";
 export * from "./components/dashboard-main.tsx";
 export * from "./components/dashboard-product-detail.tsx";
 export * from "./components/dashboard-product-list.tsx";
+export * from "./components/dashboard-roles.tsx";
 export * from "./components/dashboard-page-header.tsx";
 export * from "./components/dashboard-placeholder.tsx";
 export * from "./hooks/use-dashboard-store.ts";

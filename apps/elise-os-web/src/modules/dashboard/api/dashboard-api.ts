@@ -14,6 +14,7 @@ import { ApiFailure, apiClient } from "#/lib/api-client";
 import { dashboardCatalogueApi } from "./dashboard-catalogue-api.ts";
 import { dashboardImportApi } from "./dashboard-import-api.ts";
 import { dashboardPriceApi } from "./dashboard-price-api.ts";
+import { dashboardRoleApi } from "./dashboard-role-api.ts";
 
 const json = (method: string, body: string): RequestInit => ({
   method,
@@ -36,6 +37,7 @@ export const dashboardApi = (send: typeof fetch) => {
     catalogue: dashboardCatalogueApi(send),
     prices: dashboardPriceApi(send),
     importCsv: dashboardImportApi(send),
+    roles: dashboardRoleApi(send),
     selectTenant,
     signIn: (body: SignInBody) =>
       api(AcknowledgedSchema, "/auth/sign-in/email", json("POST", JSON.stringify(SignInBodySchema.parse(body)))),

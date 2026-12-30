@@ -30,6 +30,28 @@ export async function findRole(tx: Tx, tenantId: Id<"Tenant">, roleId: string) {
   return role ?? null;
 }
 
+// -----
+// The row stays locked to the end of the transaction, so the permissions that
+// were checked are the ones the change replaces.
+// -----
+export async function lockRole(tx: Tx, tenantId: Id<"Tenant">, roleId: string) {
+  const [role] = await tx
+    .select({ id: accessRoles.id, name: accessRoles.name, permissions: accessRoles.permissions })
+    .from(accessRoles)
+    .where(and(eq(accessRoles.tenantId, tenantId), eq(accessRoles.id, roleId)))
+    .for("update");
+  return role ?? null;
+}
+
+type RoleChange = { readonly id: string; readonly name: string; readonly permissions: string[] };
+
+export async function updateRole(tx: Tx, tenantId: Id<"Tenant">, { id, name, permissions }: RoleChange): Promise<void> {
+  await tx
+    .update(accessRoles)
+    .set({ name, permissions })
+    .where(and(eq(accessRoles.tenantId, tenantId), eq(accessRoles.id, id)));
+}
+
 export function listRoles(tx: Tx, tenantId: Id<"Tenant">) {
   return tx
     .select({ id: accessRoles.id, name: accessRoles.name, permissions: accessRoles.permissions })

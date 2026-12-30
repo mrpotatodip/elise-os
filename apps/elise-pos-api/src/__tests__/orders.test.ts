@@ -600,6 +600,7 @@ describe("opening an order", () => {
       orderGroupId: null,
       channelId: counter,
       linkedOrderId: null,
+      externalId: null,
       openedBy: cashier,
       openedAt: "2027-01-15T02:00:00.000Z",
       total: 0,

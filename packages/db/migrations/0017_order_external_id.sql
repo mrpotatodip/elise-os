@@ -1,0 +1,2 @@
+ALTER TABLE "pos_orders" ADD COLUMN "external_id" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "pos_orders_open_external_id" ON "pos_orders" USING btree ("tenant_id",lower("external_id")) WHERE "pos_orders"."status" = 'open';

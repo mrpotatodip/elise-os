@@ -21,7 +21,12 @@ export const newId = () => idAt<"Command">(parseInstant(Date.now()), crypto.getR
 export type TillAction =
   | { readonly type: "shift.open"; readonly openingFloat: number }
   | { readonly type: "shift.close"; readonly countedCash: number; readonly reason: string }
-  | { readonly type: "order.open"; readonly orderId: string; readonly customerId: string | null }
+  | {
+      readonly type: "order.open";
+      readonly orderId: string;
+      readonly customerId: string | null;
+      readonly externalId: string;
+    }
   | { readonly type: "item.add"; readonly orderId: string; readonly skuId: string; readonly choiceIds: string[] }
   | { readonly type: "cash.pay"; readonly orderId: string; readonly tendered: number };
 
@@ -122,6 +127,19 @@ const payCash = (copy: TerminalCopy, view: TillView, order: TillOrder, tendered:
   };
 };
 
+// -----
+// Only the orders this terminal knows of. The server refuses one that another
+// terminal took since the last copy.
+// -----
+const freeExternalId = (view: TillView, typed: string) => {
+  const externalId = typed.trim();
+  if (externalId === "") return null;
+  const wanted = externalId.toLowerCase();
+  const holder = view.orders.find((order) => order.externalId?.toLowerCase() === wanted);
+  if (holder !== undefined) throw new TillRefusal(`Order ${holder.number} already has this external ID`);
+  return externalId;
+};
+
 const draft = (copy: TerminalCopy, view: TillView, action: TillAction, number: string, at: number) => {
   switch (action.type) {
     case "shift.open":
@@ -136,7 +154,8 @@ const draft = (copy: TerminalCopy, view: TillView, action: TillAction, number: s
       return { label: "Close shift", type: "shift.close" as const, shiftId: openShiftOf(view), body };
     }
     case "order.open": {
-      const body = { id: action.orderId, number, customerId: action.customerId };
+      const externalId = freeExternalId(view, action.externalId);
+      const body = { id: action.orderId, number, customerId: action.customerId, externalId };
       return { label: `Open order ${number}`, type: "order.open" as const, body };
     }
     case "item.add":

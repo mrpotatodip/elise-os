@@ -8,6 +8,11 @@ import {
   insertSku,
   insertTaxClass,
   offerModifierGroup,
+  listCategories,
+  listProducts,
+  listTaxClasses,
+  updateProduct,
+  updateSku,
 } from "@repo/db";
 
 import type {
@@ -22,6 +27,10 @@ import type {
   ProductModifierGroup,
   Sku,
   TaxClass,
+  ProductListItem,
+  ProductQuery,
+  UpdateProductBody,
+  UpdateSkuBody,
 } from "@repo/contracts";
 import type { StaffContext, Tx } from "@repo/db";
 
@@ -56,7 +65,7 @@ export const createProductSvc = (
   body: CreateProductBody,
 ): Effect.Effect<Product, WriteError> => {
   const product = { id: newId<"Product">(), ...body };
-  const created = { ...product, skus: [], modifierGroupIds: [] };
+  const created = { ...product, archived: false, skus: [], modifierGroupIds: [] };
   return writeQuery(() => insertProduct(tx, staff.tenantId, product)).pipe(Effect.as(created));
 };
 
@@ -97,6 +106,42 @@ export const createSkuSvc = (
   const created = { id: newId<"Sku">(), ...sku, archived: false };
   return writeQuery(() => insertSku(tx, staff.tenantId, created)).pipe(Effect.as(created));
 };
+
+export const listProductsSvc = (
+  tx: Tx,
+  staff: StaffContext,
+  query: ProductQuery,
+): Effect.Effect<ProductListItem[], DbError> =>
+  dbQuery(() => listProducts(tx, staff.tenantId, { ...query, archived: query.archived === "true" }));
+
+export const listCategoriesSvc = (tx: Tx, staff: StaffContext): Effect.Effect<Category[], DbError> =>
+  dbQuery(() => listCategories(tx, staff.tenantId));
+
+export const listTaxClassesSvc = (tx: Tx, staff: StaffContext): Effect.Effect<TaxClass[], DbError> =>
+  dbQuery(() => listTaxClasses(tx, staff.tenantId));
+
+export const updateProductSvc = (
+  tx: Tx,
+  staff: StaffContext,
+  productId: string,
+  changes: UpdateProductBody,
+): Effect.Effect<Product, WriteError> =>
+  Effect.gen(function* () {
+    const found = yield* writeQuery(() => updateProduct(tx, staff.tenantId, productId, changes));
+    if (!found) return yield* new NotFound();
+    return yield* getProductSvc(tx, staff, productId);
+  });
+
+export const updateSkuSvc = (
+  tx: Tx,
+  staff: StaffContext,
+  skuId: string,
+  changes: UpdateSkuBody,
+): Effect.Effect<Sku, WriteError> =>
+  Effect.gen(function* () {
+    const sku = yield* writeQuery(() => updateSku(tx, staff.tenantId, skuId, changes));
+    return sku ?? (yield* new NotFound());
+  });
 
 export const getProductSvc = (
   tx: Tx,

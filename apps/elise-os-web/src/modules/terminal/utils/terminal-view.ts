@@ -84,6 +84,18 @@ const onPassport = (view: TillView, orderId: string, change: Partial<TillPasspor
     passport: order.passport === null ? null : { ...order.passport, ...change },
   }));
 
+// -----
+// A void passport stays at the register until its round ends, as a paid one does.
+// -----
+const voidOrderView = (view: TillView, orderId: string): TillView => ({
+  ...view,
+  orders: view.orders.flatMap((order) => {
+    if (order.id !== orderId) return [order];
+    const { passport } = order;
+    return passport === null || isRoundOver(passport.state) ? [] : [{ ...order, closed: true, voided: true }];
+  }),
+});
+
 const withLines = (view: TillView, orderId: string, lines: readonly TillLine[]) =>
   onOrder(view, orderId, (order) => ({ ...order, version: order.version + 1, lines: [...order.lines, ...lines] }));
 
@@ -108,6 +120,14 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
       return { ...view, shiftId: command.body.id };
     case "shift.close":
       return view.shiftId === command.shiftId ? { ...view, shiftId: null } : view;
+    case "order.void":
+      return voidOrderView(view, command.orderId);
+    case "order.void_line":
+      return onOrder(view, command.orderId, (order) => ({
+        ...order,
+        version: order.version + 1,
+        lines: order.lines.map((line) => (line.id === command.lineId ? { ...line, status: "void" } : line)),
+      }));
     case "order.open": {
       const { id, number, customerId, externalId, channelId = counterChannel(copy) } = command.body;
       const order = { id, number, customerId, externalId, channelId, version: 1, paid: 0, lines: [], passport: null };

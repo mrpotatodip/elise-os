@@ -7,6 +7,7 @@ import {
   OpenOrderBodySchema,
   SellBundleBodySchema,
   AddOrderLineBodySchema,
+  VoidReasonSchema,
 } from "../order/index.ts";
 import { GOLF_SYNC_COMMANDS } from "../passport/commands.ts";
 import { CreatePaymentBodySchema } from "../payment/index.ts";
@@ -64,11 +65,15 @@ export const SyncCommandSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...syncEnvelope, type: z.literal("order.open"), body: OpenOrderBodySchema }),
   z.strictObject({ ...onOrder, type: z.literal("order.add_line"), body: SyncLineBodySchema }),
   z.strictObject({ ...onOrder, type: z.literal("order.sell_bundle"), body: SyncBundleBodySchema }),
-  z.strictObject({ ...onOrder, type: z.literal("order.void"), body: z.strictObject({ version }) }),
+  z.strictObject({
+    ...onOrder,
+    type: z.literal("order.void"),
+    body: z.strictObject({ version, reason: VoidReasonSchema }),
+  }),
   z.strictObject({
     ...onLine,
     type: z.literal("order.void_line"),
-    body: z.strictObject({ version, reason: z.string().trim().min(1).max(500) }),
+    body: z.strictObject({ version, reason: VoidReasonSchema }),
   }),
   z.strictObject({
     ...onLine,

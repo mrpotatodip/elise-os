@@ -245,6 +245,27 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       );
       return { ...copy, openOrders };
     }
+    case "order.void": {
+      const openOrders = copy.openOrders.filter((order) => order.id !== command.orderId);
+      const passport = copy.golf?.passports.find((each) => each.orderId === command.orderId);
+      if (copy.golf === null || passport === undefined) return { ...copy, openOrders };
+      const voided = copy.openOrders
+        .filter((order) => order.id === command.orderId)
+        .map((order) => ({ ...order, status: "void" as const, paid: 0 }));
+      return { ...copy, openOrders, golf: { ...copy.golf, closedOrders: [...copy.golf.closedOrders, ...voided] } };
+    }
+    case "order.void_line": {
+      const { orderId, lineId, body } = command;
+      const openOrders = copy.openOrders.map((order) => {
+        if (order.id !== orderId) return order;
+        const lines = order.lines.map((line) =>
+          line.id === lineId ? { ...line, status: "void" as const, voidReason: body.reason } : line,
+        );
+        const total = lines.reduce((sum, line) => (line.status === "void" ? sum : sum + line.net), 0);
+        return { ...order, version: order.version + 1, total, lines };
+      });
+      return { ...copy, openOrders };
+    }
     default:
       return copy;
   }

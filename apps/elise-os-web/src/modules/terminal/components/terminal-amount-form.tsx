@@ -1,38 +1,12 @@
 import { useForm } from "@tanstack/react-form";
 
 import { Button } from "#/components/ui/button";
-import { Input } from "#/components/ui/input";
 
 import { AmountFormSchema, CountFormSchema, type AmountForm } from "../schemas/terminal-amount-form.ts";
 import { formatAmount, parseAmount } from "../utils/terminal-money.ts";
+import { TerminalTextField } from "./terminal-text-field.tsx";
 
 const EMPTY: AmountForm = { amount: "", reason: "" };
-
-type TextFieldProps = {
-  readonly title: string;
-  readonly inputMode: "decimal" | "text";
-  readonly value: string;
-  readonly message: string | undefined;
-  readonly onBlur: () => void;
-  readonly onChange: (value: string) => void;
-};
-
-function TextField({ title, inputMode, value, message, onBlur, onChange }: TextFieldProps) {
-  return (
-    <label className="block space-y-2">
-      <span className="block font-medium">{title}</span>
-      <Input
-        value={value}
-        onBlur={onBlur}
-        onChange={(event) => onChange(event.target.value)}
-        aria-invalid={message !== undefined}
-        inputMode={inputMode}
-        autoComplete="off"
-      />
-      {message === undefined ? null : <span className="block text-destructive">{message}</span>}
-    </label>
-  );
-}
 
 export type TerminalAmountFormProps = {
   readonly label: string;
@@ -64,7 +38,7 @@ export function TerminalAmountForm(props: TerminalAmountFormProps) {
     >
       <form.Field name="amount">
         {(field) => (
-          <TextField
+          <TerminalTextField
             title={label}
             inputMode="decimal"
             value={field.state.value}
@@ -86,7 +60,7 @@ export function TerminalAmountForm(props: TerminalAmountFormProps) {
       {withReason ? (
         <form.Field name="reason">
           {(field) => (
-            <TextField
+            <TerminalTextField
               title="Reason"
               inputMode="text"
               value={field.state.value}

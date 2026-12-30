@@ -144,7 +144,7 @@ describe("the state of a round", () => {
     const other = await passport();
     const tag = (orderId: string) => till.command("golf.set_bag_tag", { orderId, body: { bagTag: "R-2" } });
     const first = tag(id);
-    const voided = till.command("order.void", { orderId: id, body: { version: 1 } });
+    const voided = till.command("order.void", { orderId: id, body: { version: 1, reason: "Guest left" } });
     expect(await till.sync(first, voided)).toEqual([sent(first), sent(voided)]);
     expect((await copy()).golf?.closedOrders).toContainEqual(expect.objectContaining({ id, status: "void" }));
     const taken = tag(other);

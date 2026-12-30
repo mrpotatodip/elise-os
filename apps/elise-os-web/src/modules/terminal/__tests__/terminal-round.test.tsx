@@ -131,20 +131,28 @@ describe("the round of a passport at the register", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Your permission role does not allow this");
   });
 
-  it("can be cancelled on a void passport, which takes nothing more", async () => {
-    const api = await offline();
+  it("stays when voided until its round is cancelled, and keeps its paper serial", async () => {
+    await offline();
     await openPassport();
-    connection(api.network, false);
-    await waitFor(() => expect(api.data.copy.golf?.passports).toHaveLength(1));
-    const [order] = api.data.copy.openOrders;
-    if (order === undefined || api.data.copy.golf === null) throw new Error("No passport was sent");
-    const closedOrders = [{ ...order, status: "void" as const, paid: 0 }];
-    api.data.copy = { ...api.data.copy, openOrders: [], golf: { ...api.data.copy.golf, closedOrders } };
-    connection(api.network, true);
-    connection(api.network, false);
+    await press("Void order");
+    await type("Reason", "Guest left");
+    await press("Void order");
+    await waitFor(() => expect(listed()).toHaveLength(1));
+
+    await press("New passport");
+    await press("New customer");
+    await type("Customer name", "Lee Tan");
+    await press("Add customer");
+    await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
+    await type("Paper serial", "A-0001");
+    await press("Open passport");
+    expect((await screen.findByRole("alert")).textContent).toContain("already has this paper serial");
+
+    await press("FD1-00001 · 0.00");
     await shows("This passport is void");
+    expect(screen.queryByRole("button", { name: /^Void/u })).toBeNull();
     await press(/^Ball/u);
-    expect((await screen.findByRole("alert")).textContent).toBe("This order is void");
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("This order is void"));
     await press("Cancel round");
     await waitFor(() => expect(listed()).toHaveLength(0));
   });

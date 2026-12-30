@@ -1,4 +1,7 @@
 import type { TerminalCopy } from "@repo/contracts";
+import { useState } from "react";
+
+import { Button } from "#/components/ui/button";
 
 import { isRoundOver } from "@repo/golf";
 
@@ -10,12 +13,14 @@ import { skuName } from "../utils/terminal-catalogue.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
 import { dueOf, totalOf, type TillLine, type TillOrder } from "../utils/terminal-view.ts";
 import { TerminalAmountForm } from "./terminal-amount-form.tsx";
+import { TerminalVoidForm } from "./terminal-void-form.tsx";
 
 export type TerminalOrderProps = {
   readonly copy: TerminalCopy;
   readonly order: TillOrder;
   readonly queue: TerminalQueue;
   readonly onPaid: (change: number) => void;
+  readonly onVoided: () => void;
 };
 
 // -----
@@ -33,8 +38,14 @@ const cashSuggestions = (due: number) => [
   ...new Set([due, ...[10_000, 50_000, 100_000].map((note) => due + ((note - (due % note)) % note))]),
 ];
 
-export function TerminalOrder({ copy, order, queue, onPaid }: TerminalOrderProps) {
+export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: TerminalOrderProps) {
   const due = dueOf(order);
+  const [voiding, setVoiding] = useState<string | null>(null);
+  // -----
+  // An order with any payment is never voided, nor are its lines (ADR 0018).
+  // -----
+  const voidable = order.paid === 0 && !order.voided;
+  const keep = () => setVoiding(null);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b border-dashed p-5">
@@ -82,9 +93,23 @@ export function TerminalOrder({ copy, order, queue, onPaid }: TerminalOrderProps
         {order.lines
           .filter((line) => line.status === "active")
           .map((line) => (
-            <li key={line.id} className="flex justify-between gap-4 border-b border-dashed py-3 text-sm">
-              <span>{lineName(copy, line)}</span>
+            <li key={line.id} className="flex flex-wrap items-center gap-3 border-b border-dashed py-2 text-sm">
+              <span className="flex-1">{lineName(copy, line)}</span>
               <span className="font-semibold tabular-nums">{formatAmount(line.net)}</span>
+              {!voidable ? null : voiding === line.id ? (
+                <TerminalVoidForm
+                  action="Void line"
+                  pending={queue.isPending}
+                  onCancel={keep}
+                  onSubmit={(reason) =>
+                    queue.mutate({ type: "line.void", orderId: order.id, lineId: line.id, reason }, { onSuccess: keep })
+                  }
+                />
+              ) : (
+                <Button variant="ghost" aria-label={`Void ${lineName(copy, line)}`} onClick={() => setVoiding(line.id)}>
+                  Void
+                </Button>
+              )}
             </li>
           ))}
       </ul>
@@ -115,6 +140,20 @@ export function TerminalOrder({ copy, order, queue, onPaid }: TerminalOrderProps
               )
             }
           />
+        )}
+        {!voidable ? null : voiding === order.id ? (
+          <TerminalVoidForm
+            action="Void order"
+            pending={queue.isPending}
+            onCancel={keep}
+            onSubmit={(reason) =>
+              queue.mutate({ type: "order.void", orderId: order.id, reason }, { onSuccess: onVoided })
+            }
+          />
+        ) : (
+          <Button variant="ghost" className="w-full" onClick={() => setVoiding(order.id)}>
+            Void order
+          </Button>
         )}
       </div>
     </div>

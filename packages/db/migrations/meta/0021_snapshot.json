@@ -1,5 +1,5 @@
 {
-  "id": "730a7bc0-7bdc-4b46-becb-4770939634a8",
+  "id": "95459c7b-7675-4c3c-bd66-17d9afa0584d",
   "prevId": "3c720661-b64e-422e-98f3-4de7cf612bfa",
   "version": "7",
   "dialect": "postgresql",
@@ -427,18 +427,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
-        },
-        "holes_played": {
-          "name": "holes_played",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rating": {
-          "name": "rating",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
@@ -510,14 +498,6 @@
         "golf_rounds_tee_time": {
           "name": "golf_rounds_tee_time",
           "value": "\"golf_rounds\".\"tee_time\" between 0 and 1439"
-        },
-        "golf_rounds_holes_played": {
-          "name": "golf_rounds_holes_played",
-          "value": "\"golf_rounds\".\"holes_played\" between 1 and 35"
-        },
-        "golf_rounds_rating": {
-          "name": "golf_rounds_rating",
-          "value": "\"golf_rounds\".\"rating\" in ('poor', 'fair', 'good', 'excellent')"
         }
       },
       "isRLSEnabled": false
@@ -3455,6 +3435,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "void_reason": {
+          "name": "void_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "voided_by": {
           "name": "voided_by",
           "type": "uuid",
@@ -3725,6 +3711,10 @@
         "pos_orders_version": {
           "name": "pos_orders_version",
           "value": "\"pos_orders\".\"version\" >= 1"
+        },
+        "pos_orders_void_reason": {
+          "name": "pos_orders_void_reason",
+          "value": "\"pos_orders\".\"void_reason\" is null or \"pos_orders\".\"status\" = 'void'"
         }
       },
       "isRLSEnabled": false

@@ -1,0 +1,2 @@
+ALTER TABLE "pos_orders" ADD COLUMN "void_reason" text;--> statement-breakpoint
+ALTER TABLE "pos_orders" ADD CONSTRAINT "pos_orders_void_reason" CHECK ("pos_orders"."void_reason" is null or "pos_orders"."status" = 'void');

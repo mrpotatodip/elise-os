@@ -64,6 +64,10 @@ export const UpdatePartyBodySchema = z
 
 export const PartyParamSchema = z.object({ partyId: z.uuid() });
 export const PartyQuerySchema = z.object({ q: TextSchema.optional() });
+export const PartyListQuerySchema = PartyQuerySchema.extend({
+  role: z.literal("customer").optional(),
+  page: z.coerce.number().int().min(1).default(1),
+});
 
 export const SetCustomerBodySchema = z.object({ customerGroupId: z.uuid().nullable() });
 
@@ -87,6 +91,8 @@ export const RelationshipSchema = z.object({
 });
 
 export const PartyListItemSchema = z.object({ id: z.uuid(), kind: PartyKindSchema, name: z.string() });
+
+export const PartyPageSchema = z.object({ items: z.array(PartyListItemSchema), total: z.number().int() });
 
 export const PartySchema = PartyListItemSchema.extend({
   archived: z.boolean(),
@@ -120,6 +126,7 @@ export type CreatePartyBody = z.infer<typeof CreatePartyBodySchema>;
 export type UpdatePartyBody = z.infer<typeof UpdatePartyBodySchema>;
 export type PartyParam = z.infer<typeof PartyParamSchema>;
 export type PartyQuery = z.infer<typeof PartyQuerySchema>;
+export type PartyListQuery = z.infer<typeof PartyListQuerySchema>;
 export type SetCustomerBody = z.infer<typeof SetCustomerBodySchema>;
 export type AddRelationshipBody = z.infer<typeof AddRelationshipBodySchema>;
 export type RelationshipParam = z.infer<typeof RelationshipParamSchema>;
@@ -127,5 +134,6 @@ export type EndRelationshipBody = z.infer<typeof EndRelationshipBodySchema>;
 export type Relationship = z.infer<typeof RelationshipSchema>;
 export type PartyListItem = z.infer<typeof PartyListItemSchema>;
 export type Party = z.infer<typeof PartySchema>;
+export type PartyPage = z.infer<typeof PartyPageSchema>;
 export type DuplicateParty = z.infer<typeof DuplicatePartySchema>;
 export type CreatedParty = z.infer<typeof CreatedPartySchema>;

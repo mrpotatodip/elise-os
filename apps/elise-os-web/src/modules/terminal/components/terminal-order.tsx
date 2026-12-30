@@ -61,7 +61,14 @@ export function TerminalOrder({ copy, order, queue, onPaid }: TerminalOrderProps
           .filter((line) => line.status === "active")
           .map((line) => (
             <li key={line.id} className="flex justify-between gap-4 border-b border-dashed py-3 text-sm">
-              <span>{lineName(copy, line)}</span>
+              <span className="min-w-0 break-words">
+                {lineName(copy, line)}
+                {line.note === null ? null : (
+                  <span className="block text-xs text-muted-foreground">
+                    {order.passport === null ? line.note : `Slip ${line.note}`}
+                  </span>
+                )}
+              </span>
               <span className="font-semibold tabular-nums">{formatAmount(line.net)}</span>
             </li>
           ))}

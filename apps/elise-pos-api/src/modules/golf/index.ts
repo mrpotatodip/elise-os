@@ -1,7 +1,22 @@
 import { Hono } from "hono";
 
-import { detailPassportAPI, openPassportAPI, setBagTagAPI } from "#/modules/golf/api";
+import {
+  createOutletAPI,
+  detailPassportAPI,
+  listOutletsAPI,
+  openPassportAPI,
+  setBagTagAPI,
+  setTerminalOutletAPI,
+} from "#/modules/golf/api";
 import type { AppEnv } from "#/types/app-env";
+
+// -----
+// What the dashboard sets up.
+// -----
+export const golfSetup = new Hono<AppEnv>();
+golfSetup.route("/", listOutletsAPI);
+golfSetup.route("/", createOutletAPI);
+golfSetup.route("/", setTerminalOutletAPI);
 
 const app = new Hono<AppEnv>();
 app.route("/", openPassportAPI);

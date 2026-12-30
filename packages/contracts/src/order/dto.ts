@@ -78,6 +78,7 @@ export const OrderLineSchema = z.object({
   serviceTime: z.iso.datetime().nullable(),
   postedBy: z.uuid(),
   postedAt: z.iso.datetime(),
+  terminalId: z.uuid().nullable().default(null),
   bundle: z
     .object({ id: z.uuid(), skuId: z.uuid(), allOrNothing: z.boolean(), pricing: BundlePricingSchema })
     .nullable(),

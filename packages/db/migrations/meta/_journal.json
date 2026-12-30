@@ -141,6 +141,13 @@
       "when": 1798640291787,
       "tag": "0019_sour_kate_bishop",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798642173037,
+      "tag": "0020_thankful_galactus",
+      "breakpoints": true
     }
   ]
 }

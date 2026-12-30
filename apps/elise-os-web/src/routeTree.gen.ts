@@ -14,6 +14,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardScreenRouteImport } from './routes/dashboard/$screen'
+import { Route as DashboardOutletsRouteImport } from './routes/dashboard/outlets'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,18 +41,25 @@ const DashboardScreenRoute = DashboardScreenRouteImport.update({
   path: '/$screen',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardOutletsRoute = DashboardOutletsRouteImport.update({
+  id: '/outlets',
+  path: '/outlets',
+  getParentRoute: () => DashboardRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
+  '/dashboard/outlets': typeof DashboardOutletsRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
+  '/dashboard/outlets': typeof DashboardOutletsRoute
   '/dashboard': typeof DashboardIndexRoute
 }
 export interface FileRoutesById {
@@ -60,20 +68,28 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
+  '/dashboard/outlets': typeof DashboardOutletsRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/dashboard' | '/api/$' | '/dashboard/$screen' | '/dashboard/'
+    | '/'
+    | '/dashboard'
+    | '/api/$'
+    | '/dashboard/$screen'
+    | '/dashboard/outlets'
+    | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/$' | '/dashboard/$screen' | '/dashboard'
+  to:
+    '/' | '/api/$' | '/dashboard/$screen' | '/dashboard/outlets' | '/dashboard'
   id:
     | '__root__'
     | '/'
     | '/dashboard'
     | '/api/$'
     | '/dashboard/$screen'
+    | '/dashboard/outlets'
     | '/dashboard/'
   fileRoutesById: FileRoutesById
 }
@@ -120,16 +136,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardScreenRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/outlets': {
+      id: '/dashboard/outlets'
+      path: '/outlets'
+      fullPath: '/dashboard/outlets'
+      preLoaderRoute: typeof DashboardOutletsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
   }
 }
 
 interface DashboardRouteChildren {
   DashboardScreenRoute: typeof DashboardScreenRoute
+  DashboardOutletsRoute: typeof DashboardOutletsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardScreenRoute: DashboardScreenRoute,
+  DashboardOutletsRoute: DashboardOutletsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }
 

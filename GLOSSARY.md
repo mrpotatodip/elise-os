@@ -315,6 +315,12 @@ _Avoid_: game, flight (for one player)
 The number pre-printed on the club's paper passport, typed into the passport so the two can be matched.
 _Avoid_: passport number (for the pre-printed number)
 
+**Outlet**:
+A named set of one store's terminals, such as a tee house or a lounge, by which sales are counted.
+
+**Order slip number**:
+The number on the paper slip a tee house or lounge fills in for an order, typed as the note of each line it covers.
+
 **Caddie**:
 The golf party role of a person who carries for players and is paid a fee per round. A caddie does not sign in.
 

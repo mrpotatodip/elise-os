@@ -52,6 +52,10 @@ _Avoid_: user, account, person (for a login)
 The PIN a staff member signs in with at a paired terminal.
 _Avoid_: password, login (for a terminal sign-in)
 
+**Dashboard**:
+Where staff with a login set up the tenant and review its trading, apart from selling at a terminal.
+_Avoid_: admin, back office, portal
+
 **Terminal**:
 A device paired to one store, where staff sign in with their staff PIN.
 _Avoid_: device (alone), register
@@ -107,7 +111,7 @@ _Avoid_: bill, tab, ticket, check
 A named preset for orders, supplied by a module, that sets the order's attributes and can block payment.
 
 **Passport**:
-The golf module's order type for one player's day at the club.
+The golf module's order type for one player's day at the club: exactly one player and at most one round.
 _Avoid_: using it for any non-golf order
 
 **Order group**:
@@ -294,6 +298,14 @@ The document issued for an order when it is paid.
 _Avoid_: receipt (until the accountant confirms the BIR terms)
 
 ## Golf
+
+**Round**:
+One player's play on the course: the holes, caddie and cart. A 27 or 36 hole day is one round.
+_Avoid_: game, flight (for one player)
+
+**Paper serial**:
+The number pre-printed on the club's paper passport, typed into the passport so the two can be matched.
+_Avoid_: passport number (for the pre-printed number)
 
 **Caddie**:
 The golf party role of a person who carries for players and is paid a fee per round. A caddie does not sign in.

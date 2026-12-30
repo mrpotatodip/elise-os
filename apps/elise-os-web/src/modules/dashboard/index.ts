@@ -3,6 +3,7 @@ export * from "./components/dashboard-channels.tsx";
 export * from "./components/dashboard-customer-detail.tsx";
 export * from "./components/dashboard-customer-groups.tsx";
 export * from "./components/dashboard-customers.tsx";
+export * from "./components/dashboard-daily-summary.tsx";
 export * from "./components/dashboard-import.tsx";
 export * from "./components/dashboard-price-check.tsx";
 export * from "./components/dashboard-price-list-detail.tsx";

@@ -1,5 +1,6 @@
 import {
   AcknowledgedSchema,
+  DailySummarySchema,
   MeSchema,
   SelectedTenantSchema,
   SelectTenantBodySchema,
@@ -54,6 +55,8 @@ export const dashboardApi = (send: typeof fetch) => {
     shifts: (storeId: string, date: string) =>
       api(ShiftReportListSchema, `/pos/stores/${storeId}/shifts?${new URLSearchParams({ date })}`),
     shift: (shiftId: string) => api(ShiftReportSchema, `/pos/shifts/${encodeURIComponent(shiftId)}`),
+    dailySummary: (storeId: string, date: string) =>
+      api(DailySummarySchema, `/pos/stores/${storeId}/daily-summary?${new URLSearchParams({ date })}`),
     // -----
     // `null` is nobody signed in. A login with one tenant has nothing to pick,
     // so it is picked here.

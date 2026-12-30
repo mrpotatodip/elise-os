@@ -11,6 +11,7 @@ import auth from "#/modules/auth";
 import catalogue from "#/modules/catalogue";
 import customerGroups from "#/modules/customer-groups";
 import customers, { tillCustomers } from "#/modules/customers";
+import dailySummary from "#/modules/daily-summary";
 import imports from "#/modules/imports";
 import invites from "#/modules/invites";
 import me from "#/modules/me";
@@ -91,6 +92,7 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/pos", imports);
   app.route("/pos", syncActions);
   app.route("/pos", shiftReports);
+  app.route("/pos", dailySummary);
 
   app.notFound(() => {
     throw new NotFoundError();

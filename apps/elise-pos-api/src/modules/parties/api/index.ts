@@ -1,0 +1,10 @@
+export { default as addAddressAPI } from "./add-address";
+export { default as addContactAPI } from "./add-contact";
+export { default as addRelationshipAPI } from "./add-relationship";
+export { default as addTaxIdAPI } from "./add-tax-id";
+export { default as createPartyAPI } from "./create-party";
+export { default as detailPartyAPI } from "./detail-party";
+export { default as endRelationshipAPI } from "./end-relationship";
+export { default as listPartiesAPI } from "./list-parties";
+export { default as setCustomerAPI } from "./set-customer";
+export { default as updatePartyAPI } from "./update-party";

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  date,
   foreignKey,
   index,
   pgTable,
@@ -9,6 +10,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -39,12 +41,110 @@ export const partyPersons = pgTable(
     tenantId: uuid().notNull(),
     partyId: uuid().notNull(),
     loginId: uuid().references(() => platformLogins.id),
+    givenName: text(),
+    familyName: text(),
+    birthDate: date({ mode: "string" }),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.partyId] }),
     unique().on(table.tenantId, table.loginId),
     index().on(table.loginId),
     foreignKey({ columns: [table.tenantId, table.partyId], foreignColumns: [parties.tenantId, parties.id] }),
+  ],
+);
+
+export const partyOrganisations = pgTable(
+  "party_organisations",
+  {
+    tenantId: uuid().notNull(),
+    partyId: uuid().notNull(),
+    legalName: text(),
+    tradeName: text(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.partyId] }),
+    foreignKey({ columns: [table.tenantId, table.partyId], foreignColumns: [parties.tenantId, parties.id] }),
+  ],
+);
+
+export const partyContacts = pgTable(
+  "party_contacts",
+  {
+    tenantId: uuid().notNull(),
+    id: uuid().notNull(),
+    partyId: uuid().notNull(),
+    kind: text({ enum: ["phone", "email"] }).notNull(),
+    value: text().notNull(),
+    matchKey: text().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    index().on(table.tenantId, table.partyId),
+    index().on(table.tenantId, table.kind, table.matchKey),
+    foreignKey({ columns: [table.tenantId, table.partyId], foreignColumns: [parties.tenantId, parties.id] }),
+    check("party_contacts_kind", sql`${table.kind} in ('phone', 'email')`),
+  ],
+);
+
+export const partyAddresses = pgTable(
+  "party_addresses",
+  {
+    tenantId: uuid().notNull(),
+    id: uuid().notNull(),
+    partyId: uuid().notNull(),
+    line1: text().notNull(),
+    line2: text(),
+    city: text(),
+    province: text(),
+    postalCode: text(),
+    country: text(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    index().on(table.tenantId, table.partyId),
+    foreignKey({ columns: [table.tenantId, table.partyId], foreignColumns: [parties.tenantId, parties.id] }),
+  ],
+);
+
+export const partyTaxIds = pgTable(
+  "party_tax_ids",
+  {
+    tenantId: uuid().notNull(),
+    id: uuid().notNull(),
+    partyId: uuid().notNull(),
+    kind: text({ enum: ["tin", "senior", "pwd"] }).notNull(),
+    number: text().notNull(),
+    matchKey: text().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    index().on(table.tenantId, table.partyId),
+    index().on(table.tenantId, table.kind, table.matchKey),
+    foreignKey({ columns: [table.tenantId, table.partyId], foreignColumns: [parties.tenantId, parties.id] }),
+    check("party_tax_ids_kind", sql`${table.kind} in ('tin', 'senior', 'pwd')`),
+  ],
+);
+
+export const partyRelationships = pgTable(
+  "party_relationships",
+  {
+    tenantId: uuid().notNull(),
+    id: uuid().notNull(),
+    fromPartyId: uuid().notNull(),
+    toPartyId: uuid().notNull(),
+    kind: text({ enum: ["contact_for", "works_for"] }).notNull(),
+    startsOn: date({ mode: "string" }).notNull(),
+    endsOn: date({ mode: "string" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    index().on(table.tenantId, table.fromPartyId),
+    index().on(table.tenantId, table.toPartyId),
+    foreignKey({ columns: [table.tenantId, table.fromPartyId], foreignColumns: [parties.tenantId, parties.id] }),
+    foreignKey({ columns: [table.tenantId, table.toPartyId], foreignColumns: [parties.tenantId, parties.id] }),
+    check("party_relationships_kind", sql`${table.kind} in ('contact_for', 'works_for')`),
+    check("party_relationships_two", sql`${table.fromPartyId} <> ${table.toPartyId}`),
+    check("party_relationships_dates", sql`${table.endsOn} is null or ${table.endsOn} >= ${table.startsOn}`),
   ],
 );
 
@@ -112,6 +212,30 @@ export const partyCustomerGroups = pgTable(
     id: uuid().notNull(),
     key: text().notNull(),
     name: text().notNull(),
+    isDefault: boolean().notNull().default(false),
   },
-  (table) => [primaryKey({ columns: [table.tenantId, table.id] }), unique().on(table.tenantId, table.key)],
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    unique().on(table.tenantId, table.key),
+    uniqueIndex("party_customer_groups_one_default")
+      .on(table.tenantId)
+      .where(sql`${table.isDefault}`),
+  ],
+);
+
+export const partyCustomers = pgTable(
+  "party_customers",
+  {
+    tenantId: uuid().notNull(),
+    partyId: uuid().notNull(),
+    customerGroupId: uuid(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.partyId] }),
+    foreignKey({ columns: [table.tenantId, table.partyId], foreignColumns: [parties.tenantId, parties.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.customerGroupId],
+      foreignColumns: [partyCustomerGroups.tenantId, partyCustomerGroups.id],
+    }),
+  ],
 );

@@ -1,10 +1,13 @@
 export * from "./catalogue.ts";
+export * from "./commands.ts";
 export * from "./connect.ts";
 export * from "./create-tenant.ts";
+export * from "./customer-groups.ts";
 export * from "./database.ts";
 export * from "./invites.ts";
 export { createLogin, type NewLogin } from "./logins.ts";
 export * from "./modules.ts";
+export * from "./parties.ts";
 export * from "./price-data.ts";
 export * from "./price-lists.ts";
 export * from "./schema/index.ts";

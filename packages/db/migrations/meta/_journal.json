@@ -64,6 +64,13 @@
       "when": 1798621055352,
       "tag": "0008_shifts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798621467291,
+      "tag": "0009_parties_and_customers",
+      "breakpoints": true
     }
   ]
 }

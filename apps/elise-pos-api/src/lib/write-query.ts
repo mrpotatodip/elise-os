@@ -24,6 +24,13 @@ const REFUSALS: ReadonlyMap<string, { readonly code: string; readonly message: s
     { code: "PRICE_ROW_EXISTS", message: "This list already has this price row from that date" },
   ],
   ["pos_channels_tenantId_key_unique", { code: "CHANNEL_KEY_TAKEN", message: "A channel has this key" }],
+  [
+    "party_customer_groups_tenantId_key_unique",
+    { code: "CUSTOMER_GROUP_KEY_TAKEN", message: "A customer group has this key" },
+  ],
+  ["parties_tenant_id_id_pk", { code: "PARTY_ID_TAKEN", message: "A party has this ID" }],
+  ["party_relationships_two", { code: "RELATIONSHIP_SELF", message: "A relationship joins two different parties" }],
+  ["party_relationships_dates", { code: "RELATIONSHIP_DATES", message: "A relationship cannot end before it starts" }],
   ["pos_shifts_open_per_terminal", { code: "SHIFT_ALREADY_OPEN", message: "This terminal already has an open shift" }],
 ]);
 

@@ -5,10 +5,16 @@ import type { Id } from "@repo/core";
 import {
   accessRoles,
   parties,
+  partyAddresses,
+  partyContacts,
   partyCustomerGroups,
+  partyCustomers,
   partyInvites,
+  partyOrganisations,
   partyPersons,
+  partyRelationships,
   partyStaff,
+  partyTaxIds,
   platformLogins,
   posBundleComponents,
   posBundles,
@@ -23,6 +29,7 @@ import {
   posShifts,
   posSkus,
   posTaxClasses,
+  tenantCommands,
   tenantModules,
   tenantStoreHolidays,
   tenants,
@@ -61,8 +68,32 @@ const tenantIds = (tenant: number) => ({
   loginId: idFor<"Login">(tenant, 20),
   staffId: idFor<"Staff">(tenant, 21),
   roleId: idFor<"Role">(tenant, 22),
+  organisationId: idFor<"Party">(tenant, 24),
   closedShiftId: idFor<"Shift">(tenant, 25),
 });
+
+async function seedParties({ db }: TestDb, tenant: number, ids: SeededTenant) {
+  const { tenantId, staffId: partyId, organisationId } = ids;
+  await db.insert(parties).values({ tenantId, id: organisationId, kind: "organisation", displayName: "Company" });
+  await db.insert(partyOrganisations).values({ tenantId, partyId: organisationId });
+  await db
+    .insert(partyContacts)
+    .values({ tenantId, id: idFor(tenant, 25), partyId, kind: "phone", value: "1", matchKey: "1" });
+  await db.insert(partyAddresses).values({ tenantId, id: idFor(tenant, 26), partyId, line1: "1 Road" });
+  await db
+    .insert(partyTaxIds)
+    .values({ tenantId, id: idFor(tenant, 27), partyId, kind: "tin", number: "1", matchKey: "1" });
+  await db.insert(partyRelationships).values({
+    tenantId,
+    id: idFor(tenant, 28),
+    fromPartyId: partyId,
+    toPartyId: organisationId,
+    kind: "works_for",
+    startsOn: "2027-01-01",
+  });
+  await db.insert(partyCustomers).values({ tenantId, partyId: organisationId, customerGroupId: ids.memberGroupId });
+  await db.insert(tenantCommands).values({ tenantId, commandId: idFor(tenant, 29), answer: {} });
+}
 
 export async function seedTenant(test: TestDb, tenant: number): Promise<SeededTenant> {
   const ids = tenantIds(tenant);
@@ -91,6 +122,7 @@ export async function seedTenant(test: TestDb, tenant: number): Promise<SeededTe
   await db.insert(partyPersons).values({ tenantId, partyId: ids.staffId, loginId: ids.loginId });
   await db.insert(accessRoles).values({ tenantId, id: ids.roleId, name: "Manager", permissions: ["staff.manage"] });
   await db.insert(partyStaff).values({ tenantId, partyId: ids.staffId, roleId: ids.roleId });
+  await seedParties(test, tenant, ids);
   await db.insert(partyInvites).values({
     tenantId,
     id: idFor<"Invite">(tenant, 23),

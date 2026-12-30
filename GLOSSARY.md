@@ -73,11 +73,17 @@ _Avoid_: invitation link, sign-up
 **Ended staff**:
 A staff role that has ended: its PINs are revoked and it can sign nothing after its end time.
 
+**Quick add**:
+Making a new customer from a name alone, at the counter.
+
+**Command**:
+One change a client asks for under an ID it made, applied once however often it is sent.
+
 **Archived party**:
 A party hidden from lookup. A party is archived, never deleted.
 
 **Customer group**:
-The one class a customer belongs to, such as member, staff or tourist, which prices can depend on. An active membership can decide it.
+The one class a customer belongs to, such as member, staff or tourist, which prices can depend on. An active membership can decide it. A customer with none takes the tenant's default group.
 _Avoid_: group (alone), player type
 
 **Holiday calendar**:

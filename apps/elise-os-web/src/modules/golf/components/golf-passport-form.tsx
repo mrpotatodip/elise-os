@@ -15,12 +15,13 @@ export type GolfPassportFormProps = {
   readonly caddies: GolfCaddieSelectProps["caddies"];
   readonly pending: boolean;
   readonly newPlayer: (onAdded: (partyId: string) => void) => ReactNode;
-  readonly onOpen: (details: PassportDetails) => void;
+  readonly onOpen: (details: PassportDetails, bagTag: string) => void;
   readonly onClose: () => void;
 };
 
 const EMPTY: PassportForm = {
   playerId: "",
+  bagTag: "",
   paperSerial: "",
   holes: "",
   cartNumber: "",
@@ -29,6 +30,7 @@ const EMPTY: PassportForm = {
 };
 
 const TEXT_FIELDS = [
+  { name: "bagTag", label: "Bag tag", type: "text" },
   { name: "paperSerial", label: "Paper serial", type: "text" },
   { name: "cartNumber", label: "Cart number", type: "text" },
   { name: "teeTime", label: "Tee time", type: "time" },
@@ -54,7 +56,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
   const form = useForm({
     defaultValues: EMPTY,
     validators: { onSubmit: PassportFormSchema },
-    onSubmit: ({ value }) => onOpen(detailsOf(value)),
+    onSubmit: ({ value }) => onOpen(detailsOf(value), value.bagTag.trim()),
   });
   const wanted = search.trim().toLowerCase();
   const people = customers.filter((customer) => customer.kind === "person");

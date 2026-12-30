@@ -54,10 +54,18 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
     setChosen(orderId);
     setOpeningPassport(false);
   };
-  const openPassport = (details: PassportDetails) => {
+  const openPassport = (details: PassportDetails, bagTag: string) => {
     const orderId = newId();
     setSearch("");
-    queue.mutate({ type: "passport.open", orderId, ...details }, { onSuccess: () => choose(orderId) });
+    queue.mutate(
+      { type: "passport.open", orderId, ...details },
+      {
+        onSuccess: () => {
+          choose(orderId);
+          if (bagTag !== "") queue.mutate({ type: "passport.tag", orderId, bagTag });
+        },
+      },
+    );
   };
   const openOrder = () => {
     const orderId = newId();

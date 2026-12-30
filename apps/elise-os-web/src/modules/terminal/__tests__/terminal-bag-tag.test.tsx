@@ -84,6 +84,24 @@ describe("the bag tag at the register", () => {
     expect(sent?.body).toEqual({ bagTag: "BT-12" });
   });
 
+  it("is typed on the new passport form and sent after the passport opens", async () => {
+    const api = await offline();
+    await press("New passport");
+    await press("New customer");
+    await type("Customer name", "Pat Cruz");
+    await press("Add customer");
+    await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
+    await type("Bag tag", " BT-12 ");
+    await type("Paper serial", "A-0001");
+    await press("Open passport");
+    await waitFor(() => expect(panel("FD1-00001")).toContain("Bag tag BT-12"));
+
+    connection(api.network, false);
+    await waitFor(() => expect(api.received.map((command) => command.type)).toContain("golf.set_bag_tag"));
+    const types = api.received.map((command) => command.type);
+    expect(types.indexOf("golf.open_passport")).toBeLessThan(types.indexOf("golf.set_bag_tag"));
+  });
+
   it("keeps a paid passport found while its round has not ended, offline, and takes more items", async () => {
     const api = await offline();
     await openPassport("Pat Cruz", "A-0001", "FD1-00001");

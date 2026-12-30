@@ -137,7 +137,12 @@ describe("the round of a passport at the register", () => {
     await press("Void order");
     await type("Reason", "Guest left");
     await press("Void order");
-    await waitFor(() => expect(listed()).toHaveLength(1));
+    // -----
+    // The voided order closes once the void is queued. A form opened before that
+    // would close with it.
+    // -----
+    await waitFor(() => expect(screen.queryByRole("heading", { name: /^Order / })).toBeNull());
+    expect(listed()).toHaveLength(1);
 
     await press("New passport");
     await press("New customer");

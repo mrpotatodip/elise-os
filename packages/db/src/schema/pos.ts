@@ -377,6 +377,10 @@ export const posOrders = pgTable(
     linkedOrderId: uuid(),
     externalId: text(),
     // -----
+    // A module keeps the external ID taken after the order closes (ADR 0031).
+    // -----
+    externalIdHeld: boolean().notNull().default(false),
+    // -----
     // The module's preset the order was opened as (ADR 0024).
     // -----
     orderType: text(),
@@ -413,7 +417,7 @@ export const posOrders = pgTable(
     unique("pos_orders_number_per_terminal").on(table.tenantId, table.terminalId, table.number),
     uniqueIndex("pos_orders_open_external_id")
       .on(table.tenantId, sql`lower(${table.externalId})`)
-      .where(sql`${table.status} = 'open'`),
+      .where(sql`${table.status} = 'open' or ${table.externalIdHeld}`),
     index().on(table.tenantId, table.storeId, table.status),
     index().on(table.tenantId, table.orderGroupId),
     check("pos_orders_status", sql`${table.status} in ('open', 'paid', 'void')`),

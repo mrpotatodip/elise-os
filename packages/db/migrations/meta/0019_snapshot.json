@@ -1,5 +1,5 @@
 {
-  "id": "336aa800-a3f6-4dda-8a2f-baa12673da6c",
+  "id": "4bc6c9fc-dde7-4f9f-85f6-d886cf7102ee",
   "prevId": "4c7b0850-6149-435e-bc6d-0d2f65575ae4",
   "version": "7",
   "dialect": "postgresql",
@@ -3298,14 +3298,15 @@
           "primaryKey": false,
           "notNull": false
         },
+        "external_id_held": {
+          "name": "external_id_held",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "order_type": {
           "name": "order_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "void_reason": {
-          "name": "void_reason",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -3362,7 +3363,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"pos_orders\".\"status\" = 'open'",
+          "where": "\"pos_orders\".\"status\" = 'open' or \"pos_orders\".\"external_id_held\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3580,10 +3581,6 @@
         "pos_orders_version": {
           "name": "pos_orders_version",
           "value": "\"pos_orders\".\"version\" >= 1"
-        },
-        "pos_orders_void_reason": {
-          "name": "pos_orders_void_reason",
-          "value": "\"pos_orders\".\"void_reason\" is null or \"pos_orders\".\"status\" = 'void'"
         }
       },
       "isRLSEnabled": false

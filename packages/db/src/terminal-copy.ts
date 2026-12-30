@@ -25,6 +25,10 @@ export async function listOpenOrders(tx: Tx, tenantId: Id<"Tenant">, storeId: Id
     .from(posOrders)
     .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.storeId, storeId), eq(posOrders.status, "open")))
     .orderBy(asc(posOrders.openedAt), asc(posOrders.id));
+  return withLines(tx, tenantId, orders);
+}
+
+export async function withLines(tx: Tx, tenantId: Id<"Tenant">, orders: (typeof posOrders.$inferSelect)[]) {
   if (orders.length === 0) return [];
   const lines = await tx
     .select()

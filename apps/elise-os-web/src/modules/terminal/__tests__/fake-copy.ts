@@ -138,8 +138,14 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       };
       const round = { state: "checked_in" as const, holes, cartNumber, teeTime };
       const passport = { orderId, number: passportNumber, paperSerial, playerId, round };
-      const golf = { passports: [...(copy.golf?.passports ?? []), passport] };
+      const golf = { passports: [...(copy.golf?.passports ?? []), passport], closedOrders: [] };
       return { ...copy, golf, openOrders: [...copy.openOrders, order] };
+    }
+    case "golf.set_bag_tag": {
+      const openOrders = copy.openOrders.map((order) =>
+        order.id === command.orderId ? { ...order, externalId: command.body.bagTag } : order,
+      );
+      return { ...copy, openOrders };
     }
     case "shift.open": {
       const { id: shiftId, openingFloat } = command.body;

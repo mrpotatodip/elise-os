@@ -2,7 +2,7 @@ import { SyncCommandSchema, type TenderType, type TerminalCopy } from "@repo/con
 import { idAt, parseInstant } from "@repo/core";
 import { checkPicks, checkSale, meetsCustomerRule } from "@repo/pos";
 
-import { nextPassport, serialHolder, type PassportAction } from "#/modules/golf";
+import { bagTagCommand, nextPassport, serialHolder, type BagTagAction, type PassportAction } from "#/modules/golf";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 import { skuName } from "./terminal-catalogue.ts";
@@ -34,7 +34,8 @@ export type TillAction =
   | { readonly type: "cash.pay"; readonly orderId: string; readonly tendered: number }
   | { readonly type: "line.void"; readonly orderId: string; readonly lineId: string; readonly reason: string }
   | { readonly type: "order.void"; readonly orderId: string; readonly reason: string }
-  | PassportAction;
+  | PassportAction
+  | BagTagAction;
 
 export type Signer = { readonly staffId: string; readonly terminalCode: string };
 
@@ -166,13 +167,25 @@ const voidOrder = (view: TillView, action: Extract<TillAction, { type: "order.vo
 // Only the orders this terminal knows of. The server refuses one that another
 // terminal took since the last copy.
 // -----
-const freeExternalId = (view: TillView, typed: string) => {
+const freeExternalId = (view: TillView, typed: string, orderId: string) => {
   const externalId = typed.trim();
   if (externalId === "") return null;
   const wanted = externalId.toLowerCase();
-  const holder = view.orders.find((order) => order.externalId?.toLowerCase() === wanted);
-  if (holder !== undefined) throw new TillRefusal(`Order ${holder.number} already has this external ID`);
-  return externalId;
+  const holder = view.orders.find((order) => order.id !== orderId && order.externalId?.toLowerCase() === wanted);
+  if (holder === undefined) return externalId;
+  const { passport, number } = holder;
+  throw new TillRefusal(
+    passport === null
+      ? `Order ${number} already has this external ID`
+      : `Passport ${passport.number} already has this bag tag`,
+  );
+};
+
+const setBagTag = (view: TillView, action: BagTagAction) => {
+  const { passport } = orderIn(view, action.orderId);
+  if (passport === null) throw new TillRefusal("That order is not a passport");
+  const bagTag = freeExternalId(view, action.bagTag, action.orderId) ?? "";
+  return bagTagCommand(passport.number, { ...action, bagTag });
 };
 
 const openPassport = (view: TillView, action: PassportAction, number: string, passportNumber: string) => {
@@ -191,6 +204,8 @@ const draft = (copy: TerminalCopy, view: TillView, action: TillAction, next: Nex
   switch (action.type) {
     case "passport.open":
       return openPassport(view, action, number, next.passport);
+    case "passport.tag":
+      return setBagTag(view, action);
     case "shift.open":
       return {
         label: "Open shift",
@@ -207,7 +222,7 @@ const draft = (copy: TerminalCopy, view: TillView, action: TillAction, next: Nex
       return { label: `Add customer ${action.name}`, type: "customer.add" as const, body };
     }
     case "order.open": {
-      const externalId = freeExternalId(view, action.externalId);
+      const externalId = freeExternalId(view, action.externalId, action.orderId);
       const body = { id: action.orderId, number, customerId: action.customerId, externalId };
       return { label: `Open order ${number}`, type: "order.open" as const, body };
     }

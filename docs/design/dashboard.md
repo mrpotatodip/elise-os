@@ -29,7 +29,10 @@ Not in the first release: sales and discount reports, business days, tender batc
 - A module that is off for the tenant has no screens.
 - Money is shown in the tenant's currency and sent as integer minor units. Dates and times use the store's timezone.
 
-Layout and visual design come as mockups for approval before each slice is built, as the register did.
+The design and style are the ts-elise-lab dashboard's (`apps/elise-frontend-web`: `DESIGN.md`, `DESIGN-SCREENS.md`, `src/components/ui`, `src/modules/shell`). There are no separate mockups. Slice 1 ports the tokens, the shell and the components its screens need, and later slices reuse them.
+
+- Only its Default theme is used, with no theme switcher.
+- The terminal keeps its own look.
 
 ## 3. Permissions
 

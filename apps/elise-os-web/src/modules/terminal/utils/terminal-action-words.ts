@@ -21,6 +21,10 @@ const REASONS = new Map([
   ["PASSPORT_NUMBER_TAKEN", "another passport already had this number"],
   ["CADDIE_NOT_ACTIVE", "the caddie was no longer active"],
   ["ROUND_ENDED", "the round had already ended"],
+  ["ROUND_MOVE", "the round had already moved on"],
+  ["CADDIE_REQUIRED", "the round had no caddie"],
+  ["ROUND_NOT_PLAYED", "the round had not gone out"],
+  ["FORBIDDEN", "the staff member's permission role did not allow it"],
   ["MODULE_OFF", "the module is off for this business"],
 ]);
 

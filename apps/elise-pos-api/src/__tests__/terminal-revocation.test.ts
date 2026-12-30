@@ -96,6 +96,8 @@ describe("revoking a terminal", () => {
       "POST /terminal/sync",
       "PUT /terminal/golf/passports/:orderId/bag-tag",
       "PUT /terminal/golf/passports/:orderId/caddie",
+      "PUT /terminal/golf/passports/:orderId/rating",
+      "PUT /terminal/golf/passports/:orderId/round",
     ]);
     const answers = await Promise.all(
       terminalRoutes().map((route) => {

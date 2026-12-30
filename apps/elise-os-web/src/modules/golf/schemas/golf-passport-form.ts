@@ -14,4 +14,13 @@ export const PassportFormSchema = z.object({
 
 export type PassportForm = z.infer<typeof PassportFormSchema>;
 
+const HOLES_PLAYED = "Type the holes played, 1 to 35";
+
+export const HolesPlayedFormSchema = z.object({
+  holesPlayed: z
+    .string()
+    .trim()
+    .regex(/^([1-9]|[12]\d|3[0-5])$/u, HOLES_PLAYED),
+});
+
 export const BagTagFormSchema = z.object({ bagTag: z.string().trim().min(1, "Type the bag tag") });

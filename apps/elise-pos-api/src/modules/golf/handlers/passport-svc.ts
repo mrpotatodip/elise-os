@@ -7,7 +7,7 @@ import {
   isModuleOn,
   listActivePassports,
   listCaddies,
-  listPaidPassportOrders,
+  listClosedPassportOrders,
   setRoundCaddie,
   sumChargesByOrder,
 } from "@repo/db";
@@ -26,9 +26,9 @@ import { openOrderSvc } from "#/modules/orders/handlers/orders-svc";
 import { requireActiveCaddie } from "./caddie-svc";
 
 const toPassport = (row: PassportRow): Passport => {
-  const { orderId, number, paperSerial, playerId, state, holes, cartNumber, teeTime, caddieId } = row;
+  const { orderId, number, paperSerial, playerId, holes, ...marked } = row;
   if (playerId === null) throw new Error("A passport's order has no customer");
-  const round = { state, holes: HolesSchema.nullable().parse(holes), cartNumber, teeTime, caddieId };
+  const round = { ...marked, holes: HolesSchema.nullable().parse(holes) };
   return { orderId, number, paperSerial, playerId, round };
 };
 
@@ -103,7 +103,7 @@ export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCo
     if (!(yield* dbQuery(() => isModuleOn(tx, tenantId, "golf")))) return null;
     const caddies = yield* dbQuery(() => listCaddies(tx, tenantId));
     const rows = yield* dbQuery(() => listActivePassports(tx, tenantId, storeId));
-    const closed = yield* dbQuery(() => listPaidPassportOrders(tx, tenantId, storeId));
+    const closed = yield* dbQuery(() => listClosedPassportOrders(tx, tenantId, storeId));
     const paid = yield* dbQuery(() =>
       sumChargesByOrder(
         tx,

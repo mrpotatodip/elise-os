@@ -7,6 +7,8 @@ import {
   openPassportAPI,
   setBagTagAPI,
   setCaddieAPI,
+  setRatingAPI,
+  setRoundAPI,
   updateCaddieAPI,
 } from "#/modules/golf/api";
 import type { AppEnv } from "#/types/app-env";
@@ -19,6 +21,8 @@ app.route("/", openPassportAPI);
 app.route("/", detailPassportAPI);
 app.route("/", setBagTagAPI);
 app.route("/", setCaddieAPI);
+app.route("/", setRoundAPI);
+app.route("/", setRatingAPI);
 
 export const golfDashboard = new Hono<AppEnv>();
 golfDashboard.route("/", listCaddiesAPI);

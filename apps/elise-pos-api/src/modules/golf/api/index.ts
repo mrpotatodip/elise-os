@@ -4,4 +4,6 @@ export { default as listCaddiesAPI } from "./list-caddies";
 export { default as openPassportAPI } from "./open-passport";
 export { default as setBagTagAPI } from "./set-bag-tag";
 export { default as setCaddieAPI } from "./set-caddie";
+export { default as setRatingAPI } from "./set-rating";
+export { default as setRoundAPI } from "./set-round";
 export { default as updateCaddieAPI } from "./update-caddie";

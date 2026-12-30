@@ -70,6 +70,8 @@ export const golfRounds = pgTable(
     cartNumber: text(),
     teeTime: integer(),
     caddieId: uuid(),
+    holesPlayed: integer(),
+    rating: text({ enum: ["poor", "fair", "good", "excellent"] }),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.orderId] }),
@@ -84,5 +86,7 @@ export const golfRounds = pgTable(
     check("golf_rounds_state", sql`${table.state} in ('checked_in', 'started', 'finished', 'partial', 'cancelled')`),
     check("golf_rounds_holes", sql`${table.holes} in (9, 18, 27, 36)`),
     check("golf_rounds_tee_time", sql`${table.teeTime} between 0 and 1439`),
+    check("golf_rounds_holes_played", sql`${table.holesPlayed} between 1 and 35`),
+    check("golf_rounds_rating", sql`${table.rating} in ('poor', 'fair', 'good', 'excellent')`),
   ],
 );

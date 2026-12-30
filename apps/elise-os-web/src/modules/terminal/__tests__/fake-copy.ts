@@ -137,7 +137,15 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         paid: 0,
         lines: [],
       };
-      const round = { state: "checked_in" as const, holes, cartNumber, teeTime, caddieId };
+      const round = {
+        state: "checked_in" as const,
+        holes,
+        cartNumber,
+        teeTime,
+        caddieId,
+        holesPlayed: null,
+        rating: null,
+      };
       const passport = { orderId, number: passportNumber, paperSerial, playerId, round };
       const passports = [...(copy.golf?.passports ?? []), passport];
       const golf = { caddies: copy.golf?.caddies ?? [], passports, closedOrders: [] };
@@ -148,6 +156,15 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       if (copy.golf === null) return copy;
       const passports = copy.golf.passports.map((passport) =>
         passport.orderId === orderId ? { ...passport, round: { ...passport.round, ...body } } : passport,
+      );
+      return { ...copy, golf: { ...copy.golf, passports } };
+    }
+    case "golf.set_round":
+    case "golf.set_rating": {
+      if (copy.golf === null) return copy;
+      const marked = command.body;
+      const passports = copy.golf.passports.map((passport) =>
+        passport.orderId === command.orderId ? { ...passport, round: { ...passport.round, ...marked } } : passport,
       );
       return { ...copy, golf: { ...copy.golf, passports } };
     }

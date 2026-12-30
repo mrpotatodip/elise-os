@@ -10,7 +10,7 @@ import { withLines } from "./terminal-copy.ts";
 type Owned<Table extends { $inferInsert: object }> = Omit<Table["$inferInsert"], "tenantId">;
 
 export type NewPassport = Owned<typeof golfPassports>;
-export type NewRound = Omit<Owned<typeof golfRounds>, "state">;
+export type NewRound = Omit<Owned<typeof golfRounds>, "state" | "holesPlayed" | "rating">;
 
 // -----
 // An order that already has its passport is left alone, so a resent open writes
@@ -45,6 +45,8 @@ const passportsOf = (tx: Tx) =>
       cartNumber: golfRounds.cartNumber,
       teeTime: golfRounds.teeTime,
       caddieId: golfRounds.caddieId,
+      holesPlayed: golfRounds.holesPlayed,
+      rating: golfRounds.rating,
     })
     .from(golfPassports)
     .innerJoin(posOrders, and(eq(posOrders.tenantId, golfPassports.tenantId), eq(posOrders.id, golfPassports.orderId)))
@@ -64,13 +66,14 @@ export async function findPassport(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"
 const roundUnderway = inArray(golfRounds.state, ["checked_in", "started"]);
 
 // -----
-// A paid passport stays with the desk until its round ends.
+// A paid or void passport stays with the desk until its round ends, so its bag
+// tag can still be freed.
 // -----
-const paidUnderway = and(eq(posOrders.status, "paid"), roundUnderway);
+const closedUnderway = and(ne(posOrders.status, "open"), roundUnderway);
 
 export function listActivePassports(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">) {
   return passportsOf(tx)
-    .where(and(inStore(tenantId, storeId), or(eq(posOrders.status, "open"), paidUnderway)))
+    .where(and(inStore(tenantId, storeId), or(eq(posOrders.status, "open"), roundUnderway)))
     .orderBy(asc(golfPassports.number));
 }
 
@@ -82,17 +85,41 @@ export async function setRoundCaddie(tx: Tx, tenantId: Id<"Tenant">, orderId: st
 }
 
 // -----
-// The paid orders of those passports, with their lines.
+// The closed orders of those passports, with their lines.
 // -----
-export async function listPaidPassportOrders(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">) {
+export async function listClosedPassportOrders(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">) {
   const rows = await tx
     .select({ order: posOrders })
     .from(posOrders)
     .innerJoin(golfRounds, and(eq(golfRounds.tenantId, posOrders.tenantId), eq(golfRounds.orderId, posOrders.id)))
-    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.storeId, storeId), paidUnderway))
+    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.storeId, storeId), closedUnderway))
     .orderBy(asc(posOrders.openedAt), asc(posOrders.id));
   const orders = rows.map((row) => row.order);
   return withLines(tx, tenantId, orders);
+}
+
+// -----
+// Held until the transaction ends, so two moves of one round are checked one
+// after the other.
+// -----
+export async function lockRound(tx: Tx, tenantId: Id<"Tenant">, orderId: string): Promise<void> {
+  await tx
+    .select({ orderId: golfRounds.orderId })
+    .from(golfRounds)
+    .where(and(eq(golfRounds.tenantId, tenantId), eq(golfRounds.orderId, orderId)))
+    .for("update");
+}
+
+export async function setRoundRating(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  orderId: string,
+  rating: NonNullable<(typeof golfRounds.$inferSelect)["rating"]>,
+): Promise<void> {
+  await tx
+    .update(golfRounds)
+    .set({ rating })
+    .where(and(eq(golfRounds.tenantId, tenantId), eq(golfRounds.orderId, orderId)));
 }
 
 // -----
@@ -104,9 +131,10 @@ export async function setRoundState(
   tenantId: Id<"Tenant">,
   orderId: string,
   state: (typeof golfRounds.$inferSelect)["state"],
+  holesPlayed: number | null = null,
 ): Promise<void> {
   const round = and(eq(golfRounds.tenantId, tenantId), eq(golfRounds.orderId, orderId));
-  await tx.update(golfRounds).set({ state }).where(round);
+  await tx.update(golfRounds).set({ state, holesPlayed }).where(round);
   if (state !== "checked_in" && state !== "started") await releaseExternalId(tx, tenantId, orderId);
 }
 

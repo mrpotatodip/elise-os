@@ -1,7 +1,8 @@
 import type { TerminalCopy } from "@repo/contracts";
+import { isRoundOver } from "@repo/golf";
 import { lineNet, orderTotal } from "@repo/pos";
 
-import { paidPassportOrders, passportIn, queuedPassport, type TillPassport } from "#/modules/golf";
+import { closedPassportOrders, passportIn, queuedPassport, type TillPassport } from "#/modules/golf";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 
@@ -25,9 +26,11 @@ export type TillOrder = {
   readonly lines: readonly TillLine[];
   readonly passport: TillPassport | null;
   // -----
-  // Paid, and kept at the register: what is added goes on a linked order.
+  // Paid or void, and kept at the register. What is added to a paid one goes on
+  // a linked order; a void one takes nothing.
   // -----
   readonly closed: boolean;
+  readonly voided: boolean;
 };
 
 export type TillView = {
@@ -48,8 +51,9 @@ const choiceSkus = (copy: TerminalCopy) =>
 const fromCopy = (copy: TerminalCopy): TillView => ({
   shiftId: copy.openShift?.id ?? null,
   customers: copy.customers,
-  orders: [...copy.openOrders, ...paidPassportOrders(copy)].map((order) => ({
+  orders: [...copy.openOrders, ...closedPassportOrders(copy)].map((order) => ({
     closed: order.status !== "open",
+    voided: order.status === "void",
     id: order.id,
     number: order.number,
     customerId: order.customerId,
@@ -73,6 +77,12 @@ const onOrder = (view: TillView, orderId: string, change: (order: TillOrder) => 
   ...view,
   orders: view.orders.map((order) => (order.id === orderId ? change(order) : order)),
 });
+
+const onPassport = (view: TillView, orderId: string, change: Partial<TillPassport>) =>
+  onOrder(view, orderId, (order) => ({
+    ...order,
+    passport: order.passport === null ? null : { ...order.passport, ...change },
+  }));
 
 const withLines = (view: TillView, orderId: string, lines: readonly TillLine[]) =>
   onOrder(view, orderId, (order) => ({ ...order, version: order.version + 1, lines: [...order.lines, ...lines] }));
@@ -101,21 +111,29 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
     case "order.open": {
       const { id, number, customerId, externalId, channelId = counterChannel(copy) } = command.body;
       const order = { id, number, customerId, externalId, channelId, version: 1, paid: 0, lines: [], passport: null };
-      return { ...view, orders: [...view.orders, { ...order, closed: false }] };
+      return { ...view, orders: [...view.orders, { ...order, closed: false, voided: false }] };
     }
     case "golf.open_passport": {
       const { id, number, playerId: customerId } = command.body;
       const passport = queuedPassport(command);
       const opened = { id, number, customerId, externalId: null, channelId: counterChannel(copy), passport };
-      return { ...view, orders: [...view.orders, { ...opened, version: 1, paid: 0, lines: [], closed: false }] };
+      const fresh = { ...opened, version: 1, paid: 0, lines: [], closed: false, voided: false };
+      return { ...view, orders: [...view.orders, fresh] };
     }
-    case "golf.set_caddie": {
-      const { caddieId } = command.body;
-      return onOrder(view, command.orderId, (order) => ({
-        ...order,
-        passport: order.passport === null ? null : { ...order.passport, caddieId },
-      }));
+    case "golf.set_round": {
+      const { body } = command;
+      const holesPlayed = body.state === "partial" ? body.holesPlayed : null;
+      const marked = onPassport(view, command.orderId, { state: body.state, holesPlayed });
+      // -----
+      // A closed passport is kept only until its round ends.
+      // -----
+      if (!isRoundOver(body.state)) return marked;
+      return { ...marked, orders: marked.orders.filter((order) => order.id !== command.orderId || !order.closed) };
     }
+    case "golf.set_rating":
+      return onPassport(view, command.orderId, { rating: command.body.rating });
+    case "golf.set_caddie":
+      return onPassport(view, command.orderId, { caddieId: command.body.caddieId });
     case "golf.set_bag_tag":
       return onOrder(view, command.orderId, (order) => ({ ...order, externalId: command.body.bagTag }));
     case "order.add_line": {
@@ -158,7 +176,7 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
       // -----
       const orders = paying.orders.flatMap((order) => {
         if (!paid.has(order.id) || dueOf(order) > 0) return [order];
-        return order.passport === null || order.passport.roundOver ? [] : [{ ...order, closed: true }];
+        return order.passport === null || isRoundOver(order.passport.state) ? [] : [{ ...order, closed: true }];
       });
       return { ...paying, orders };
     }

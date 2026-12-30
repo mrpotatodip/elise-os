@@ -10,6 +10,7 @@ import type { AppDeps } from "#/lib/app-deps";
 import { dbQuery, NotFound } from "#/lib/effect-runner";
 import type { WriteError } from "#/lib/write-query";
 import { quickAddCustomerSvc } from "#/modules/customers/handlers";
+import { applyGolfCommandSvc, isGolfCommand } from "#/modules/golf/handlers";
 import { sellBundleSvc } from "#/modules/orders/handlers/bundles-svc";
 import {
   moveOrderLineSvc,
@@ -100,6 +101,7 @@ export const applyCommandSvc = (
   staff: StaffContext,
   command: SyncCommand,
 ): Effect.Effect<string[], WriteError> => {
+  if (isGolfCommand(command)) return applyGolfCommandSvc(deps, tx, terminal, staff, command);
   const { commandId } = command;
   switch (command.type) {
     case "shift.open":

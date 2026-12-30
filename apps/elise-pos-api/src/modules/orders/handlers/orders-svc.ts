@@ -30,7 +30,10 @@ export const openOrderSvc = (
   tx: Tx,
   terminal: TerminalRef,
   staff: StaffContext,
-  body: OpenOrderBody,
+  // -----
+  // `orderType` is a module's to set: no request carries it (ADR 0024).
+  // -----
+  body: OpenOrderBody & { readonly orderType?: string },
 ): Effect.Effect<Order, WriteError> =>
   Effect.gen(function* () {
     const code = yield* dbQuery(() => findTerminalCode(tx, terminal));
@@ -57,7 +60,8 @@ export const openOrderSvc = (
     };
     yield* writeQuery(() => insertOrder(tx, terminal.tenantId, order));
     const opened = yield* findOwnOrder(tx, terminal, body.id);
-    if (opened === null || opened.terminalId !== terminal.id || opened.number !== body.number) {
+    const same = opened?.number === body.number && opened.orderType === (body.orderType ?? null);
+    if (opened === null || opened.terminalId !== terminal.id || !same) {
       return yield* new Refused({ status: 409, code: "ORDER_ID_TAKEN", message: "An order has this ID" });
     }
     return yield* readOrder(tx, terminal, opened);

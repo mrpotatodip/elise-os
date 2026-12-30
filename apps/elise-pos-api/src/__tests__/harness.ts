@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { PGlite } from "@electric-sql/pglite";
 import { idAt, parseInstant, parseLocalTime, parseTimeZone } from "@repo/core";
-import { createTenant, schema } from "@repo/db";
+import { createTenant, schema, type ModuleName } from "@repo/db";
 import { hashPassword } from "better-auth/crypto";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -51,7 +51,7 @@ export async function openTestApp(addRoutes: (app: ReturnType<typeof buildApp>) 
     return result;
   };
 
-  const addTenant = async (name: string, email: string) => {
+  const addTenant = async (name: string, email: string, modules: ModuleName[] = ["pos"]) => {
     const tenantId = newId<"Tenant">();
     const storeId = newId<"Store">();
     const managerId = newId<"Staff">();
@@ -66,7 +66,7 @@ export async function openTestApp(addRoutes: (app: ReturnType<typeof buildApp>) 
         timezone: parseTimeZone("Asia/Manila"),
         dayCutoff: parseLocalTime(240),
       },
-      modules: ["pos"],
+      modules,
       pos: { standardPriceListId: newId<"PriceList">(), counterChannelId: newId<"Channel">() },
       manager: {
         partyId: managerId,

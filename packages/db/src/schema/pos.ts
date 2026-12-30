@@ -376,6 +376,10 @@ export const posOrders = pgTable(
     openedAt: timestamp({ withTimezone: true }).notNull(),
     linkedOrderId: uuid(),
     externalId: text(),
+    // -----
+    // The module's preset the order was opened as (ADR 0024).
+    // -----
+    orderType: text(),
     voidedBy: uuid(),
     voidedAt: timestamp({ withTimezone: true }),
   },

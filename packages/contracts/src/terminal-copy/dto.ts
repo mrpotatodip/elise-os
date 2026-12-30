@@ -7,6 +7,7 @@ import { CustomerGroupSchema } from "../customer-group/index.ts";
 import { ModifierGroupSchema } from "../modifier-group/index.ts";
 import { OrderGroupSchema, OrderSchema } from "../order/index.ts";
 import { PartyKindSchema } from "../party/index.ts";
+import { GolfCopySchema } from "../passport/index.ts";
 import { PriceListSchema } from "../price-list/index.ts";
 import { PriceRowSchema } from "../price-row/index.ts";
 import { ProductSchema } from "../product/index.ts";
@@ -80,6 +81,10 @@ export const TerminalCopySchema = z.object({
   customerGroups: z.array(CustomerGroupSchema),
   customers: z.array(CopyCustomerSchema),
   staff: z.array(CopyStaffSchema),
+  // -----
+  // Null while the golf module is off.
+  // -----
+  golf: GolfCopySchema.nullable().default(null),
 });
 
 export type TerminalCopy = z.infer<typeof TerminalCopySchema>;

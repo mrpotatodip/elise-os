@@ -1,3 +1,4 @@
+import type { ModuleName } from "@repo/db";
 import { OrderSchema, SyncAnswerSchema, TenderTypeSchema } from "@repo/contracts";
 import { expect } from "vitest";
 import { z } from "zod";
@@ -36,9 +37,9 @@ export const make = async (manager: Manager, path: string, body: Body) => {
 // -----
 // A tenant with one SKU priced 1000, a cash tender and a cashier.
 // -----
-export const newBusiness = async (test: TestApp, name: string) => {
+export const newBusiness = async (test: TestApp, name: string, modules?: ModuleName[]) => {
   const email = `${name.toLowerCase()}@example.com`;
-  const tenant: Tenant = await test.addTenant(name, email);
+  const tenant: Tenant = await test.addTenant(name, email, modules);
   const manager = await signedIn(test, tenant, email);
   const cashier = await addStaff(manager, tenant, "Cora", [tenant.storeId]);
   const categoryId = await make(manager, "/pos/categories", { name: "Goods" });

@@ -111,6 +111,7 @@ export const OrderSchema = z.object({
   channelId: z.uuid(),
   linkedOrderId: z.uuid().nullable(),
   externalId: z.string().nullable().default(null),
+  type: z.string().nullable().default(null),
   openedBy: z.uuid(),
   openedAt: z.iso.datetime(),
   total: z.int(),

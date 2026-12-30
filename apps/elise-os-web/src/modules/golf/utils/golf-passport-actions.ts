@@ -1,0 +1,49 @@
+import type { Holes, SyncCommand, TerminalCopy } from "@repo/contracts";
+import { businessDateOf, parseInstant, parseLocalTime, parseTimeZone } from "@repo/core";
+import { nextPassportCount, passportNumber, type PassportCount } from "@repo/golf";
+
+export type PassportDetails = {
+  readonly playerId: string;
+  readonly paperSerial: string;
+  readonly holes: Holes | null;
+  readonly cartNumber: string | null;
+  readonly teeTime: number | null;
+};
+
+export type PassportAction = PassportDetails & { readonly type: "passport.open"; readonly orderId: string };
+
+// -----
+// What the register shows of an order's passport.
+// -----
+export type TillPassport = { readonly number: string; readonly paperSerial: string };
+
+export const NO_PASSPORTS: PassportCount = { date: "", count: 0 };
+
+export const passportIn = (copy: TerminalCopy, orderId: string): TillPassport | null => {
+  const passport = copy.golf?.passports.find((each) => each.orderId === orderId);
+  return passport === undefined ? null : { number: passport.number, paperSerial: passport.paperSerial };
+};
+
+export const queuedPassport = ({ body }: Extract<SyncCommand, { type: "golf.open_passport" }>): TillPassport => ({
+  number: body.passportNumber,
+  paperSerial: body.paperSerial,
+});
+
+// -----
+// Only the passports this terminal knows of. The server refuses a serial that
+// another terminal took since the last copy.
+// -----
+export const serialHolder = (passports: readonly TillPassport[], paperSerial: string) => {
+  const wanted = paperSerial.trim().toLowerCase();
+  return passports.find((passport) => passport.paperSerial.toLowerCase() === wanted) ?? null;
+};
+
+export const nextPassport = (copy: TerminalCopy, last: PassportCount, terminalCode: string, at: number) => {
+  const clock = {
+    timezone: parseTimeZone(copy.store.timezone),
+    dayCutoff: parseLocalTime(copy.store.dayCutoffMinutes),
+  };
+  const date = businessDateOf(parseInstant(at), clock);
+  const count = nextPassportCount(last, date);
+  return { count, number: passportNumber(date, terminalCode, count.count) };
+};

@@ -11,6 +11,7 @@ import auth from "#/modules/auth";
 import catalogue from "#/modules/catalogue";
 import customerGroups from "#/modules/customer-groups";
 import customers, { tillCustomers } from "#/modules/customers";
+import golf from "#/modules/golf";
 import invites from "#/modules/invites";
 import me from "#/modules/me";
 import orders from "#/modules/orders";
@@ -79,6 +80,8 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/terminal/customers", tillCustomers);
   app.use("/terminal/tender-types/*", terminalStaff, requireModule("pos"));
   app.route("/terminal", tillTenderTypes);
+  app.use("/terminal/golf/*", terminalStaff, requireModule("pos"), requireModule("golf"));
+  app.route("/terminal", golf);
   app.use("/terminal/copy", requireTerminalModule("pos"));
   app.route("/terminal", terminalCopy);
   app.use("/terminal/sync", requireTerminalModule("pos"));

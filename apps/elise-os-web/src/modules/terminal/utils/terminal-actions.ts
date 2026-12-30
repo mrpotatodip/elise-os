@@ -2,6 +2,8 @@ import { SyncCommandSchema, type TenderType, type TerminalCopy } from "@repo/con
 import { idAt, parseInstant } from "@repo/core";
 import { checkPicks, checkSale, meetsCustomerRule } from "@repo/pos";
 
+import { nextPassport, serialHolder, type PassportAction } from "#/modules/golf";
+
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 import { skuName } from "./terminal-catalogue.ts";
 import type { Till } from "./terminal-device-store.ts";
@@ -29,7 +31,8 @@ export type TillAction =
       readonly externalId: string;
     }
   | { readonly type: "item.add"; readonly orderId: string; readonly skuId: string; readonly choiceIds: string[] }
-  | { readonly type: "cash.pay"; readonly orderId: string; readonly tendered: number };
+  | { readonly type: "cash.pay"; readonly orderId: string; readonly tendered: number }
+  | PassportAction;
 
 export type Signer = { readonly staffId: string; readonly terminalCode: string };
 
@@ -141,8 +144,22 @@ const freeExternalId = (view: TillView, typed: string) => {
   return externalId;
 };
 
-const draft = (copy: TerminalCopy, view: TillView, action: TillAction, number: string, at: number) => {
+const openPassport = (view: TillView, action: PassportAction, number: string, passportNumber: string) => {
+  const passports = view.orders.flatMap((order) => (order.passport === null ? [] : [order.passport]));
+  const holder = serialHolder(passports, action.paperSerial);
+  if (holder !== null) throw new TillRefusal(`Passport ${holder.number} already has this paper serial`);
+  const { type: _type, orderId, ...details } = action;
+  const body = { ...details, id: orderId, number, passportNumber };
+  return { label: `Open passport ${passportNumber}`, type: "golf.open_passport" as const, body };
+};
+
+type NextNumbers = { readonly order: string; readonly passport: string };
+
+const draft = (copy: TerminalCopy, view: TillView, action: TillAction, next: NextNumbers, at: number) => {
+  const number = next.order;
   switch (action.type) {
+    case "passport.open":
+      return openPassport(view, action, number, next.passport);
     case "shift.open":
       return {
         label: "Open shift",
@@ -190,11 +207,14 @@ export const queueAction =
     const { copy, queue, revoked } = till;
     if (revoked) throw new TillRefusal("A manager revoked this terminal");
     if (copy === null) throw new TillRefusal("This terminal has no terminal copy yet");
-    const opening = action.type === "order.open";
+    const opening = action.type === "order.open" || action.type === "passport.open";
     const counter = opening ? till.counter + 1 : till.counter;
     const view = tillView(copy, queue);
     const known = { ...copy, customers: view.customers };
-    const { label, ...sent } = draft(known, view, action, orderNumber(terminalCode, counter), at);
+    const passport = nextPassport(copy, till.passportCount, terminalCode, at);
+    const next = { order: orderNumber(terminalCode, counter), passport: passport.number };
+    const { label, ...sent } = draft(known, view, action, next, at);
+    const passportCount = action.type === "passport.open" ? passport.count : till.passportCount;
     const envelope = { commandId: newId(), staffId, at: new Date(at).toISOString() };
     const entry: QueueEntry = {
       command: SyncCommandSchema.parse({ ...envelope, ...sent }),
@@ -205,5 +225,5 @@ export const queueAction =
       inCopy: false,
       seen: false,
     };
-    return { copy, queue: [...queue, entry], counter, revoked };
+    return { copy, queue: [...queue, entry], counter, passportCount, revoked };
   };

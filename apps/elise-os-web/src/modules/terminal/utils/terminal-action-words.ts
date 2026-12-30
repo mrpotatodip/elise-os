@@ -16,6 +16,9 @@ const REASONS = new Map([
   ["LINKED_ORDER", "the order was closed, so it went on a linked order"],
   ["PAYMENT_UNALLOCATED", "part of the payment became store credit"],
   ["SHIFT_MISSING", "it went in the open shift"],
+  ["PAPER_SERIAL_TAKEN", "another passport already had this paper serial"],
+  ["PASSPORT_NUMBER_TAKEN", "another passport already had this number"],
+  ["MODULE_OFF", "the module is off for this business"],
 ]);
 
 const reason = (code: string) => REASONS.get(code) ?? code;

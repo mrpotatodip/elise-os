@@ -4,6 +4,7 @@ export * from "./connect.ts";
 export * from "./create-tenant.ts";
 export * from "./customer-groups.ts";
 export * from "./database.ts";
+export * from "./golf.ts";
 export * from "./invites.ts";
 export { createLogin, type NewLogin } from "./logins.ts";
 export * from "./modules.ts";

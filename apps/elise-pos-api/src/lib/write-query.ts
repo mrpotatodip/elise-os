@@ -39,6 +39,8 @@ const REFUSALS: ReadonlyMap<string, { readonly code: string; readonly message: s
   ["pos_shifts_open_per_terminal", { code: "SHIFT_ALREADY_OPEN", message: "This terminal already has an open shift" }],
   ["pos_tender_types_tenantId_key_unique", { code: "TENDER_TYPE_KEY_TAKEN", message: "A tender type has this key" }],
   ["pos_payments_tenant_id_id_pk", { code: "PAYMENT_ID_TAKEN", message: "A payment has this ID" }],
+  ["golf_passports_paper_serial", { code: "PAPER_SERIAL_TAKEN", message: "A passport has this paper serial" }],
+  ["golf_passports_number", { code: "PASSPORT_NUMBER_TAKEN", message: "A passport has this number" }],
 ]);
 
 // -----

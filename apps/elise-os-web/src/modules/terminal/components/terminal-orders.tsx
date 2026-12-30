@@ -1,26 +1,45 @@
 import type { TerminalCopy } from "@repo/contracts";
-import { useState } from "react";
+import { Plus } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
 import { Button } from "#/components/ui/button";
+import { Input } from "#/components/ui/input";
 import { Select } from "#/components/ui/select";
+import { cn } from "#/lib/cn";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { newId } from "../utils/terminal-actions.ts";
+import { skuName, tillItems } from "../utils/terminal-catalogue.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
 import { dueOf, type TillOrder } from "../utils/terminal-view.ts";
+import { TerminalItems } from "./terminal-items.tsx";
 import { TerminalOrder } from "./terminal-order.tsx";
+import { TerminalScreen } from "./terminal-screen.tsx";
 
 export type TerminalOrdersProps = {
   readonly copy: TerminalCopy;
   readonly orders: readonly TillOrder[];
   readonly queue: TerminalQueue;
+  readonly account: ReactNode;
+  readonly problem: ReactNode;
+  readonly onEndShift: () => void;
 };
 
-export function TerminalOrders({ copy, orders, queue }: TerminalOrdersProps) {
+const unitsOf = (order: TillOrder, skuId?: string) =>
+  order.lines
+    .filter((line) => line.status === "active" && (skuId === undefined || line.skuId === skuId))
+    .reduce((sum, line) => sum + line.quantity, 0);
+
+export function TerminalOrders({ copy, orders, queue, account, problem, onEndShift }: TerminalOrdersProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [customerId, setCustomerId] = useState("");
+  const [search, setSearch] = useState("");
   const [change, setChange] = useState<number | null>(null);
   const order = orders.find((each) => each.id === chosen);
+  const nameOf = (each: TillOrder) =>
+    copy.customers.find((customer) => customer.id === each.customerId)?.name ?? "Walk-in";
+  const wanted = search.trim().toLowerCase();
+  const found = orders.filter((each) => `${each.number} ${nameOf(each)}`.toLowerCase().includes(wanted));
   const choose = (orderId: string | null) => {
     setChange(null);
     setChosen(orderId);
@@ -28,57 +47,113 @@ export function TerminalOrders({ copy, orders, queue }: TerminalOrdersProps) {
   const openOrder = () => {
     const orderId = newId();
     const action = { type: "order.open" as const, orderId, customerId: customerId === "" ? null : customerId };
+    setSearch("");
     queue.mutate(action, { onSuccess: () => choose(orderId) });
   };
 
   return (
-    <div className="space-y-4">
-      {change === null ? null : (
-        <p role="status" className="text-3xl font-bold">
-          Change {formatAmount(change)}
-        </p>
-      )}
-      {copy.customers.length === 0 ? null : (
-        <label className="block space-y-2">
-          <span className="block font-medium">Customer</span>
-          <Select value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
-            <option value="">No customer</option>
-            {copy.customers.map((customer) => (
-              <option key={customer.id} value={customer.id}>
-                {customer.name}
-              </option>
+    <TerminalScreen
+      account={account}
+      problem={problem}
+      toolbar={
+        <>
+          <Input
+            type="search"
+            className="w-56"
+            aria-label="Find order"
+            placeholder="Find order"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <Button variant="secondary" disabled={queue.isPending} onClick={openOrder}>
+            <Plus aria-hidden className="size-4" />
+            New order
+          </Button>
+        </>
+      }
+    >
+      <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_22rem] lg:overflow-hidden">
+        <section aria-label="Open orders" className="flex min-h-0 flex-col gap-3 p-4 lg:p-6">
+          <h2 className="text-xl font-semibold">Open orders</h2>
+          {copy.customers.length === 0 ? null : (
+            <label className="block space-y-1">
+              <span className="block text-sm font-medium">Customer</span>
+              <Select value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
+                <option value="">No customer</option>
+                {copy.customers.map((customer) => (
+                  <option key={customer.id} value={customer.id}>
+                    {customer.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          )}
+          <ul className="-mx-6 grid min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-y-auto px-6 pt-1 pb-8">
+            {found.map((each) => (
+              <li key={each.id}>
+                <button
+                  type="button"
+                  aria-label={`${each.number} · ${formatAmount(dueOf(each))}`}
+                  aria-pressed={each.id === chosen}
+                  className={cn(
+                    "grid w-full gap-0.5 rounded-xl border bg-muted/40 p-3 text-left focus-visible:outline-2 focus-visible:outline-ring",
+                    each.id === chosen &&
+                      "border-transparent bg-card shadow-[0_0_0_1px_oklch(0_0_0/0.12),0_10px_24px_-4px_oklch(0_0_0/0.45)] dark:bg-secondary",
+                  )}
+                  onClick={() => choose(each.id)}
+                >
+                  <span className="truncate text-[15px] font-semibold">{nameOf(each)}</span>
+                  <span className="truncate text-xs text-muted-foreground">{each.number}</span>
+                  <span className="text-[15px] font-semibold tabular-nums">{formatAmount(dueOf(each))}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {unitsOf(each) === 1 ? "1 item" : `${unitsOf(each)} items`}
+                  </span>
+                </button>
+              </li>
             ))}
-          </Select>
-        </label>
-      )}
-      <Button className="w-full" disabled={queue.isPending} onClick={openOrder}>
-        New order
-      </Button>
-      <ul className="grid grid-cols-2 gap-3">
-        {orders.map((each) => (
-          <li key={each.id}>
-            <Button
-              variant={each.id === chosen ? "primary" : "secondary"}
-              className="w-full"
-              onClick={() => choose(each.id)}
-            >
-              {`${each.number} · ${formatAmount(dueOf(each))}`}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {order === undefined ? null : (
-        <TerminalOrder
-          key={order.id}
-          copy={copy}
-          order={order}
-          queue={queue}
-          onPaid={(given) => {
-            setChosen(null);
-            setChange(given);
-          }}
-        />
-      )}
-    </div>
+          </ul>
+          <Button variant="ghost" onClick={onEndShift}>
+            End shift
+          </Button>
+        </section>
+        <section aria-label="Items" className="flex min-h-0 flex-col gap-3 p-4 lg:p-6">
+          <h2 className="text-xl font-semibold">Items</h2>
+          {order === undefined ? (
+            <p className="text-muted-foreground">Choose an order, or open a new one, to add items.</p>
+          ) : (
+            <TerminalItems
+              key={order.id}
+              categories={copy.catalogue.categories}
+              items={tillItems(copy, order, Date.now())}
+              names={(skuId) => skuName(copy, skuId)}
+              sold={(skuId) => unitsOf(order, skuId)}
+              pending={queue.isPending}
+              onAdd={(skuId, choiceIds) => queue.mutate({ type: "item.add", orderId: order.id, skuId, choiceIds })}
+            />
+          )}
+        </section>
+        <aside className="flex min-h-0 flex-col border-t bg-card lg:border-t-0 lg:border-l">
+          {change === null ? null : (
+            <p role="status" className="p-5 text-3xl font-semibold tabular-nums">
+              Change {formatAmount(change)}
+            </p>
+          )}
+          {order === undefined ? (
+            <p className="p-5 text-muted-foreground">No order selected.</p>
+          ) : (
+            <TerminalOrder
+              key={order.id}
+              copy={copy}
+              order={order}
+              queue={queue}
+              onPaid={(given) => {
+                setChosen(null);
+                setChange(given);
+              }}
+            />
+          )}
+        </aside>
+      </div>
+    </TerminalScreen>
   );
 }

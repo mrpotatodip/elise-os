@@ -20,26 +20,37 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
   const queue = till.queue;
   const unsent = queue.filter((entry) => entry.status === "waiting").length;
   const revoked = till.revoked === true;
-  const problem = sync.error !== null && codeOf(sync.error) !== "OFFLINE" ? sync.error.message : null;
+  const offline = sync.error !== null && codeOf(sync.error) === "OFFLINE";
+  const problem =
+    sync.error === null || offline ? null : (
+      <p role="alert" className="px-5 py-2 text-destructive">
+        The queue could not be sent: {sync.error.message}
+      </p>
+    );
+
+  if (staff !== null && !revoked) {
+    return (
+      <TerminalSignedIn
+        pairing={pairing}
+        staff={staff}
+        offline={offline}
+        problem={problem}
+        onSeen={markSeen.mutate}
+        onSignOut={() => setStaff(null)}
+      />
+    );
+  }
 
   return (
-    <section className="w-full max-w-2xl space-y-6">
+    <section className="w-full max-w-2xl space-y-6 p-[max(1.5rem,env(safe-area-inset-bottom))]">
       <TerminalHeader pairing={pairing} />
-      {problem === null || revoked ? null : (
-        <p role="alert" className="text-destructive">
-          The queue could not be sent: {problem}
-        </p>
-      )}
+      {problem}
       {revoked ? (
         <TerminalUnpaired unsent={unsent} />
-      ) : staff === null ? (
-        <TerminalSignIn pairing={pairing} unsent={unsent} onSignedIn={setStaff} />
       ) : (
-        <TerminalSignedIn pairing={pairing} staff={staff} onSignOut={() => setStaff(null)} />
+        <TerminalSignIn pairing={pairing} unsent={unsent} onSignedIn={setStaff} />
       )}
-      {queue.length === 0 ? null : (
-        <TerminalActions queue={queue} onSeen={staff === null || revoked ? null : markSeen.mutate} />
-      )}
+      {queue.length === 0 ? null : <TerminalActions queue={queue} onSeen={null} />}
     </section>
   );
 }

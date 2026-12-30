@@ -31,7 +31,7 @@ export function TerminalMain({ send, databases, locks }: TerminalMainProps) {
   return (
     <QueryClientProvider client={queryClient}>
       <TerminalDeviceContext value={device}>
-        <main className="mx-auto flex min-h-dvh w-full max-w-2xl touch-manipulation flex-col items-center justify-center p-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <main className="flex min-h-dvh w-full touch-manipulation flex-col items-center justify-center">
           <Suspense fallback={<p role="status">Loading…</p>}>
             <TerminalView />
           </Suspense>
@@ -43,7 +43,12 @@ export function TerminalMain({ send, databases, locks }: TerminalMainProps) {
 
 function TerminalView() {
   const pairing = useSuspenseTerminalPairing();
-  if (pairing === null) return <TerminalPairing />;
-  if (pairing === "unreadable") return <TerminalStranded />;
+  if (pairing === null || pairing === "unreadable") {
+    return (
+      <div className="flex w-full max-w-2xl flex-col items-center p-6">
+        {pairing === null ? <TerminalPairing /> : <TerminalStranded />}
+      </div>
+    );
+  }
   return <TerminalPaired key={pairing.terminal.id} pairing={pairing} />;
 }

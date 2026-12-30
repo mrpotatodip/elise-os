@@ -7,6 +7,7 @@ export type TillItem = {
   readonly skuId: string;
   readonly name: string;
   readonly price: number;
+  readonly categoryId: string;
   readonly groups: TerminalCopy["catalogue"]["modifierGroups"];
 };
 
@@ -29,6 +30,8 @@ export function tillItems(copy: TerminalCopy, order: TillOrder, at: number): Til
     const price = prices.price(sku.id);
     if (price === null) return [];
     const groups = modifierGroups.filter((group) => product.modifierGroupIds.includes(group.id));
-    return [{ skuId: sku.id, name: skuName(copy, sku.id), price: price.unitPrice, groups }];
+    return [
+      { skuId: sku.id, name: skuName(copy, sku.id), price: price.unitPrice, categoryId: product.categoryId, groups },
+    ];
   });
 }

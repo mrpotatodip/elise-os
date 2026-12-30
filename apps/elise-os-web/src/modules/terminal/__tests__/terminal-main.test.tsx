@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { fakeLocks } from "./fake-locks.ts";
+import { signOut } from "./till.ts";
 
 afterEach(cleanup);
 
@@ -68,8 +69,9 @@ describe("staff PIN sign-in", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Ana Reyes/u }));
     enterPin("4821");
     expect(await screen.findByRole("heading", { name: "Ana Reyes is signed in" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(await screen.findByRole("button", { name: /Ana Reyes/u })).toBeTruthy();
+    await screen.findByRole("button", { name: "Open shift" });
+    await signOut();
+    expect(await screen.findByRole("button", { name: /Ana Reyes$/u })).toBeTruthy();
   });
 });
 

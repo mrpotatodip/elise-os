@@ -11,6 +11,7 @@ import type { WriteError } from "#/lib/write-query";
 import { setBagTagSvc } from "./bag-tag-svc";
 import { lendLockerKeySvc, loseLockerKeySvc, returnLockerKeySvc } from "./locker-key-svc";
 import { openPassportSvc, setCaddieSvc } from "./passport-svc";
+import { setRatingSvc, setRoundSvc } from "./round-svc";
 
 export type GolfCommand = Extract<SyncCommand, { type: `golf.${string}` }>;
 
@@ -82,5 +83,11 @@ export const applyGolfCommandSvc = (
         const charge = sellLostKey(tx, terminal, orderId, body, sell);
         return yield* loseLockerKeySvc(deps, tx, terminal, staff, orderId, loanId, charge);
       }
+      case "golf.set_round":
+        yield* setRoundSvc(tx, terminal, staff, command.orderId, command.body);
+        return [];
+      case "golf.set_rating":
+        yield* setRatingSvc(tx, terminal, staff, command.orderId, command.body);
+        return [];
     }
   });

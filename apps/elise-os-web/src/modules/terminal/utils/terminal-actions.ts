@@ -6,11 +6,15 @@ import {
   bagTagCommand,
   lockerKeyDraft,
   LockerKeyRefusal,
+  mayMarkRounds,
   nextPassport,
+  roundCommand,
+  roundRefusal,
   serialHolder,
   type BagTagAction,
   type LockerKeyAction,
   type PassportAction,
+  type RoundAction,
 } from "#/modules/golf";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
@@ -52,7 +56,8 @@ export type TillAction =
   | { readonly type: "order.void"; readonly orderId: string; readonly reason: string }
   | PassportAction
   | BagTagAction
-  | LockerKeyAction;
+  | LockerKeyAction
+  | RoundAction;
 
 export type Signer = { readonly staffId: string; readonly terminalCode: string };
 
@@ -95,6 +100,7 @@ const addItem = (
   { skuId, choiceIds, note }: Extract<TillAction, { type: "item.add" }>,
   at: number,
 ) => {
+  if (order.voided) throw new TillRefusal("This order is void");
   const sku = copy.catalogue.skus.find((each) => each.id === skuId);
   if (sku === undefined) throw new TillRefusal("That item is not in the terminal copy");
   const prices = orderPrices(copy, order, at);
@@ -214,6 +220,13 @@ const setCaddie = (order: TillOrder, caddieId: string) => {
   return { label, type: "golf.set_caddie" as const, orderId: order.id, body: { caddieId } };
 };
 
+const markRound = (order: TillOrder, action: RoundAction) => {
+  if (order.passport === null) throw new TillRefusal("That order is not a passport");
+  const refusal = roundRefusal(order.passport, action);
+  if (refusal !== null) throw new TillRefusal(refusal);
+  return roundCommand(order.passport, action);
+};
+
 const openPassport = (
   view: TillView,
   action: Extract<PassportAction, { type: "passport.open" }>,
@@ -254,6 +267,9 @@ const draft = (copy: TerminalCopy, view: TillView, action: TillAction, next: Nex
       return setCaddie(orderIn(view, action.orderId), action.caddieId);
     case "passport.tag":
       return setBagTag(view, action);
+    case "passport.set_round":
+    case "passport.set_rating":
+      return markRound(orderIn(view, action.orderId), action);
     case "shift.open":
       return {
         label: "Open shift",
@@ -309,6 +325,8 @@ export const queueAction =
     const { copy, queue, revoked } = till;
     if (revoked) throw new TillRefusal("A manager revoked this terminal");
     if (copy === null) throw new TillRefusal("This terminal has no terminal copy yet");
+    const marking = action.type === "passport.set_round" || action.type === "passport.set_rating";
+    if (marking && !mayMarkRounds(copy, staffId)) throw new TillRefusal("Your permission role does not allow this");
     const opening = action.type === "order.open" || action.type === "passport.open";
     const counter = opening ? till.counter + 1 : till.counter;
     const view = tillView(copy, queue);

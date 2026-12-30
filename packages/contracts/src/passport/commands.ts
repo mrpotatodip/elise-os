@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { SetCaddieBodySchema } from "../caddie/index.ts";
 import { syncEnvelope } from "../sync/envelope.ts";
-import { OpenPassportBodySchema, SetBagTagBodySchema } from "./dto.ts";
+import { OpenPassportBodySchema, SetBagTagBodySchema, SetRatingBodySchema, SetRoundBodySchema } from "./dto.ts";
 import { LendLockerKeyBodySchema, LostKeyLineBodySchema } from "./locker-key.ts";
 
 const onPassport = { ...syncEnvelope, orderId: z.uuidv7() };
@@ -27,5 +27,17 @@ export const GOLF_SYNC_COMMANDS = [
     type: z.literal("golf.set_bag_tag"),
     orderId: z.uuidv7(),
     body: SetBagTagBodySchema,
+  }),
+  z.strictObject({
+    ...syncEnvelope,
+    type: z.literal("golf.set_round"),
+    orderId: z.uuidv7(),
+    body: SetRoundBodySchema,
+  }),
+  z.strictObject({
+    ...syncEnvelope,
+    type: z.literal("golf.set_rating"),
+    orderId: z.uuidv7(),
+    body: SetRatingBodySchema,
   }),
 ] as const;

@@ -11,6 +11,8 @@ import {
   openPassportAPI,
   setBagTagAPI,
   setCaddieAPI,
+  setRatingAPI,
+  setRoundAPI,
   setSkuChargeTypeAPI,
   setTerminalOutletAPI,
   updateCaddieAPI,
@@ -25,6 +27,8 @@ app.route("/", openPassportAPI);
 app.route("/", detailPassportAPI);
 app.route("/", setBagTagAPI);
 app.route("/", setCaddieAPI);
+app.route("/", setRoundAPI);
+app.route("/", setRatingAPI);
 app.route("/", lendLockerKeyAPI);
 app.route("/", closeLockerKeyAPI);
 

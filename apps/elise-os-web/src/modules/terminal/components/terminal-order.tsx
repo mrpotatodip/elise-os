@@ -3,7 +3,9 @@ import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
 
-import { GolfBagTagForm, GolfCaddieSelect, GolfLockerKey } from "#/modules/golf";
+import { isRoundOver } from "@repo/golf";
+
+import { GolfBagTagForm, GolfCaddieSelect, GolfLockerKey, GolfRound } from "#/modules/golf";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { cashTender, changeOf } from "../utils/terminal-actions.ts";
@@ -45,7 +47,7 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
   // -----
   // An order with any payment is never voided, nor are its lines (ADR 0018).
   // -----
-  const voidable = order.paid === 0;
+  const voidable = order.paid === 0 && !order.voided;
   const keep = () => setVoiding(null);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -60,10 +62,20 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
           <GolfCaddieSelect
             caddies={copy.golf.caddies}
             value={order.passport.caddieId ?? ""}
-            disabled={queue.isPending || order.passport.roundOver}
+            disabled={queue.isPending || isRoundOver(order.passport.state)}
             onChange={(caddieId) => {
               if (caddieId !== "") queue.mutate({ type: "passport.set_caddie", orderId: order.id, caddieId });
             }}
+          />
+        )}
+        {order.passport === null ? null : (
+          <GolfRound
+            state={order.passport.state}
+            holesPlayed={order.passport.holesPlayed}
+            rating={order.passport.rating}
+            pending={queue.isPending}
+            onMark={(body) => queue.mutate({ type: "passport.set_round", orderId: order.id, body })}
+            onRate={(rating) => queue.mutate({ type: "passport.set_rating", orderId: order.id, rating })}
           />
         )}
         {order.externalId === null ? null : (
@@ -129,6 +141,8 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
         )}
         {refusal !== null ? (
           <p role="alert">{refusal.message}</p>
+        ) : order.voided ? (
+          <p className="text-sm">This passport is void. End its round to free the bag tag.</p>
         ) : due <= 0 ? null : order.closed ? (
           <p className="text-sm">This passport is paid. Added items go on a linked order, to pay once they are sent.</p>
         ) : cashTender(copy) === null ? (

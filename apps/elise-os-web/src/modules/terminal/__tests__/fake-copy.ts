@@ -154,7 +154,15 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         paid: 0,
         lines: [],
       };
-      const round = { state: "checked_in" as const, holes, cartNumber, teeTime, caddieId };
+      const round = {
+        state: "checked_in" as const,
+        holes,
+        cartNumber,
+        teeTime,
+        caddieId,
+        holesPlayed: null,
+        rating: null,
+      };
       const passport = { orderId, number: passportNumber, paperSerial, playerId, round, lockerKey: null };
       const golf = {
         caddies: copy.golf?.caddies ?? [],
@@ -169,6 +177,15 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       if (copy.golf === null) return copy;
       const passports = copy.golf.passports.map((passport) =>
         passport.orderId === orderId ? { ...passport, round: { ...passport.round, ...body } } : passport,
+      );
+      return { ...copy, golf: { ...copy.golf, passports } };
+    }
+    case "golf.set_round":
+    case "golf.set_rating": {
+      if (copy.golf === null) return copy;
+      const marked = command.body;
+      const passports = copy.golf.passports.map((passport) =>
+        passport.orderId === command.orderId ? { ...passport, round: { ...passport.round, ...marked } } : passport,
       );
       return { ...copy, golf: { ...copy.golf, passports } };
     }
@@ -266,8 +283,15 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       );
       return { ...copy, openOrders };
     }
-    case "order.void":
-      return { ...copy, openOrders: copy.openOrders.filter((order) => order.id !== command.orderId) };
+    case "order.void": {
+      const openOrders = copy.openOrders.filter((order) => order.id !== command.orderId);
+      const passport = copy.golf?.passports.find((each) => each.orderId === command.orderId);
+      if (copy.golf === null || passport === undefined) return { ...copy, openOrders };
+      const voided = copy.openOrders
+        .filter((order) => order.id === command.orderId)
+        .map((order) => ({ ...order, status: "void" as const, paid: 0 }));
+      return { ...copy, openOrders, golf: { ...copy.golf, closedOrders: [...copy.golf.closedOrders, ...voided] } };
+    }
     case "order.void_line": {
       const { orderId, lineId, body } = command;
       const openOrders = copy.openOrders.map((order) => {

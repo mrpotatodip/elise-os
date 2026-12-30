@@ -74,7 +74,15 @@ describe("opening a passport", () => {
       number: body.passportNumber,
       paperSerial: "A-0001",
       playerId,
-      round: { state: "checked_in", holes: 18, cartNumber: "7", teeTime: 390, caddieId: null },
+      round: {
+        state: "checked_in",
+        holes: 18,
+        cartNumber: "7",
+        teeTime: 390,
+        caddieId: null,
+        holesPlayed: null,
+        rating: null,
+      },
       lockerKey: null,
     });
   });

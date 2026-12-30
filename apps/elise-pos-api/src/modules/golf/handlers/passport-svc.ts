@@ -8,8 +8,8 @@ import {
   isModuleOn,
   listActivePassports,
   listCaddies,
+  listClosedPassportOrders,
   listLockerKeys,
-  listPaidPassportOrders,
   setRoundCaddie,
   sumChargesByOrder,
 } from "@repo/db";
@@ -30,9 +30,9 @@ import { requireActiveCaddie } from "./caddie-svc";
 type LockerKeyRow = Awaited<ReturnType<typeof listLockerKeys>>[number];
 
 const toPassport = (row: PassportRow, keys: readonly LockerKeyRow[]): Passport => {
-  const { orderId, number, paperSerial, playerId, state, holes, cartNumber, teeTime, caddieId } = row;
+  const { orderId, number, paperSerial, playerId, holes, ...marked } = row;
   if (playerId === null) throw new Error("A passport's order has no customer");
-  const round = { state, holes: HolesSchema.nullable().parse(holes), cartNumber, teeTime, caddieId };
+  const round = { ...marked, holes: HolesSchema.nullable().parse(holes) };
   const key = keys.find((each) => each.orderId === orderId);
   const lockerKey = key === undefined ? null : { id: key.id, number: key.keyNumber, status: key.status };
   return { orderId, number, paperSerial, playerId, round, lockerKey };
@@ -117,7 +117,7 @@ export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCo
     if (!(yield* dbQuery(() => isModuleOn(tx, tenantId, "golf")))) return null;
     const caddies = yield* dbQuery(() => listCaddies(tx, tenantId));
     const rows = yield* dbQuery(() => listActivePassports(tx, tenantId, storeId));
-    const closed = yield* dbQuery(() => listPaidPassportOrders(tx, tenantId, storeId));
+    const closed = yield* dbQuery(() => listClosedPassportOrders(tx, tenantId, storeId));
     const paid = yield* dbQuery(() =>
       sumChargesByOrder(
         tx,

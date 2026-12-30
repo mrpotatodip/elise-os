@@ -15,6 +15,18 @@ const PassportNumberSchema = z
 export const RoundStateSchema = z.enum(["checked_in", "started", "finished", "partial", "cancelled"]);
 export const HolesSchema = z.union([z.literal(9), z.literal(18), z.literal(27), z.literal(36)]);
 
+export const RoundRatingSchema = z.enum(["poor", "fair", "good", "excellent"]);
+
+// -----
+// A round is marked with the state it moves to. `partial` says how far it got.
+// -----
+export const SetRoundBodySchema = z.discriminatedUnion("state", [
+  z.strictObject({ state: z.enum(["started", "finished", "cancelled"]) }),
+  z.strictObject({ state: z.literal("partial"), holesPlayed: z.int().min(1).max(35) }),
+]);
+
+export const SetRatingBodySchema = z.strictObject({ rating: RoundRatingSchema });
+
 // -----
 // `id` and `number` are the order's. A tee time is minutes after midnight.
 // -----
@@ -48,6 +60,8 @@ export const PassportSchema = z.object({
     cartNumber: z.string().nullable(),
     teeTime: z.int().nullable(),
     caddieId: z.uuid().nullable().default(null),
+    holesPlayed: z.int().nullable().default(null),
+    rating: RoundRatingSchema.nullable().default(null),
   }),
   // -----
   // The key that is out, else the last one lent.
@@ -56,7 +70,8 @@ export const PassportSchema = z.object({
 });
 
 // -----
-// `closedOrders` are the paid orders of passports whose round has not ended.
+// `closedOrders` are the paid and void orders of passports whose round has not
+// ended.
 // Ended caddies are there too, to name the one a round already has.
 // -----
 export const GolfCopySchema = z.object({
@@ -68,6 +83,9 @@ export const GolfCopySchema = z.object({
 
 export type RoundState = z.infer<typeof RoundStateSchema>;
 export type Holes = z.infer<typeof HolesSchema>;
+export type RoundRating = z.infer<typeof RoundRatingSchema>;
+export type SetRoundBody = z.infer<typeof SetRoundBodySchema>;
+export type SetRatingBody = z.infer<typeof SetRatingBodySchema>;
 export type OpenPassportBody = z.infer<typeof OpenPassportBodySchema>;
 export type PassportParam = z.infer<typeof PassportParamSchema>;
 export type SetBagTagBody = z.infer<typeof SetBagTagBodySchema>;

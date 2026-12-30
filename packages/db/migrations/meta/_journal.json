@@ -120,6 +120,13 @@
       "when": 1798628773072,
       "tag": "0016_keep_closed_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798636367847,
+      "tag": "0017_sign_in_tries",
+      "breakpoints": true
     }
   ]
 }

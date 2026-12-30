@@ -19,6 +19,7 @@ export * from "./staff.ts";
 export * from "./staff-tenants.ts";
 export * from "./stores.ts";
 export * from "./tender-types.ts";
+export * from "./terminal-copy.ts";
 export * from "./terminals.ts";
 export * from "./with-auth.ts";
 export * from "./with-tenant.ts";

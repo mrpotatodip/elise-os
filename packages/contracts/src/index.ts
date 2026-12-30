@@ -20,3 +20,4 @@ export * from "./store/index.ts";
 export * from "./tax-class/index.ts";
 export * from "./tender-type/index.ts";
 export * from "./terminal/index.ts";
+export * from "./terminal-copy/index.ts";

@@ -1,6 +1,6 @@
 import type { TerminalCopy } from "@repo/contracts";
 
-import { orderPrices } from "./terminal-pricing.ts";
+import { archivedSkuIds, orderPrices } from "./terminal-pricing.ts";
 import type { TillOrder } from "./terminal-view.ts";
 
 export type TillItem = {
@@ -24,12 +24,15 @@ export const skuName = ({ catalogue }: TerminalCopy, skuId: string) => {
 export function tillItems(copy: TerminalCopy, order: TillOrder, at: number): TillItem[] {
   const prices = orderPrices(copy, order, at);
   const { products, skus, modifierGroups } = copy.catalogue;
+  const archived = archivedSkuIds(copy);
   return skus.flatMap((sku) => {
     const product = products.find((each) => each.id === sku.productId);
-    if (product === undefined || product.archived || sku.archived || !sku.soldAlone || sku.openPrice) return [];
+    if (product === undefined || archived.has(sku.id) || !sku.soldAlone || sku.openPrice) return [];
     const price = prices.price(sku.id);
     if (price === null) return [];
-    const groups = modifierGroups.filter((group) => product.modifierGroupIds.includes(group.id));
+    const groups = modifierGroups
+      .filter((group) => product.modifierGroupIds.includes(group.id))
+      .map((group) => ({ ...group, choices: group.choices.filter((choice) => !archived.has(choice.skuId)) }));
     return [
       { skuId: sku.id, name: skuName(copy, sku.id), price: price.unitPrice, categoryId: product.categoryId, groups },
     ];

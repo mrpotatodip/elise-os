@@ -147,6 +147,26 @@ describe("a modifier group", () => {
     });
   });
 
+  it("is listed by name with its choices, and only to its own tenant", async () => {
+    const shop = await test.addTenant("Listing", "listing@example.com");
+    const writer = await signedIn(shop, "listing@example.com");
+    const { skuId } = await addOn(writer, "Ice");
+    const sugarId = await create(writer, "/pos/modifier-groups", { name: "Sugar", choices: [{ skuId }] });
+    const iceId = await create(writer, "/pos/modifier-groups", { name: "Ice", maxPicks: 2, choices: [{ skuId }] });
+    const choices = [{ id: expect.any(String), skuId }];
+    expect(await writer.call("GET", "/pos/modifier-groups")).toMatchObject({
+      status: 200,
+      body: {
+        data: [
+          { id: iceId, name: "Ice", required: false, minPicks: 0, maxPicks: 2, choices },
+          { id: sugarId, name: "Sugar", maxPicks: 1, choices },
+        ],
+      },
+    });
+    const listed = JSON.stringify((await session.call("GET", "/pos/modifier-groups")).body);
+    expect(listed).not.toContain(iceId);
+  });
+
   it.each([
     { rule: "optional with no minimum", required: false, minPicks: 0, maxPicks: 3 },
     { rule: "required with a minimum equal to the maximum", required: true, minPicks: 2, maxPicks: 2 },
@@ -254,6 +274,15 @@ describe("another tenant's catalogue IDs answer not found", () => {
     },
   ])("on $route", async ({ send }) => {
     expect(await send()).toEqual(notFound);
+  });
+
+  it.each([
+    ["/pos/categories", "category"],
+    ["/pos/tax-classes", "tax"],
+  ])("and their rows are not in my list at %s", async (path, noun) => {
+    const listed = JSON.stringify((await session.call("GET", path)).body);
+    expect(listed).toContain(`Mine ${noun}`);
+    expect(listed).not.toContain(`Theirs ${noun}`);
   });
 
   it("and leave no row behind", async () => {

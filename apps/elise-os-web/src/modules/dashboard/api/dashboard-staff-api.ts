@@ -1,0 +1,37 @@
+import {
+  AcknowledgedSchema,
+  ChangeStaffBodySchema,
+  CreateStaffBodySchema,
+  EndStaffBodySchema,
+  SetStaffPinBodySchema,
+  StaffListItemSchema,
+  StaffSchema,
+  type ChangeStaffBody,
+  type CreateStaffBody,
+} from "@repo/contracts";
+
+import { apiClient, json } from "#/lib/api-client";
+
+export const dashboardStaffApi = (send: typeof fetch) => {
+  const api = apiClient(send);
+  return {
+    list: () => api(StaffListItemSchema.array(), "/staff"),
+    addStaff: (body: CreateStaffBody) =>
+      api(StaffSchema, "/staff", json("POST", JSON.stringify(CreateStaffBodySchema.parse(body)))),
+    changeStaff: (staffId: string, body: ChangeStaffBody) =>
+      api(StaffSchema, `/staff/${staffId}`, json("PATCH", JSON.stringify(ChangeStaffBodySchema.parse(body)))),
+    endStaff: (staffId: string) =>
+      api(
+        StaffSchema,
+        `/staff/${staffId}`,
+        json("PATCH", JSON.stringify(EndStaffBodySchema.parse({ status: "ended" }))),
+      ),
+    setStaffPin: (staffId: string, pin: string) =>
+      api(
+        AcknowledgedSchema,
+        `/staff/${staffId}/pin`,
+        json("PUT", JSON.stringify(SetStaffPinBodySchema.parse({ pin }))),
+      ),
+    unlockStaffPin: (staffId: string) => api(AcknowledgedSchema, `/staff/${staffId}/pin-lock`, { method: "DELETE" }),
+  };
+};

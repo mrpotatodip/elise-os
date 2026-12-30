@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import {
   createInviteAPI,
   createStaffAPI,
+  listStaffAPI,
   setStaffPinAPI,
   unlockStaffPinAPI,
   updateStaffAPI,
@@ -10,6 +11,7 @@ import {
 import type { AppEnv } from "#/types/app-env";
 
 const app = new Hono<AppEnv>();
+app.route("/", listStaffAPI);
 app.route("/", createStaffAPI);
 app.route("/", setStaffPinAPI);
 app.route("/", updateStaffAPI);

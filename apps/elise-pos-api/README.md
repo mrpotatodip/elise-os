@@ -10,13 +10,13 @@ The migrations make the roles `elise_app`, `elise_auth`, `elise_owner` and `elis
 |---|---|---|
 | Tenant requests | `elise_app` | The `HYPERDRIVE` binding |
 | Sign-in and sessions | `elise_auth` | The `HYPERDRIVE_AUTH` binding |
-| `create-tenant` | `elise_platform` | `PLATFORM_DATABASE_URL` |
+| `create-tenant`, `reset-password` | `elise_platform` | `PLATFORM_DATABASE_URL` |
 
 Keep query caching off on both Hyperdrive configs.
 
 ## Local development
 
-Put `AUTH_SECRET` and `API_URL` in `.dev.vars` (see `.env.schema`), point the two `localConnectionString` users in `wrangler.jsonc` at your database, then:
+Put `AUTH_SECRET`, `API_URL` and `WEB_URL` in `.dev.vars` (see `.env.schema`), point the two `localConnectionString` users in `wrangler.jsonc` at your database, then:
 
 ```bash
 pnpm --filter elise-pos-api dev
@@ -34,14 +34,24 @@ pnpm --filter elise-pos-api create-tenant \
 
 A manager email that already has a login gets the new tenant on that login, and its password stays.
 
+## Resetting a password
+
+`PLATFORM_DATABASE_URL` and `NEW_PASSWORD` (12 characters or more) come from the environment.
+
+```bash
+pnpm --filter elise-pos-api reset-password --email ana@example.com
+```
+
+It sets the password, ends every session of that login and clears its sign-in count.
+
 ## Routes
 
 | Route | Needs | Answers |
 |---|---|---|
 | `GET /health` | Nothing | `{ ok: true }` |
-| `POST /auth/sign-in/email` | Email and password | The session cookie |
+| `POST /auth/sign-in/email` | Email and password | The session cookie; `TOO_MANY_TRIES` after five tries for an email in 15 minutes |
 | `POST /auth/sign-out` | A session | Ends it |
-| `GET /me` | A session | The login, its tenants and the picked one |
+| `GET /me` | A session | The login, its tenants and the picked one, with the staff role's permissions and the modules that are on |
 | `PUT /me/tenant` | A session | Picks a tenant where the login is active staff |
 | `GET /stores`, `GET /stores/:storeId` | A picked tenant | The stores the staff role reaches |
 | `PUT /stores/:storeId/holidays/:date` | `store.manage` | Adds or renames a holiday |
@@ -85,4 +95,4 @@ A manager email that already has a login gets the new tenant on that login, and 
 
 A device credential is sent as `Authorization: Bearer <credential>`.
 
-Sign-in and the staff PIN have no rate limit yet. Add one before the API is public.
+The sign-in limit is in ADR 0026, and the staff PIN lock in ADR 0023.

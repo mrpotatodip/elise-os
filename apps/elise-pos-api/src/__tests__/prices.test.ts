@@ -265,6 +265,42 @@ describe("a store's holidays", () => {
     });
   });
 
+  it("can be removed, so the date prices as its weekday again", async () => {
+    const storeId = await addStore(acme, "Removing store");
+    const skuId = await addSku(session, "HOL-2");
+    await addPrice(session, await standardListOf(session), skuId, 30000);
+    const holidays = await create(session, "/pos/price-lists", { name: "Removed", priority: 9, days: ["holiday"] });
+    await addPrice(session, holidays, skuId, 36000);
+    const holiday = `/stores/${storeId}/holidays/2027-01-22`;
+    await session.call("PUT", holiday, { name: "Founding day" });
+
+    expect(await session.call("DELETE", holiday)).toMatchObject({
+      status: 200,
+      body: { data: { date: "2027-01-22", name: "Founding day" }, error: null },
+    });
+    expect((await session.call("GET", `/stores/${storeId}`)).body).toMatchObject({ data: { holidays: [] } });
+    expect(await quote(session, { skuId, storeId, soldAt: HOLIDAY_FRIDAY_10AM })).not.toMatchObject({
+      body: { data: { unitPrice: 36000 } },
+    });
+
+    await session.call("PUT", holiday, { name: "Founding day again" });
+    expect((await session.call("GET", `/stores/${storeId}`)).body).toMatchObject({
+      data: { holidays: [{ date: "2027-01-22", name: "Founding day again" }] },
+    });
+  });
+
+  it.each(["2027-01-22", "2027-03-01"])("answer not found on removing %s, which is no holiday", async (date) => {
+    const storeId = await addStore(acme, `Empty store ${date}`);
+    if (date === "2027-01-22") {
+      await session.call("PUT", `/stores/${storeId}/holidays/${date}`, { name: "Once" });
+      await session.call("DELETE", `/stores/${storeId}/holidays/${date}`);
+    }
+    expect(await session.call("DELETE", `/stores/${storeId}/holidays/${date}`)).toMatchObject({
+      status: 404,
+      body: { error: { code: "NOT_FOUND", message: "Not found" } },
+    });
+  });
+
   it("refuse a date that is not on the calendar", async () => {
     expect(await session.call("PUT", `/stores/${acme.storeId}/holidays/2027-02-30`, { name: "No" })).toMatchObject({
       status: 400,
@@ -316,6 +352,7 @@ describe("the price data version", () => {
       change: "a new holiday",
       make: () => session.call("PUT", `/stores/${acme.storeId}/holidays/2027-12-25`, { name: "Christmas" }),
     },
+    { change: "a removed holiday", make: () => session.call("DELETE", `/stores/${acme.storeId}/holidays/2027-12-25`) },
   ])("goes up with $change", async ({ make }) => {
     const before = await version();
     await make();
@@ -487,6 +524,10 @@ describe("another tenant's price IDs answer not found", () => {
       route: "PATCH my price list to their store",
       send: () => session.call("PATCH", `/pos/price-lists/${mine.listId}`, { storeIds: [theirs.storeId] }),
     },
+    {
+      route: "GET the rows of their list",
+      send: () => session.call("GET", `/pos/price-lists/${theirs.listId}/price-rows`),
+    },
     { route: "POST a price row on their list", send: () => row(theirs.listId, {}) },
     { route: "POST a price row for their SKU", send: () => row(mine.listId, { skuId: theirs.skuId }) },
     {
@@ -502,6 +543,10 @@ describe("another tenant's price IDs answer not found", () => {
       route: "PUT a holiday on their store",
       send: () => session.call("PUT", `/stores/${theirs.storeId}/holidays/2027-12-25`, { name: "Stray" }),
     },
+    {
+      route: "DELETE a holiday on their store",
+      send: () => session.call("DELETE", `/stores/${theirs.storeId}/holidays/2027-12-25`),
+    },
   ])("on $route", async ({ send }) => {
     expect(await send()).toEqual(notFound);
   });
@@ -515,6 +560,31 @@ describe("another tenant's price IDs answer not found", () => {
   it("and POST a channel adds it to my tenant only", async () => {
     const id = await create(session, "/pos/channels", { key: "stray", name: "Stray" });
     expect(await channelsOf(other)).not.toContainEqual(expect.objectContaining({ id }));
+  });
+});
+
+describe("the rows of a price list", () => {
+  it("name their SKU and say which are current, scheduled or past", async () => {
+    const skuId = await addSku(session, "ROWS-1");
+    const listId = await create(session, "/pos/price-lists", { name: "Rows", priority: 2 });
+    const past = await addPrice(session, listId, skuId, 100, { effectiveFrom: "2027-01-01" });
+    const current = await addPrice(session, listId, skuId, 200, { effectiveFrom: "2027-01-15" });
+    const scheduled = await addPrice(session, listId, skuId, 300, { effectiveFrom: "2027-01-16" });
+    const channelId = (await channelsOf(session)).find((channel) => channel.key === "counter")?.id ?? "";
+    const counter = await addPrice(session, listId, skuId, 150, { channelId });
+    const answer = await session.call("GET", `/pos/price-lists/${listId}/price-rows`);
+    expect(answer).toMatchObject({
+      status: 200,
+      body: {
+        data: expect.arrayContaining([
+          expect.objectContaining({ id: past, price: 100, skuCode: "ROWS-1", productName: "ROWS-1", status: "past" }),
+          expect.objectContaining({ id: current, price: 200, status: "current" }),
+          expect.objectContaining({ id: scheduled, price: 300, status: "scheduled" }),
+          expect.objectContaining({ id: counter, channelId, status: "current" }),
+        ]),
+      },
+    });
+    expect(z.object({ data: z.array(z.unknown()) }).parse(answer.body).data).toHaveLength(4);
   });
 });
 

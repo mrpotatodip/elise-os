@@ -1,4 +1,4 @@
-import { and, arrayContains, asc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, arrayContains, asc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 
 import { parseId } from "@repo/core";
 
@@ -30,6 +30,28 @@ export async function findRole(tx: Tx, tenantId: Id<"Tenant">, roleId: string) {
   return role ?? null;
 }
 
+// -----
+// The row stays locked to the end of the transaction, so the permissions that
+// were checked are the ones the change replaces.
+// -----
+export async function lockRole(tx: Tx, tenantId: Id<"Tenant">, roleId: string) {
+  const [role] = await tx
+    .select({ id: accessRoles.id, name: accessRoles.name, permissions: accessRoles.permissions })
+    .from(accessRoles)
+    .where(and(eq(accessRoles.tenantId, tenantId), eq(accessRoles.id, roleId)))
+    .for("update");
+  return role ?? null;
+}
+
+type RoleChange = { readonly id: string; readonly name: string; readonly permissions: string[] };
+
+export async function updateRole(tx: Tx, tenantId: Id<"Tenant">, { id, name, permissions }: RoleChange): Promise<void> {
+  await tx
+    .update(accessRoles)
+    .set({ name, permissions })
+    .where(and(eq(accessRoles.tenantId, tenantId), eq(accessRoles.id, id)));
+}
+
 export function listRoles(tx: Tx, tenantId: Id<"Tenant">) {
   return tx
     .select({ id: accessRoles.id, name: accessRoles.name, permissions: accessRoles.permissions })
@@ -42,6 +64,25 @@ type NewRole = { readonly id: Id<"Role">; readonly name: string; readonly permis
 
 export async function insertRole(tx: Tx, tenantId: Id<"Tenant">, role: NewRole): Promise<void> {
   await tx.insert(accessRoles).values({ tenantId, ...role });
+}
+
+export function listStaff(tx: Tx, tenantId: Id<"Tenant">) {
+  return tx
+    .select({
+      id: partyStaff.partyId,
+      name: parties.displayName,
+      roleId: partyStaff.roleId,
+      roleName: accessRoles.name,
+      storeIds: partyStaff.storeIds,
+      status: partyStaff.status,
+      endedAt: partyStaff.endedAt,
+      pinFailures: partyStaff.pinFailures,
+    })
+    .from(partyStaff)
+    .innerJoin(parties, and(eq(parties.tenantId, partyStaff.tenantId), eq(parties.id, partyStaff.partyId)))
+    .innerJoin(accessRoles, and(eq(accessRoles.tenantId, partyStaff.tenantId), eq(accessRoles.id, partyStaff.roleId)))
+    .where(eq(partyStaff.tenantId, tenantId))
+    .orderBy(asc(parties.displayName), asc(partyStaff.partyId));
 }
 
 const staffOf = (tenantId: Id<"Tenant">, staffId: string) =>
@@ -146,6 +187,15 @@ export async function updateStaffPin(tx: Tx, tenantId: Id<"Tenant">, staffId: st
   await tx.update(partyStaff).set({ pinVerifier, pinFailures: 0 }).where(staffOf(tenantId, staffId));
 }
 
+export async function updateStaffAccess(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  staffId: string,
+  access: Pick<NewStaff, "roleId" | "storeIds">,
+) {
+  await tx.update(partyStaff).set(access).where(staffOf(tenantId, staffId));
+}
+
 export async function setStaffEnded(tx: Tx, tenantId: Id<"Tenant">, staffId: string, endedAt: Date) {
   await tx
     .update(partyStaff)
@@ -174,6 +224,14 @@ export async function resetStoreStaffPins(tx: Tx, tenantId: Id<"Tenant">, storeI
     )
     .returning({ id: partyStaff.partyId });
   return reset.map((staff) => staff.id);
+}
+
+export function listStaffNames(tx: Tx, tenantId: Id<"Tenant">, staffIds: readonly string[]) {
+  return tx
+    .select({ id: parties.id, name: parties.displayName })
+    .from(parties)
+    .where(and(eq(parties.tenantId, tenantId), inArray(parties.id, [...staffIds])))
+    .orderBy(asc(parties.displayName), asc(parties.id));
 }
 
 export async function insertPerson(tx: Tx, tenantId: Id<"Tenant">, partyId: Id<"Staff">, name: string) {

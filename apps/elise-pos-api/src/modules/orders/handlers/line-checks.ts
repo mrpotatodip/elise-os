@@ -66,6 +66,7 @@ export const pickedSkus = (
       const skuId = found.get(choiceId);
       const choiceSku = skuId === undefined ? undefined : data.skus.get(parseId<"Sku">(skuId));
       if (choiceSku === undefined) return yield* new NotFound();
+      if (choiceSku.archived) yield* rule(priceRefused("sku_archived"), flags);
       skus.push({ choiceId, sku: choiceSku });
     }
     const wrong = checkPicks(offered, picked);

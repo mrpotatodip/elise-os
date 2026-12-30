@@ -29,10 +29,42 @@ describe("GET /me", () => {
             { id: harbour.tenantId, name: "Harbour" },
           ],
           tenantId: null,
+          permissions: [],
+          modules: [],
+          allStores: false,
         },
         error: null,
       },
     });
+  });
+
+  it("answers the staff role's permissions and the modules that are on for the picked tenant only", async () => {
+    const shop = await test.addTenant("Shop", "picker@example.com");
+    const kiosk = await test.addTenant("Kiosk", "picker@example.com");
+    await test.query(
+      sql`update access_roles set permissions = '{staff.manage,price.manage}' where tenant_id = ${shop.tenantId}`,
+    );
+    await test.query(sql`update tenant_modules set enabled = false where tenant_id = ${kiosk.tenantId}`);
+    const session = await test.signIn("picker@example.com");
+
+    await session.call("PUT", "/me/tenant", { tenantId: shop.tenantId });
+    expect(await session.call("GET", "/me")).toMatchObject({
+      body: { data: { permissions: ["staff.manage", "price.manage"], modules: ["pos"] } },
+    });
+
+    await session.call("PUT", "/me/tenant", { tenantId: kiosk.tenantId });
+    expect(await session.call("GET", "/me")).toMatchObject({ body: { data: { modules: [] } } });
+  });
+
+  it("says whether the staff role reaches every store", async () => {
+    const tenant = await test.addTenant("Reach", "reach@example.com");
+    const session = await test.signIn("reach@example.com");
+    await session.call("PUT", "/me/tenant", { tenantId: tenant.tenantId });
+    expect(await session.call("GET", "/me")).toMatchObject({ body: { data: { allStores: true, currency: "PHP" } } });
+
+    await test.query(sql`update party_staff set store_ids = array[${tenant.storeId}::uuid]
+      where tenant_id = ${tenant.tenantId}`);
+    expect(await session.call("GET", "/me")).toMatchObject({ body: { data: { allStores: false } } });
   });
 
   it("lists none for a login with no active staff role, which reaches no tenant route", async () => {

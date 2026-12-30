@@ -32,13 +32,13 @@ Ported from ts-elise-lab (ADR 0004) and fitted to `apps/elise-os-web`.
 
 **2.3 `[House]` Take the tenant, store and staff from the credential and the session, never from input** (Tenancy). The API reads them; the web app sends nothing that names them.
 
-**2.4 `[House]` A server function or route that touches a dashboard user's data checks the session first.** A route guard alone is not enough, because it is a public endpoint. The dashboard is not built.
+**2.4 `[House]` A server function or route that touches a dashboard user's data checks the session first.** A route guard alone is not enough, because it is a public endpoint. The dashboard has no server function of its own: its calls go through `/api` with the session cookie, and the POS API checks the session on every route.
 
 ---
 
 ## 3. Worker frontend: The installed app and offline
 
-**3.1 `[House]` The service worker caches the app's own page and built files, never an `/api/` answer** (`src/service-worker/shell-cache.ts`). A cached answer would be one terminal's state at one past moment.
+**3.1 `[House]` The service worker caches the app's own page and built files, never an `/api/` answer** (`src/service-worker/shell-cache.ts`). A cached answer would be one terminal's state at one past moment. The dashboard is online only, so the worker leaves `/dashboard` pages to the network too.
 
 **3.2 `[House]` The service worker is built after the app,** by `vite.service-worker.config.ts`, with the list of files that build made. A file the app needs offline goes through the build or into `public/`.
 

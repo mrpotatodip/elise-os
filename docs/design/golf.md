@@ -1,0 +1,47 @@
+# Golf module, first release: the passport
+
+The golf module (`@repo/golf`) builds on the POS (`docs/design/pos-design.md`, sections 4 and 5). This first release covers the front-desk passport, which the club runs on paper today. It replaces the POS design's section 5 where the two differ.
+
+## Scope
+
+In: open a passport, sell fees, food and shop items on it, record the cart, caddie, bag tag and locker key, take payment, and a daily report.
+
+Out: booking, tee sheet, starter screen, membership, refunds and rain checks, caddie payout, discounts, BIR documents. The club cannot go live until discounts and documents exist.
+
+The paper passport stays. Staff type its pre-printed serial into the system, and it is the fallback when a terminal cannot see a passport.
+
+## Passport
+
+- A passport is a POS order of the "passport" order type, plus a golf record. It has exactly one player, who is the order's customer, and at most one round.
+- A visitor who does not play gets an ordinary order.
+- **Passport number:** `yymmdd-<terminal code>-NNN`, the date at the store and a counter per terminal that starts at 001 each day. It needs no connection.
+- **Paper serial:** required, unique in the tenant. An offline duplicate is refused at sync.
+- **Opening** needs a player (a name is enough) and the paper serial. Cart number, locker key, caddie and tee time are optional.
+- **Bag tag:** the order's external ID, typed when the master caddie gives it. It stays taken while the order is open or the round has not ended. A refusal names the passport that holds it, so staff can end a forgotten round.
+
+## Round
+
+- Made when the passport opens, as `checked_in`.
+- `checked_in` to `started` or `cancelled`; `started` to `finished`, `partial` or `cancelled`. `partial` records the holes played.
+- A caddie is required before `started`.
+- Any staff with the round permission marks a state. An unmarked round blocks no payment and shows on the daily report.
+- The rating is optional and recorded at check-out.
+
+## Money
+
+- The player pays at check-out. An early payment is allowed; later items go on a linked order.
+- Check-out is the payment. "Check out by" is the staff who took it.
+- Only an unreturned locker key blocks payment. Marking it lost sells the lost-key SKU.
+- The cart fee is per player. Two players sharing a cart carry the same cart number.
+- **Extending 9 to 18** sells an extension SKU for each fee, priced as the difference, and updates the round's holes. Paid lines are not changed.
+- Cancelling voids the round's lines on an unpaid order. A paid order stays as it is.
+
+## Food and outlets
+
+- Tee house and lounge staff add to a passport from their own terminal, found by bag tag or passport number.
+- The order slip number is the line's note. The signature stays on the paper.
+- An outlet is a set of terminals. A line needs to record the terminal that posted it, which the POS does not do yet.
+
+## Dashboard
+
+Caddie list, outlet setup, SKU charge types, and a daily report: passports, rounds not ended, caddie fees by caddie and sales by outlet. These screens build on the dashboard's sign-in and layout (`docs/design/dashboard.md`).

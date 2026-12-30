@@ -230,6 +230,40 @@ describe("a line's modifier choices", () => {
     }
   });
 
+  it.each([
+    ["is archived", (skuId: string) => sql`update pos_skus set archived = true where id = ${skuId}`],
+    [
+      "belongs to an archived product",
+      (skuId: string) =>
+        sql`update pos_products set archived = true where id = (select product_id from pos_skus where id = ${skuId})`,
+    ],
+  ])("refuses a choice whose SKU %s", async (_, archive) => {
+    const till = await newTill();
+    const { meals, meal, riceChoice } = await newMeal();
+    const sideId = await make("/pos/products", { categoryId: meals.categoryId, name: `side ${tills}` });
+    const side = await meals.sku({ soldAlone: false }, sideId);
+    await make(`/pos/price-lists/${meals.standardListId}/price-rows`, {
+      skuId: side,
+      price: 100,
+      effectiveFrom: "2026-01-01",
+    });
+    await test.query(sql`update pos_modifier_choices set sku_id = ${side} where id = ${riceChoice.choiceId}`);
+    await test.query(archive(side));
+    const order = await openOrder(till);
+    expect(await addLine(till, order, lineOf(meal.skuId, { modifiers: [riceChoice] }))).toMatchObject(
+      refused(409, "SKU_ARCHIVED"),
+    );
+  });
+
+  it("refuses a SKU of an archived product", async () => {
+    const till = await newTill();
+    const { productId, priced } = await newCatalogue(manager, `gone${tills}`);
+    const tee = await priced(1000);
+    await test.query(sql`update pos_products set archived = true where id = ${productId}`);
+    const order = await openOrder(till);
+    expect(await addLine(till, order, lineOf(tee.skuId))).toMatchObject(refused(409, "SKU_ARCHIVED"));
+  });
+
   it("must be offered by the SKU's product", async () => {
     const till = await newTill();
     const { riceChoice } = await newMeal();

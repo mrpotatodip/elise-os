@@ -84,12 +84,16 @@ describe("an invite by email", () => {
 
 const NOT_FOUND = { status: 404, body: { data: null, error: { code: "NOT_FOUND", message: "Not found" } } };
 
+const gone = (code: string, message: string) => ({ status: 410, body: { data: null, error: { code, message } } });
+const USED = gone("INVITE_USED", "This invite link has already been used");
+const EXPIRED = gone("INVITE_EXPIRED", "This invite link has expired or was replaced");
+
 describe("an invite token", () => {
   it("works once", async () => {
     const staffId = await addStaff("Once");
     const token = await invite(staffId, { phone: "+639170000001" });
     expect(await accept({ token, password: PASSWORD, email: "once@example.com" })).toEqual(ACCEPTED);
-    expect(await accept({ token, password: PASSWORD, email: "twice@example.com" })).toEqual(NOT_FOUND);
+    expect(await accept({ token, password: PASSWORD, email: "twice@example.com" })).toEqual(USED);
     expect((await test.signIn("twice@example.com")).status).toBe(401);
   });
 
@@ -97,14 +101,14 @@ describe("an invite token", () => {
     const staffId = await addStaff("Late");
     const token = await invite(staffId, { email: "late@example.com" });
     await test.query(sql`update party_invites set expires_at = '2027-01-15T02:00:00Z' where party_id = ${staffId}`);
-    expect(await accept({ token, password: PASSWORD })).toEqual(NOT_FOUND);
+    expect(await accept({ token, password: PASSWORD })).toEqual(EXPIRED);
   });
 
   it("is replaced by a newer invite to the same person", async () => {
     const staffId = await addStaff("Retyped");
     const first = await invite(staffId, { email: "tpyo@example.com" });
     const second = await invite(staffId, { email: "typo@example.com" });
-    expect(await accept({ token: first, password: PASSWORD })).toEqual(NOT_FOUND);
+    expect(await accept({ token: first, password: PASSWORD })).toEqual(EXPIRED);
     expect(await accept({ token: second, password: PASSWORD })).toEqual(ACCEPTED);
   });
 

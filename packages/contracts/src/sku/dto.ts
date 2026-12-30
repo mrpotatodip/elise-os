@@ -27,6 +27,19 @@ export const CreateSkuBodySchema = z.object({
   customerRule: CustomerRuleSchema.default("none"),
 });
 
+export const UpdateSkuBodySchema = z
+  .strictObject({
+    variant: z.string().trim().optional(),
+    barcode: z.string().trim().min(1).nullable().optional(),
+    taxClassId: z.uuid().optional(),
+    discountable: z.boolean().optional(),
+    soldAlone: z.boolean().optional(),
+    openPrice: z.boolean().optional(),
+    archived: z.boolean().optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, "Name one thing to change");
+
+export type UpdateSkuBody = z.infer<typeof UpdateSkuBodySchema>;
 export type CustomerRule = z.infer<typeof CustomerRuleSchema>;
 export type Sku = z.infer<typeof SkuSchema>;
 export type CreateSkuBody = z.infer<typeof CreateSkuBodySchema>;

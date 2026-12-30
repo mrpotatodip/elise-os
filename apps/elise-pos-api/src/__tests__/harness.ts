@@ -37,6 +37,7 @@ export async function openTestApp(addRoutes: (app: ReturnType<typeof buildApp>) 
     authDb: (run) => run(db),
     authSecret: "t".repeat(32),
     apiUrl: "http://localhost",
+    webUrl: "http://web.localhost",
     now: () => NOW,
     newId,
   };

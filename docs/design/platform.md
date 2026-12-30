@@ -5,14 +5,18 @@ elise-os is a business platform that grows by modules. The core holds what every
 ## 1. Layers
 
 ```
-apps/            elise-os-<thing>: API, dashboard, terminal app. Supply the clock, IDs, I/O
+apps/elise-pos-api  the POS API: Hono on Workers, Effect 4, better-auth. Supplies the clock, IDs and I/O
+apps/elise-os-web   TanStack Start on Workers: dashboard and the offline-first terminal
   ↓ use
-modules          @repo/pos, later @repo/golf, @repo/bookings, @repo/inventory ...
+@repo/contracts     Zod shapes shared by API and web
+@repo/db            Drizzle schema, migrations, the tenant transaction helper (Neon, Hyperdrive)
+  ↓ use
+modules             @repo/pos, later @repo/golf, @repo/bookings, @repo/inventory ...
   ↓ build on
-@repo/core       tenants, stores, staff, customers, audit, money, module registry
+@repo/core          tenants, stores, staff, customers, audit, money, module registry
 ```
 
-A package depends only on packages below it, and lists each one in its `package.json`; lint refuses any other import (`docs/standards/core-and-modules.md` 2.1). Golf depends on the core and the POS; the POS never depends on golf.
+The stack is ts-elise-lab's (ADR 0004). A package depends only on packages below it, and lists each one in its `package.json`; lint refuses any other import (`docs/standards/core-and-modules.md` 2.1). Golf depends on the core and the POS; the POS never depends on golf. The core and modules hold rules and types with no I/O; `@repo/db` and the apps do the I/O.
 
 ## 2. What the core holds
 
@@ -44,5 +48,8 @@ A module:
 
 ## 4. Open questions
 
+- **Where a module's tables are defined:** all in `@repo/db`, or each module's schema in its own package with `@repo/db` collecting them. Decide with the first migration.
+- **One API or one per module:** the first API is `apps/elise-pos-api`. When the second module needs routes, decide whether it gets its own Worker (and how sign-in and the tenant are shared between them) or the POS API grows into the platform API.
+- **Card terminals and receipt printers from a tablet browser** (ADR 0004, Costs). Decide before building receipts.
 - **Customer accounts and store credit** sit in the POS design today. If invoicing or bookings need them too, they move to the core or to their own module. Decide when the second module that needs them is designed.
 - **Resources** (tee slots, tables, chairs) are a POS extension point today. A bookings module would own them, with the POS reading bookings.

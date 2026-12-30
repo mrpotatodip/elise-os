@@ -2,7 +2,7 @@
 
 Ported from ts-elise-lab (ADR 0004) and fitted to `apps/elise-os-web`.
 
-**Covers:** the web app's `src/`: feature modules (`src/modules/`), routes (`src/routes/`), and the app-wide folders `src/components/ui`, `src/lib` and `src/styles`. Today it holds the terminal's screens; the dashboard's are not built.
+**Covers:** the web app's `src/`: feature modules (`src/modules/`), routes (`src/routes/`), and the app-wide folders `src/components/ui`, `src/lib` and `src/styles`. It holds the terminal's screens (`modules/terminal`) and the dashboard's sign-in and shell (`modules/dashboard`, under `/dashboard`).
 
 **Doesn't cover:** the Worker side, the session and the service worker (Worker frontend).
 
@@ -137,7 +137,7 @@ Only the module root has a barrel. Inside the module, import a file by its relat
 
 **7.3 `[House]` Colors come from the tokens in `src/styles/globals.css`.** No hex values and no palette classes such as `text-red-600`.
 
-**7.4 `[House]` A thing a finger presses is at least 48px tall** (`min-h-12`). The terminal runs on a tablet.
+**7.4 `[House]` A thing a finger presses on the terminal is at least 48px tall** (`min-h-12`). The terminal runs on a tablet. The dashboard is made for a laptop and takes the smaller sizes of the primitives (`compact`, `large`, `icon`), with its larger radii scoped to `data-app="dashboard"`.
 
 **7.5 `[House]` Inline `style` only for what a class can't express.**
 

@@ -1,0 +1,54 @@
+import {
+  AcknowledgedSchema,
+  MeSchema,
+  SelectedTenantSchema,
+  SelectTenantBodySchema,
+  SignInBodySchema,
+  StoreListItemSchema,
+  type Me,
+  type SignInBody,
+} from "@repo/contracts";
+
+import { ApiFailure, apiClient } from "#/lib/api-client";
+
+const json = (method: string, body: string): RequestInit => ({
+  method,
+  headers: { "content-type": "application/json" },
+  body,
+});
+
+export type DashboardApi = ReturnType<typeof dashboardApi>;
+
+// -----
+// The session cookie goes with every request of its own: the app calls its own
+// origin under `/api`.
+// -----
+export const dashboardApi = (send: typeof fetch) => {
+  const api = apiClient(send);
+  const selectTenant = (tenantId: string) =>
+    api(SelectedTenantSchema, "/me/tenant", json("PUT", JSON.stringify(SelectTenantBodySchema.parse({ tenantId }))));
+
+  return {
+    selectTenant,
+    signIn: (body: SignInBody) =>
+      api(AcknowledgedSchema, "/auth/sign-in/email", json("POST", JSON.stringify(SignInBodySchema.parse(body)))),
+    signOut: () => api(AcknowledgedSchema, "/auth/sign-out", { method: "POST" }),
+    stores: () => api(StoreListItemSchema.array(), "/stores"),
+    // -----
+    // `null` is nobody signed in. A login with one tenant has nothing to pick,
+    // so it is picked here.
+    // -----
+    me: async (): Promise<Me | null> => {
+      try {
+        const me = await api(MeSchema, "/me");
+        const [only, ...others] = me.tenants;
+        if (me.tenantId !== null || only === undefined || others.length > 0) return me;
+        await selectTenant(only.id);
+        return await api(MeSchema, "/me");
+      } catch (error) {
+        if (error instanceof ApiFailure && error.code === "UNAUTHORIZED") return null;
+        throw error;
+      }
+    },
+  };
+};

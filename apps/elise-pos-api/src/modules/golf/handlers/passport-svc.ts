@@ -5,9 +5,11 @@ import {
   findTerminalCode,
   insertPassport,
   isModuleOn,
+  listActivePassports,
   listCaddies,
-  listOpenPassports,
+  listPaidPassportOrders,
   setRoundCaddie,
+  sumChargesByOrder,
 } from "@repo/db";
 import { isPassportNumberOf, mayChooseCaddie, PASSPORT_ORDER_TYPE } from "@repo/golf";
 import { HolesSchema } from "@repo/contracts";
@@ -17,6 +19,7 @@ import type { PassportRow, StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
+import { toOrder } from "#/lib/order-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 import { openOrderSvc } from "#/modules/orders/handlers/orders-svc";
 
@@ -98,7 +101,19 @@ export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCo
   Effect.gen(function* () {
     const { tenantId, storeId } = terminal;
     if (!(yield* dbQuery(() => isModuleOn(tx, tenantId, "golf")))) return null;
-    const rows = yield* dbQuery(() => listOpenPassports(tx, tenantId, storeId));
     const caddies = yield* dbQuery(() => listCaddies(tx, tenantId));
-    return { passports: rows.map(toPassport), caddies };
+    const rows = yield* dbQuery(() => listActivePassports(tx, tenantId, storeId));
+    const closed = yield* dbQuery(() => listPaidPassportOrders(tx, tenantId, storeId));
+    const paid = yield* dbQuery(() =>
+      sumChargesByOrder(
+        tx,
+        tenantId,
+        closed.map(({ order }) => order.id),
+      ),
+    );
+    const closedOrders = closed.map(({ order, lines }) => ({
+      ...toOrder(order, lines),
+      paid: paid.get(order.id) ?? 0,
+    }));
+    return { passports: rows.map(toPassport), caddies, closedOrders };
   });

@@ -13,3 +13,5 @@ export const PassportFormSchema = z.object({
 });
 
 export type PassportForm = z.infer<typeof PassportFormSchema>;
+
+export const BagTagFormSchema = z.object({ bagTag: z.string().trim().min(1, "Type the bag tag") });

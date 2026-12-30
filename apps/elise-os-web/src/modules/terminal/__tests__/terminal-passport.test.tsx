@@ -30,7 +30,7 @@ afterEach(() => {
 // -----
 const offline = async (golf: boolean, caddies: NonNullable<TerminalCopy["golf"]>["caddies"] = []) => {
   const api = fakeApi();
-  if (golf) api.data.copy = { ...api.data.copy, golf: { passports: [], caddies } };
+  if (golf) api.data.copy = { ...api.data.copy, golf: { passports: [], caddies, closedOrders: [] } };
   render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
   await type("Pairing code", PAIRING_CODE);
   await press("Pair");

@@ -1,7 +1,7 @@
 import type { TerminalCopy } from "@repo/contracts";
 import { lineNet, orderTotal } from "@repo/pos";
 
-import { passportIn, queuedPassport, type TillPassport } from "#/modules/golf";
+import { paidPassportOrders, passportIn, queuedPassport, type TillPassport } from "#/modules/golf";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 
@@ -24,6 +24,10 @@ export type TillOrder = {
   readonly paid: number;
   readonly lines: readonly TillLine[];
   readonly passport: TillPassport | null;
+  // -----
+  // Paid, and kept at the register: what is added goes on a linked order.
+  // -----
+  readonly closed: boolean;
 };
 
 export type TillView = {
@@ -44,7 +48,8 @@ const choiceSkus = (copy: TerminalCopy) =>
 const fromCopy = (copy: TerminalCopy): TillView => ({
   shiftId: copy.openShift?.id ?? null,
   customers: copy.customers,
-  orders: copy.openOrders.map((order) => ({
+  orders: [...copy.openOrders, ...paidPassportOrders(copy)].map((order) => ({
+    closed: order.status !== "open",
     id: order.id,
     number: order.number,
     customerId: order.customerId,
@@ -96,13 +101,13 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
     case "order.open": {
       const { id, number, customerId, externalId, channelId = counterChannel(copy) } = command.body;
       const order = { id, number, customerId, externalId, channelId, version: 1, paid: 0, lines: [], passport: null };
-      return { ...view, orders: [...view.orders, order] };
+      return { ...view, orders: [...view.orders, { ...order, closed: false }] };
     }
     case "golf.open_passport": {
       const { id, number, playerId: customerId } = command.body;
       const passport = queuedPassport(command);
       const opened = { id, number, customerId, externalId: null, channelId: counterChannel(copy), passport };
-      return { ...view, orders: [...view.orders, { ...opened, version: 1, paid: 0, lines: [] }] };
+      return { ...view, orders: [...view.orders, { ...opened, version: 1, paid: 0, lines: [], closed: false }] };
     }
     case "golf.set_caddie": {
       const { caddieId } = command.body;
@@ -111,6 +116,8 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         passport: order.passport === null ? null : { ...order.passport, caddieId },
       }));
     }
+    case "golf.set_bag_tag":
+      return onOrder(view, command.orderId, (order) => ({ ...order, externalId: command.body.bagTag }));
     case "order.add_line": {
       const { id, skuId, quantity, unitPrice, modifiers } = command.body;
       const skus = choiceSkus(copy);
@@ -146,7 +153,14 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         }));
       }
       const paid = new Set(body.allocations.map((allocation) => allocation.orderId));
-      return { ...paying, orders: paying.orders.filter((order) => !paid.has(order.id) || dueOf(order) > 0) };
+      // -----
+      // A passport whose round has not ended stays once paid.
+      // -----
+      const orders = paying.orders.flatMap((order) => {
+        if (!paid.has(order.id) || dueOf(order) > 0) return [order];
+        return order.passport === null || order.passport.roundOver ? [] : [{ ...order, closed: true }];
+      });
+      return { ...paying, orders };
     }
     default:
       return view;

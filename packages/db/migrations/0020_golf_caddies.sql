@@ -19,7 +19,7 @@ CREATE POLICY "tenant_isolation" ON "golf_caddies"
   USING (tenant_id = (SELECT nullif(current_setting('app.tenant_id', true), ''))::uuid)
   WITH CHECK (tenant_id = (SELECT nullif(current_setting('app.tenant_id', true), ''))::uuid);--> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE ON "golf_caddies" TO elise_app;--> statement-breakpoint
--- A round's caddie is the only thing about it that changes yet.
+-- A round's caddie changes, as its state does.
 GRANT UPDATE ("caddie_id") ON "golf_rounds" TO elise_app;--> statement-breakpoint
 -- Every change to the caddie list writes the audit log, with the function 0003 made.
 CREATE TRIGGER "audit_row" AFTER INSERT OR UPDATE OR DELETE ON "golf_caddies" FOR EACH ROW EXECUTE FUNCTION audit_row();

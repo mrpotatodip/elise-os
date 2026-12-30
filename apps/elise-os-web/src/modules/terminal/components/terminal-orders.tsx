@@ -45,7 +45,9 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
     copy.customers.find((customer) => customer.id === each.customerId)?.name ?? "Walk-in";
   const wanted = search.trim().toLowerCase();
   const found = orders.filter((each) =>
-    `${each.number} ${nameOf(each)} ${each.externalId ?? ""}`.toLowerCase().includes(wanted),
+    `${each.number} ${nameOf(each)} ${each.externalId ?? ""} ${each.passport?.number ?? ""}`
+      .toLowerCase()
+      .includes(wanted),
   );
   const choose = (orderId: string | null) => {
     setChange(null);

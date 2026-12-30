@@ -1,7 +1,6 @@
 import type { TerminalCopy } from "@repo/contracts";
-import { mayChooseCaddie } from "@repo/golf";
 
-import { GolfCaddieSelect } from "#/modules/golf";
+import { GolfBagTagForm, GolfCaddieSelect } from "#/modules/golf";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { cashTender, changeOf } from "../utils/terminal-actions.ts";
@@ -47,13 +46,25 @@ export function TerminalOrder({ copy, order, queue, onPaid }: TerminalOrderProps
           <GolfCaddieSelect
             caddies={copy.golf.caddies}
             value={order.passport.caddieId ?? ""}
-            disabled={queue.isPending || !mayChooseCaddie(order.passport.roundState)}
+            disabled={queue.isPending || order.passport.roundOver}
             onChange={(caddieId) => {
               if (caddieId !== "") queue.mutate({ type: "passport.set_caddie", orderId: order.id, caddieId });
             }}
           />
         )}
-        {order.externalId === null ? null : <p className="break-all text-sm">External ID {order.externalId}</p>}
+        {order.externalId === null ? null : (
+          <p className="break-all text-sm">
+            {order.passport === null ? "External ID" : "Bag tag"} {order.externalId}
+          </p>
+        )}
+        {order.passport === null ? null : (
+          <GolfBagTagForm
+            key={order.externalId}
+            bagTag={order.externalId ?? ""}
+            pending={queue.isPending}
+            onSave={(bagTag) => queue.mutate({ type: "passport.tag", orderId: order.id, bagTag })}
+          />
+        )}
       </div>
       <ul className="min-h-24 flex-1 overflow-y-auto px-5">
         {order.lines
@@ -72,7 +83,9 @@ export function TerminalOrder({ copy, order, queue, onPaid }: TerminalOrderProps
             Paid {formatAmount(order.paid)}, due {formatAmount(due)}
           </p>
         )}
-        {due <= 0 ? null : cashTender(copy) === null ? (
+        {due <= 0 ? null : order.closed ? (
+          <p className="text-sm">This passport is paid. Added items go on a linked order, to pay once they are sent.</p>
+        ) : cashTender(copy) === null ? (
           <p role="alert">No cash tender type yet, so no payment can be taken. Ask a manager to add one.</p>
         ) : (
           <TerminalAmountForm

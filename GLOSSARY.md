@@ -276,6 +276,10 @@ The part of a business day's report that shows entries belonging to an earlier, 
 An action a terminal took offline that the server would not apply as sent; staff resolve each one.
 _Avoid_: failed sync, conflict
 
+**Flagged action**:
+An action a terminal took offline that the server applied, but that staff must look at and resolve.
+_Avoid_: warning, partial sync
+
 **Offline PIN**:
 An approver's second PIN, valid only for approvals on a terminal that is offline, and never for anything online.
 

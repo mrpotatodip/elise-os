@@ -33,7 +33,7 @@ const recordSale = (
     return { money: { tendered, change }, allocations, settled };
   });
 
-const recordCashMovement = (
+export const recordCashMovement = (
   tender: TenderRow,
   { reason, payeeCategory }: Exclude<CreatePaymentBody, SaleBody>,
 ): Effect.Effect<Recorded, Refused> => {

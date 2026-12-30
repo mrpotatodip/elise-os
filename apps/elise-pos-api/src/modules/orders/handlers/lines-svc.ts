@@ -53,6 +53,17 @@ export const saleOf = (
     };
   });
 
+type PriceSnapshot = { readonly unitPrice: number; readonly standardPrice: number; readonly priceRowId: string };
+
+// -----
+// What a queued line's device showed. Offline that price stands, so the server
+// keeps it rather than working it out again.
+// -----
+export type DevicePrices = {
+  readonly price: Omit<PriceSnapshot, "priceRowId"> & { readonly priceRowId: string | null };
+  readonly modifiers: ReadonlyMap<string, PriceSnapshot>;
+};
+
 const resent = (line: LineRow, orderId: string): Effect.Effect<OrderLine, Refused> =>
   line.requestedOrderId === orderId
     ? Effect.succeed(toLine(line))
@@ -65,6 +76,7 @@ export const addOrderLineSvc = (
   staff: StaffContext,
   orderId: string,
   body: AddOrderLineBody,
+  device?: DevicePrices,
 ): Effect.Effect<OrderLine, WriteError> =>
   Effect.gen(function* () {
     const { tenantId, storeId } = terminal;
@@ -78,11 +90,13 @@ export const addOrderLineSvc = (
     const sku = yield* sellableSku(data, sale);
     const picked = yield* pickedSkus(tx, staff, data, sku, body);
     yield* checkCustomer([sku, ...picked.map((choice) => choice.sku)], customer?.kind ?? null);
-    const price = yield* linePrice(staff, data, sale, sku, body);
+    const listed = device !== undefined && body.price === undefined && !sku.openPrice;
+    const price = listed ? device.price : yield* linePrice(staff, data, sale, sku, body);
     const modifiers: NewLineModifier[] = [];
     for (const choice of picked) {
-      const { unitPrice, standardPrice, priceRowId } = yield* choicePrice(data, sale, choice.sku);
       const { choiceId, sku: chosen } = choice;
+      const shown = device?.modifiers.get(choiceId);
+      const { unitPrice, standardPrice, priceRowId } = shown ?? (yield* choicePrice(data, sale, chosen));
       const priced = { unitPrice, standardPrice, priceRowId };
       modifiers.push({ choiceId, skuId: chosen.id, taxClassId: chosen.taxClassId, ...priced });
     }

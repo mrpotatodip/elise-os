@@ -21,6 +21,7 @@ import prices from "#/modules/prices";
 import shifts from "#/modules/shifts";
 import staff from "#/modules/staff";
 import stores from "#/modules/stores";
+import sync, { syncActions } from "#/modules/sync";
 import tenderTypes, { tillTenderTypes } from "#/modules/tender-types";
 import terminalCopy from "#/modules/terminal-copy";
 import terminalSessions from "#/modules/terminal-sessions";
@@ -76,10 +77,13 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/terminal", tillTenderTypes);
   app.use("/terminal/copy", requireTerminalModule("pos"));
   app.route("/terminal", terminalCopy);
+  app.use("/terminal/sync", requireTerminalModule("pos"));
+  app.route("/terminal", sync);
   app.use("/pos/*", requireSession, tenantSession, requireModule("pos"));
   app.route("/pos", catalogue);
   app.route("/pos", prices);
   app.route("/pos", tenderTypes);
+  app.route("/pos", syncActions);
 
   app.notFound(() => {
     throw new NotFoundError();

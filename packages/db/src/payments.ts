@@ -72,5 +72,9 @@ export async function sumShiftCash(tx: Tx, tenantId: Id<"Tenant">, shiftId: stri
     .where(and(eq(posPayments.tenantId, tenantId), eq(posPayments.shiftId, shiftId), eq(posTenderTypes.kind, "cash")))
     .groupBy(posPayments.kind);
   const moved = (kind: (typeof rows)[number]["kind"]) => Number(rows.find((row) => row.kind === kind)?.moved ?? 0);
-  return { sale: moved("sale"), paidIn: moved("paid_in"), payout: moved("payout") };
+  // -----
+  // A deposit is money a sale took and could not allocate, so it is in the
+  // drawer with the sales.
+  // -----
+  return { sale: moved("sale") + moved("deposit"), paidIn: moved("paid_in"), payout: moved("payout") };
 }

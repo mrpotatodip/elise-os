@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -82,6 +83,10 @@ export const tenantTerminals = pgTable(
     credentialHash: text().unique(),
     revokedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // -----
+    // The price data version of the copy this terminal last downloaded.
+    // -----
+    syncedPriceVersion: bigint({ mode: "number" }),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),

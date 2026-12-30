@@ -34,6 +34,9 @@ import {
   posProducts,
   posShifts,
   posSkus,
+  posStoreCreditMovements,
+  posStoreCredits,
+  posSyncActions,
   posTaxClasses,
   posTenderTypes,
   tenantCommands,
@@ -259,7 +262,40 @@ export async function seedTenant(test: TestDb, tenant: number): Promise<SeededTe
   ]);
   await seedOrder(test, tenant, ids);
   await seedPayment(test, tenant, ids);
+  await seedSync(test, tenant, ids);
   return ids;
+}
+
+async function seedSync({ db }: TestDb, tenant: number, ids: SeededTenant) {
+  const { tenantId, storeId, staffId } = ids;
+  const storeCreditId = idFor<"StoreCredit">(tenant, 35);
+  const at = new Date("2027-01-14T02:00:00Z");
+  await db
+    .insert(posStoreCredits)
+    .values({ tenantId, id: storeCreditId, code: "CREDIT", source: "overpayment", issuedAt: at });
+  await db.insert(posStoreCreditMovements).values({
+    tenantId,
+    id: idFor<"StoreCreditMovement">(tenant, 36),
+    storeCreditId,
+    paymentId: idFor<"Payment">(tenant, 34),
+    kind: "issue",
+    amount: 100,
+    occurredAt: at,
+  });
+  await db.insert(posSyncActions).values({
+    tenantId,
+    commandId: idFor<"Command">(tenant, 37),
+    storeId,
+    terminalId: idFor<"Terminal">(tenant, 24),
+    staffId,
+    type: "order.open",
+    command: {},
+    occurredAt: at,
+    receivedAt: at,
+    outcome: "refused",
+    code: "NOT_FOUND",
+    flags: [],
+  });
 }
 
 async function seedPayment({ db }: TestDb, tenant: number, ids: SeededTenant) {

@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { parseId } from "@repo/core";
 import { addOrderVersion, insertBundleLines, listBundleLines, loadPriceData, lockOrder } from "@repo/db";
-import { lineNet, orderTotal, resolveBundle, type Sku } from "@repo/pos";
+import { lineNet, orderTotal, type PriceData, resolveBundle, type Sale, type Sku } from "@repo/pos";
 
 import type { OrderBundle, SellBundleBody } from "@repo/contracts";
 import type { StaffContext, TerminalRef, Tx } from "@repo/db";
@@ -17,6 +17,44 @@ import { customerOf, saleOf } from "./lines-svc";
 import { orderTakingLines } from "./linked-order";
 
 type BundleRow = Omit<Parameters<typeof toLine>[0], "modifiers">;
+
+export type BundleLine = {
+  readonly id: string;
+  readonly skuId: string;
+  readonly quantity: number;
+  readonly standardPrice: number;
+  readonly unitPrice: number;
+  readonly priceRowId: string;
+  readonly pricing: "fixed" | "share";
+  readonly net: number;
+};
+
+// -----
+// Sold online, the server prices the bundle and the client names each line.
+// Sold offline, the device's lines stand as it showed them.
+// -----
+export type BundleSale = Omit<SellBundleBody, "lineIds"> &
+  ({ readonly lineIds: readonly string[] } | { readonly lines: readonly BundleLine[] });
+
+const pricedLines = (
+  sale: Sale,
+  data: PriceData,
+  { lineIds, quantity }: Pick<SellBundleBody, "quantity"> & { readonly lineIds: readonly string[] },
+): Effect.Effect<readonly BundleLine[], NotFound | Refused> => {
+  const resolved = resolveBundle(sale, data);
+  if ("refused" in resolved) return Effect.fail(priceRefused(resolved.refused));
+  if (lineIds.length !== resolved.lines.length) {
+    const message = "A bundle takes one line ID for each component";
+    return Effect.fail(new Refused({ status: 422, code: "BUNDLE_LINE_IDS", message }));
+  }
+  const lines = resolved.lines.map(({ amount, quantity: each, ...line }, index) => ({
+    ...line,
+    id: lineIds[index] ?? "",
+    quantity: each * quantity,
+    net: lineNet(amount, [], quantity),
+  }));
+  return Effect.succeed(lines);
+};
 
 const toOrderBundle = (id: string, skuId: string, allOrNothing: boolean, rows: readonly BundleRow[]): OrderBundle => ({
   id,
@@ -44,7 +82,7 @@ export const sellBundleSvc = (
   terminal: TerminalRef,
   staff: StaffContext,
   orderId: string,
-  body: SellBundleBody,
+  body: BundleSale,
 ): Effect.Effect<OrderBundle, WriteError> =>
   Effect.gen(function* () {
     const { tenantId, storeId } = terminal;
@@ -56,12 +94,7 @@ export const sellBundleSvc = (
     const sale = yield* saleOf(deps, tx, terminal, order, customer, body);
     const data = yield* dbQuery(() => loadPriceData(tx, tenantId, storeId));
     const sku = yield* soldSku(data, sale);
-    const resolved = resolveBundle(sale, data);
-    if ("refused" in resolved) return yield* priceRefused(resolved.refused);
-    if (body.lineIds.length !== resolved.lines.length) {
-      const message = "A bundle takes one line ID for each component";
-      return yield* new Refused({ status: 422, code: "BUNDLE_LINE_IDS", message });
-    }
+    const bundleLines = "lines" in body ? body.lines : yield* pricedLines(sale, data, body);
     const allOrNothing = data.bundles.get(sku.id)?.allOrNothing === true;
     const orderIdTaking = yield* orderTakingLines(deps, tx, terminal, staff, order);
     const shared = {
@@ -81,21 +114,18 @@ export const sellBundleSvc = (
     };
     const parts: Sku[] = [];
     const rows: (BundleRow & { readonly orderId: string; readonly requestedOrderId: string })[] = [];
-    for (const [index, line] of resolved.lines.entries()) {
-      const part = data.skus.get(line.skuId);
+    for (const { id, skuId, pricing, ...sold } of bundleLines) {
+      const part = data.skus.get(parseId<"Sku">(skuId));
       if (part === undefined) return yield* new NotFound();
       parts.push(part);
+      const lineId = parseId<"OrderLine">(id);
       rows.push({
         ...shared,
-        id: parseId<"OrderLine">(body.lineIds[index] ?? ""),
-        skuId: line.skuId,
-        quantity: line.quantity * body.quantity,
+        ...sold,
+        id: lineId,
+        skuId: part.id,
         taxClassId: part.taxClassId,
-        standardPrice: line.standardPrice,
-        unitPrice: line.unitPrice,
-        priceRowId: line.priceRowId,
-        net: lineNet(line.amount, [], body.quantity),
-        bundlePricing: line.pricing,
+        bundlePricing: pricing,
       });
     }
     yield* checkCustomer([sku, ...parts], customer?.kind ?? null);

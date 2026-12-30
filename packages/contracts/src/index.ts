@@ -18,6 +18,7 @@ export * from "./shift/index.ts";
 export * from "./sku/index.ts";
 export * from "./staff/index.ts";
 export * from "./store/index.ts";
+export * from "./sync/index.ts";
 export * from "./tax-class/index.ts";
 export * from "./tender-type/index.ts";
 export * from "./terminal/index.ts";

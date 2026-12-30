@@ -10,6 +10,9 @@ import {
   posAllocations,
   posPayments,
   posPriceRows,
+  posStoreCreditMovements,
+  posStoreCredits,
+  posSyncActions,
   tenantModules,
   tenants,
 } from "../schema/index.ts";
@@ -34,6 +37,9 @@ const NEVER_UPDATED = new Set([
   "pos_order_line_modifiers",
   "pos_payments",
   "pos_allocations",
+  "pos_store_credits",
+  "pos_store_credit_movements",
+  "pos_sync_actions",
   "audit_log",
   "tenant_commands",
 ]);
@@ -296,6 +302,22 @@ describe("records that are never changed", () => {
     expect(await postgresError(payment)).toBe("permission denied for table pos_payments");
     const allocation = asTenant(acme, (tx) => tx.update(posAllocations).set({ amount: 1 }));
     expect(await postgresError(allocation)).toBe("permission denied for table pos_allocations");
+  });
+
+  it("refuses an update to store credit or to its movements", async () => {
+    const credit = asTenant(acme, (tx) => tx.update(posStoreCredits).set({ holderId: null }));
+    expect(await postgresError(credit)).toBe("permission denied for table pos_store_credits");
+    const movement = asTenant(acme, (tx) => tx.update(posStoreCreditMovements).set({ amount: 1 }));
+    expect(await postgresError(movement)).toBe("permission denied for table pos_store_credit_movements");
+  });
+
+  it("lets a sync action be resolved and never rewritten", async () => {
+    const rewritten = asTenant(acme, (tx) => tx.update(posSyncActions).set({ outcome: "sent" }));
+    expect(await postgresError(rewritten)).toBe("permission denied for table pos_sync_actions");
+    const resolved = asTenant(acme, (tx) =>
+      tx.update(posSyncActions).set({ resolvedBy: acme.staffId, resolvedAt: new Date(), resolutionNote: "Seen" }),
+    );
+    expect(await postgresError(resolved)).toBe("no error");
   });
 
   it("refuses a delete from every table", async () => {

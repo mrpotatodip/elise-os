@@ -7,6 +7,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -17,7 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { partyCustomerGroups, partyCustomers, partyStaff } from "./party.ts";
-import { tenants, tenantStores, tenantTerminals } from "./tenant.ts";
+import { type CommandAnswer, tenants, tenantStores, tenantTerminals } from "./tenant.ts";
 
 const tenantId = () =>
   uuid()
@@ -557,7 +558,7 @@ export const posPayments = pgTable(
     storeId: uuid().notNull(),
     terminalId: uuid().notNull(),
     shiftId: uuid().notNull(),
-    kind: text({ enum: ["sale", "paid_in", "payout"] }).notNull(),
+    kind: text({ enum: ["sale", "paid_in", "payout", "deposit"] }).notNull(),
     tenderTypeId: uuid().notNull(),
     amount: bigint({ mode: "number" }).notNull(),
     tendered: bigint({ mode: "number" }),
@@ -585,14 +586,14 @@ export const posPayments = pgTable(
       foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
     }),
     index().on(table.tenantId, table.shiftId),
-    check("pos_payments_kind", sql`${table.kind} in ('sale', 'paid_in', 'payout')`),
+    check("pos_payments_kind", sql`${table.kind} in ('sale', 'paid_in', 'payout', 'deposit')`),
     check(
       "pos_payments_direction",
       sql`case when ${table.kind} = 'payout' then ${table.amount} < 0 else ${table.amount} > 0 end`,
     ),
     check(
       "pos_payments_fields",
-      sql`case when ${table.kind} = 'sale'
+      sql`case when ${table.kind} in ('sale', 'deposit')
         then num_nulls(${table.tendered}, ${table.change}) = 0 and ${table.change} >= 0
           and ${table.tendered} - ${table.change} = ${table.amount}
           and num_nulls(${table.reason}, ${table.payeeCategory}) = 2
@@ -622,5 +623,105 @@ export const posAllocations = pgTable(
     index().on(table.tenantId, table.orderId),
     check("pos_allocations_kind", sql`${table.kind} in ('charge', 'tip')`),
     check("pos_allocations_amount", sql`${table.amount} > 0`),
+  ],
+);
+
+// -----
+// A balance the holder can spend later; null holder means the bearer of the
+// code. The balance is the sum of its movements.
+// -----
+export const posStoreCredits = pgTable(
+  "pos_store_credits",
+  {
+    tenantId: tenantId(),
+    id: uuid().notNull(),
+    code: text().notNull(),
+    holderId: uuid(),
+    source: text({ enum: ["overpayment"] }).notNull(),
+    issuedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    unique().on(table.tenantId, table.code),
+    foreignKey({
+      columns: [table.tenantId, table.holderId],
+      foreignColumns: [partyCustomers.tenantId, partyCustomers.partyId],
+    }),
+    check("pos_store_credits_source", sql`${table.source} = 'overpayment'`),
+  ],
+);
+
+export const posStoreCreditMovements = pgTable(
+  "pos_store_credit_movements",
+  {
+    tenantId: tenantId(),
+    id: uuid().notNull(),
+    storeCreditId: uuid().notNull(),
+    paymentId: uuid(),
+    kind: text({ enum: ["issue"] }).notNull(),
+    amount: bigint({ mode: "number" }).notNull(),
+    occurredAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.storeCreditId],
+      foreignColumns: [posStoreCredits.tenantId, posStoreCredits.id],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.paymentId],
+      foreignColumns: [posPayments.tenantId, posPayments.id],
+    }),
+    index().on(table.tenantId, table.storeCreditId),
+    index().on(table.tenantId, table.paymentId),
+    check("pos_store_credit_movements_issue", sql`${table.kind} = 'issue' and ${table.amount} > 0`),
+  ],
+);
+
+// -----
+// Every command a terminal has sent from its queue, with the answer it got.
+// The command ID is what makes a resend change nothing.
+// -----
+export const posSyncActions = pgTable(
+  "pos_sync_actions",
+  {
+    tenantId: tenantId(),
+    commandId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    terminalId: uuid().notNull(),
+    // -----
+    // As the device named it: a refused command may name no staff member.
+    // -----
+    staffId: uuid().notNull(),
+    type: text().notNull(),
+    command: jsonb().$type<CommandAnswer>().notNull(),
+    occurredAt: timestamp({ withTimezone: true }).notNull(),
+    receivedAt: timestamp({ withTimezone: true }).notNull(),
+    outcome: text({ enum: ["sent", "refused"] }).notNull(),
+    code: text(),
+    flags: text().array().notNull(),
+    resolvedBy: uuid(),
+    resolvedAt: timestamp({ withTimezone: true }),
+    resolutionNote: text(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.commandId] }),
+    foreignKey({ columns: [table.tenantId, table.storeId], foreignColumns: [tenantStores.tenantId, tenantStores.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.terminalId],
+      foreignColumns: [tenantTerminals.tenantId, tenantTerminals.id],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.resolvedBy],
+      foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
+    }),
+    index("pos_sync_actions_open")
+      .on(table.tenantId, table.storeId)
+      .where(sql`${table.resolvedAt} is null and (${table.outcome} = 'refused' or cardinality(${table.flags}) > 0)`),
+    check("pos_sync_actions_outcome", sql`(${table.outcome} = 'refused') = (${table.code} is not null)`),
+    check(
+      "pos_sync_actions_resolution",
+      sql`num_nulls(${table.resolvedBy}, ${table.resolvedAt}, ${table.resolutionNote}) in (0, 3)`,
+    ),
   ],
 );

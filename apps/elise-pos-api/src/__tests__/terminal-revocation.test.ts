@@ -90,6 +90,7 @@ describe("revoking a terminal", () => {
       "POST /terminal/payments",
       "POST /terminal/session",
       "POST /terminal/shifts",
+      "POST /terminal/sync",
     ]);
     const answers = await Promise.all(
       terminalRoutes().map((route) => {

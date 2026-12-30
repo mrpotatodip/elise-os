@@ -10,6 +10,7 @@ import {
   listStoreVerifiers,
   loadCatalogue,
   loadPriceData,
+  setSyncedPriceVersion,
 } from "@repo/db";
 
 import type { TerminalCopy } from "@repo/contracts";
@@ -48,6 +49,7 @@ export const getTerminalCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect
     // version it claims.
     // -----
     const prices = yield* dbQuery(() => loadPriceData(tx, tenantId, storeId));
+    yield* dbQuery(() => setSyncedPriceVersion(tx, terminal, prices.version));
     const catalogue = yield* dbQuery(() => loadCatalogue(tx, tenantId));
     const channels = yield* dbQuery(() => listChannels(tx, tenantId));
     const bundles = [...prices.bundles.values()].map((bundle) => ({

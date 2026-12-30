@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-export const PaymentKindSchema = z.enum(["sale", "paid_in", "payout"]);
+// -----
+// A device never sends a `deposit`: sync records one for money it cannot
+// allocate.
+// -----
+export const PaymentKindSchema = z.enum(["sale", "paid_in", "payout", "deposit"]);
 export const AllocationKindSchema = z.enum(["charge", "tip"]);
 
 const AllocationSchema = z.object({ orderId: z.uuid(), kind: AllocationKindSchema, amount: z.int() });

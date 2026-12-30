@@ -4,7 +4,16 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { openTestApp, type TestApp } from "./harness.ts";
-import { addTerminal, exchange, NOT_FOUND, signedIn, type Manager, type Tenant } from "./terminal-harness.ts";
+import {
+  addStore,
+  addTerminal,
+  exchange,
+  NOT_FOUND,
+  pair,
+  signedIn,
+  type Manager,
+  type Tenant,
+} from "./terminal-harness.ts";
 
 const CreatedAnswerSchema = z.object({ data: CreatedTerminalSchema });
 const PairedAnswerSchema = z.object({ data: PairedTerminalSchema });
@@ -127,5 +136,40 @@ describe("POST /pairings", () => {
     const paired = await test.query(sql`
       select tenant_id, store_id from tenant_terminals where id = ${id} and credential_hash is not null`);
     expect(paired).toEqual([{ tenant_id: acme.tenantId, store_id: acme.storeId }]);
+  });
+});
+
+describe("GET /terminals", () => {
+  it("lists a store's terminals by code with their status and no pairing code", async () => {
+    const annex = await addStore(test, acme);
+    const unpaired = await addTerminal(manager, annex, "L2");
+    const paired = await pair(test, manager, annex, "L1");
+    const revoked = await addTerminal(manager, annex, "L3");
+    await manager.call("PATCH", `/terminals/${revoked.id}`, { status: "revoked" });
+    expect(await manager.call("GET", `/terminals?storeId=${annex}`)).toEqual({
+      status: 200,
+      body: {
+        data: [
+          { id: paired.id, code: "L1", status: "paired", pairingExpiresAt: null },
+          { id: unpaired.id, code: "L2", status: "unpaired", pairingExpiresAt: "2027-01-16T02:00:00.000Z" },
+          { id: revoked.id, code: "L3", status: "revoked", pairingExpiresAt: null },
+        ],
+        error: null,
+      },
+    });
+  });
+
+  it("answers not found for another tenant's store", async () => {
+    expect(await manager.call("GET", `/terminals?storeId=${other.storeId}`)).toEqual(NOT_FOUND);
+  });
+
+  it("is refused without the terminal permission", async () => {
+    const tenant = await test.addTenant("Readers", "reader@example.com");
+    await test.query(sql`update access_roles set permissions = '{staff.manage}' where tenant_id = ${tenant.tenantId}`);
+    const reader = await signedIn(test, tenant, "reader@example.com");
+    expect(await reader.call("GET", `/terminals?storeId=${tenant.storeId}`)).toMatchObject({
+      status: 403,
+      body: { data: null, error: { code: "FORBIDDEN" } },
+    });
   });
 });

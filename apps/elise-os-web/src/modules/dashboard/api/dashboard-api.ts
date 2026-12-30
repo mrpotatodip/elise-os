@@ -1,5 +1,6 @@
 import {
   AcknowledgedSchema,
+  DailySummarySchema,
   MeSchema,
   SelectedTenantSchema,
   SelectTenantBodySchema,
@@ -21,6 +22,8 @@ import { dashboardInviteApi } from "./dashboard-invite-api.ts";
 import { dashboardPriceApi } from "./dashboard-price-api.ts";
 import { dashboardRoleApi } from "./dashboard-role-api.ts";
 import { dashboardStaffApi } from "./dashboard-staff-api.ts";
+import { dashboardStoreSettingsApi } from "./dashboard-store-settings-api.ts";
+import { dashboardTerminalApi } from "./dashboard-terminal-api.ts";
 
 const json = (method: string, body: string): RequestInit => ({
   method,
@@ -46,7 +49,9 @@ export const dashboardApi = (send: typeof fetch) => {
     importCsv: dashboardImportApi(send),
     roles: dashboardRoleApi(send),
     staff: dashboardStaffApi(send),
+    storeSettings: dashboardStoreSettingsApi(send),
     invites: dashboardInviteApi(send),
+    terminals: dashboardTerminalApi(send),
     selectTenant,
     signIn: (body: SignInBody) =>
       api(AcknowledgedSchema, "/auth/sign-in/email", json("POST", JSON.stringify(SignInBodySchema.parse(body)))),
@@ -56,6 +61,8 @@ export const dashboardApi = (send: typeof fetch) => {
     shifts: (storeId: string, date: string) =>
       api(ShiftReportListSchema, `/pos/stores/${storeId}/shifts?${new URLSearchParams({ date })}`),
     shift: (shiftId: string) => api(ShiftReportSchema, `/pos/shifts/${encodeURIComponent(shiftId)}`),
+    dailySummary: (storeId: string, date: string) =>
+      api(DailySummarySchema, `/pos/stores/${storeId}/daily-summary?${new URLSearchParams({ date })}`),
     // -----
     // `null` is nobody signed in. A login with one tenant has nothing to pick,
     // so it is picked here.

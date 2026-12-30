@@ -1,16 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import { businessDateOf, parseInstant, parseLocalTime, parseTimeZone } from "@repo/core";
 
 import type { Store } from "@repo/contracts";
 
 import { Card } from "#/components/ui/card";
-import { Input } from "#/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { formatAmount } from "#/lib/money";
 
-import { useDashboardShiftList, useDashboardStoreDetail } from "../hooks/use-dashboard-shifts.ts";
+import { useDashboardShiftList } from "../hooks/use-dashboard-shifts.ts";
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
 import { formatMoment } from "../utils/dashboard-moments.ts";
+import { DashboardBusinessDate } from "./dashboard-business-date.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 
@@ -25,35 +24,10 @@ const DESCRIPTION = "Each shift of a business date, with its count and variance.
 export function DashboardShifts(props: DashboardShiftsProps) {
   const store = useDashboardStore();
   if (store === null) return <DashboardPageHeader title={TITLE} description="Pick a store to see its shifts." />;
-  return <StoreShifts key={store.id} storeId={store.id} {...props} />;
-}
-
-function StoreShifts({ storeId, date, onDateChange }: DashboardShiftsProps & { readonly storeId: string }) {
-  const store = useDashboardStoreDetail(storeId);
-  if (store.data === undefined) {
-    return <DashboardLoadState error={store.error} onRetry={() => void store.refetch()} />;
-  }
-  const today = businessDateOf(parseInstant(Date.now()), {
-    timezone: parseTimeZone(store.data.timezone),
-    dayCutoff: parseLocalTime(store.data.dayCutoffMinutes),
-  });
-  const shown = date ?? today;
   return (
-    <>
-      <DashboardPageHeader title={TITLE} description={DESCRIPTION}>
-        <Input
-          type="date"
-          density="compact"
-          aria-label="Business date"
-          className="w-44"
-          value={shown}
-          onChange={(event) => {
-            if (event.target.value !== "") onDateChange(event.target.value);
-          }}
-        />
-      </DashboardPageHeader>
-      <ShiftTable store={store.data} date={shown} />
-    </>
+    <DashboardBusinessDate key={store.id} storeId={store.id} title={TITLE} description={DESCRIPTION} {...props}>
+      {(picked, date) => <ShiftTable store={picked} date={date} />}
+    </DashboardBusinessDate>
   );
 }
 

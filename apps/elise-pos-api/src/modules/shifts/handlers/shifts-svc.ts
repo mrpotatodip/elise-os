@@ -4,23 +4,12 @@ import { findOpenShift, findShift, insertShift, setShiftClosed, sumShiftCash } f
 import { expectedCash } from "@repo/pos";
 
 import type { ClosedShift, CloseShiftBody, OpenShift, OpenShiftBody } from "@repo/contracts";
-import type { Shift, ShiftClose, StaffContext, TerminalRef, Tx } from "@repo/db";
+import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
-import { toOpenShift } from "#/lib/shift-reads";
+import { toClosedShift, toOpenShift } from "#/lib/shift-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
-
-const toClosedShift = (shift: Shift, close: ShiftClose): ClosedShift => ({
-  ...toOpenShift(shift),
-  status: "closed",
-  closedBy: close.closedBy,
-  closedAt: close.closedAt.toISOString(),
-  countedCash: close.countedCash,
-  expectedCash: close.expectedCash,
-  variance: close.variance,
-  reason: close.reason,
-});
 
 export const openShiftSvc = (
   deps: AppDeps,

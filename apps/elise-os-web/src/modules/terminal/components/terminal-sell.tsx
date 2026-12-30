@@ -7,6 +7,7 @@ import { useTerminalQueue } from "../hooks/use-terminal-till.ts";
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 import { tillView } from "../utils/terminal-view.ts";
 import { TerminalAmountForm } from "./terminal-amount-form.tsx";
+import { TerminalLastShift } from "./terminal-last-shift.tsx";
 import { TerminalOrders } from "./terminal-orders.tsx";
 
 export type TerminalSellProps = {
@@ -29,15 +30,18 @@ export function TerminalSell({ pairing, staffId, copy, queued }: TerminalSellPro
         </p>
       )}
       {view.shiftId === null ? (
-        <TerminalAmountForm
-          label="Opening float"
-          action="Open shift"
-          pending={queue.isPending}
-          onSubmit={(openingFloat) => {
-            setClosing(false);
-            queue.mutate({ type: "shift.open", openingFloat });
-          }}
-        />
+        <>
+          <TerminalLastShift copy={copy} queued={queued} />
+          <TerminalAmountForm
+            label="Opening float"
+            action="Open shift"
+            pending={queue.isPending}
+            onSubmit={(openingFloat) => {
+              setClosing(false);
+              queue.mutate({ type: "shift.open", openingFloat });
+            }}
+          />
+        </>
       ) : closing ? (
         <div className="space-y-3">
           <TerminalAmountForm

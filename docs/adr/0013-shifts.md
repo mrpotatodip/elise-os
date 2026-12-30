@@ -8,6 +8,7 @@
 - **One shift is open per terminal,** kept by a unique index. Any staff member signed in at the terminal may open one or close the open one.
 - **The client names both commands.** The shift's ID is the client ID of the open, and the close carries its own command ID, kept on the row. A resent command answers as the first did.
 - **A close is one action.** The count and the reason arrive together, and only the answer holds the expected cash, so the count is blind, online or offline. The reason is required even when the count matches, because the cashier cannot know the variance when writing it.
+- **The till shows the variance after the close.** The terminal copy carries this terminal's last closed shift, so offline it shows once the close is sent and a new copy arrives.
 - **Expected cash** is float + cash sales − cash refunds + paid in − payouts (`expectedCash()` in `@repo/pos`). It is worked out at the close and stored.
 - **A closed shift never changes,** kept by a trigger that refuses the update.
 

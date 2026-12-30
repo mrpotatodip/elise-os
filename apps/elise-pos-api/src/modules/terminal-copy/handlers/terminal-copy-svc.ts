@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import {
+  findLastClosedShift,
   findOpenShift,
   findStore,
   listChannels,
@@ -20,7 +21,7 @@ import type { PriceData } from "@repo/pos";
 
 import { type DbError, dbQuery, NotFound } from "#/lib/effect-runner";
 import { toOrder } from "#/lib/order-reads";
-import { toOpenShift } from "#/lib/shift-reads";
+import { toClosedShift, toOpenShift } from "#/lib/shift-reads";
 
 // -----
 // Only the lists that can ever price a sale at this store, and their rows.
@@ -68,6 +69,7 @@ export const getTerminalCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect
     );
     const tenderTypes = yield* dbQuery(() => listTenderTypes(tx, tenantId));
     const shift = yield* dbQuery(() => findOpenShift(tx, tenantId, terminal.id));
+    const closed = yield* dbQuery(() => findLastClosedShift(tx, tenantId, terminal.id));
     const customerGroups = yield* dbQuery(() => listCustomerGroups(tx, tenantId));
     const defaultGroupId = customerGroups.find((group) => group.isDefault)?.id ?? null;
     const customers = yield* dbQuery(() => listCopyCustomers(tx, tenantId));
@@ -86,5 +88,6 @@ export const getTerminalCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect
       tenderTypes,
       orderGroups,
       openShift: shift === null ? null : toOpenShift(shift),
+      lastClosedShift: closed === null || closed.close === null ? null : toClosedShift(closed, closed.close),
     };
   });

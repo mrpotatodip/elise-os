@@ -209,6 +209,29 @@ describe("the copy's orders and shift", () => {
   });
 });
 
+describe("the copy's last closed shift", () => {
+  it("holds how this terminal's last shift counted out, and no other terminal's", async () => {
+    const shop = await openShop();
+    const headers = await signedInCashier(shop);
+    const second = await pair(test, shop.manager, shop.tenant.storeId, "T2");
+    expect((await copyOf(shop.till)).lastClosedShift).toBeNull();
+    const id = test.deps.newId<"Shift">();
+    await post("/terminal/shifts", { id, openingFloat: 200000 }, headers);
+    const close = { status: "closed", commandId: test.deps.newId(), countedCash: 195000, reason: "Short" };
+    const answer = await send(test, "PATCH", `/terminal/shifts/${id}`, close, headers);
+    expect(answer).toMatchObject({ status: 200 });
+
+    expect((await copyOf(shop.till)).lastClosedShift).toMatchObject({
+      id,
+      countedCash: 195000,
+      expectedCash: 200000,
+      variance: -5000,
+      reason: "Short",
+    });
+    expect((await copyOf(second)).lastClosedShift).toBeNull();
+  });
+});
+
 describe("what a terminal needs to take payment offline", () => {
   it("holds the tenant's tender types and what each open order has been paid", async () => {
     const shop = await openShop();

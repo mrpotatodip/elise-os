@@ -68,8 +68,25 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       const openShift = { id: shiftId, status: "open" as const, openingFloat, openedBy: staffId, openedAt: at };
       return { ...copy, openShift };
     }
-    case "shift.close":
-      return { ...copy, openShift: null };
+    case "shift.close": {
+      if (copy.openShift === null) return copy;
+      const { countedCash, reason } = command.body;
+      // -----
+      // No test here closes a shift that took money the fake would count.
+      // -----
+      const expectedCash = copy.openShift.openingFloat;
+      const lastClosedShift = {
+        ...copy.openShift,
+        status: "closed" as const,
+        closedBy: staffId,
+        closedAt: at,
+        countedCash,
+        expectedCash,
+        variance: countedCash - expectedCash,
+        reason,
+      };
+      return { ...copy, openShift: null, lastClosedShift };
+    }
     case "order.open": {
       const { channelId = IDS.channel, ...body } = command.body;
       const order = {
@@ -191,6 +208,7 @@ export const fakeCopy = (): TerminalCopy =>
     ],
     orderGroups: [],
     openShift: null,
+    lastClosedShift: null,
     customerGroups: [],
     customers: [],
     staff: [],

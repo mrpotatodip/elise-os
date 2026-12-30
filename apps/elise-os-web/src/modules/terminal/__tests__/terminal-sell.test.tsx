@@ -255,6 +255,25 @@ describe("a refused action", () => {
   });
 });
 
+describe("closing a shift", () => {
+  it("shows the variance once the server has the count", async () => {
+    const { api } = await atTheTill();
+    await openShift("500");
+    connection(api.network, true);
+    await press("End shift");
+    await type("Counted cash", "490");
+    await type("Reason", "Short a note");
+    await press("Close shift");
+    expect(await screen.findByText("The variance shows once the close is sent.")).toBeTruthy();
+    expect(screen.queryByText(/variance -/u)).toBeNull();
+
+    connection(api.network, false);
+    expect(await screen.findByText("Last shift: counted 490.00, expected 500.00, variance -10.00")).toBeTruthy();
+    expect(screen.getByText("Reason: Short a note")).toBeTruthy();
+    expect(screen.queryByText("The variance shows once the close is sent.")).toBeNull();
+  });
+});
+
 describe("a revoked terminal", () => {
   const revoked = async () => {
     const till = await atTheTill();

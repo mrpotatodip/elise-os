@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 
 import type { Id } from "@repo/core";
 
@@ -99,6 +99,16 @@ export async function findOpenShift(tx: Tx, tenantId: Id<"Tenant">, terminalId: 
     .select(columns)
     .from(posShifts)
     .where(and(onTerminal(tenantId, terminalId), isNull(posShifts.closedAt)));
+  return row === undefined ? null : toShift(row);
+}
+
+export async function findLastClosedShift(tx: Tx, tenantId: Id<"Tenant">, terminalId: Id<"Terminal">) {
+  const [row] = await tx
+    .select(columns)
+    .from(posShifts)
+    .where(and(onTerminal(tenantId, terminalId), isNotNull(posShifts.closedAt)))
+    .orderBy(desc(posShifts.closedAt), desc(posShifts.id))
+    .limit(1);
   return row === undefined ? null : toShift(row);
 }
 

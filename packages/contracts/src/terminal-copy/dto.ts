@@ -8,7 +8,7 @@ import { OrderGroupSchema, OrderSchema } from "../order/index.ts";
 import { PriceListSchema } from "../price-list/index.ts";
 import { PriceRowSchema } from "../price-row/index.ts";
 import { ProductSchema } from "../product/index.ts";
-import { OpenShiftSchema } from "../shift/index.ts";
+import { ClosedShiftSchema, OpenShiftSchema } from "../shift/index.ts";
 import { SkuSchema } from "../sku/index.ts";
 import { StoreSchema } from "../store/index.ts";
 import { TaxClassSchema } from "../tax-class/index.ts";
@@ -69,6 +69,11 @@ export const TerminalCopySchema = z.object({
   tenderTypes: z.array(TenderTypeSchema),
   orderGroups: z.array(OrderGroupSchema),
   openShift: OpenShiftSchema.nullable(),
+  // -----
+  // The count is blind (ADR 0013), so the till learns the variance from here,
+  // after the close.
+  // -----
+  lastClosedShift: ClosedShiftSchema.nullable(),
   customerGroups: z.array(CustomerGroupSchema),
   customers: z.array(CopyCustomerSchema),
   staff: z.array(CopyStaffSchema),

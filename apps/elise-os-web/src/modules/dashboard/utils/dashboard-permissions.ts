@@ -1,4 +1,5 @@
 import { CORE_PERMISSIONS } from "@repo/core";
+import { GOLF_PERMISSIONS } from "@repo/golf";
 import { POS_PERMISSIONS } from "@repo/pos";
 
 const LABELS = new Map(
@@ -13,6 +14,8 @@ const LABELS = new Map(
     "price.open": "Enter a price at the register",
     "tender.manage": "Manage tender types",
     "report.view": "See money and sales figures",
+    "caddie.manage": "Manage caddies",
+    "round.mark": "Mark rounds and rate caddies",
   }),
 );
 
@@ -21,4 +24,5 @@ export const permissionLabel = (permission: string) => LABELS.get(permission) ??
 export const offeredPermissions = (modules: readonly string[]): readonly string[] => [
   ...CORE_PERMISSIONS,
   ...(modules.includes("pos") ? POS_PERMISSIONS : []),
+  ...(modules.includes("golf") ? GOLF_PERMISSIONS : []),
 ];

@@ -4,7 +4,7 @@
 
 ## Decision
 
-- **Hold (POS):** an order may hold its external ID. A held value stays taken after the order closes, until the module that set the hold releases it. The unique index of ADR 0026 covers open orders and held ones.
+- **Hold (POS):** an order may hold its external ID. A held value stays taken after the order closes, until the module that set the hold releases it. The unique index of ADR 0029 covers open orders and held ones.
 - **Set later (POS):** a module may set or replace an order's external ID after the order is opened.
 - **Closed orders:** a paid or void order still never changes, apart from its external ID and the hold on it. The database trigger allows those two columns and no other.
 - **Bag tag (golf):** the bag tag of a passport is its order's external ID, held while the round is not over. `setRoundState` is the one place a round changes state, and it releases the hold.

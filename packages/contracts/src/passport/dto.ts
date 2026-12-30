@@ -45,7 +45,7 @@ export const OpenPassportBodySchema = z.strictObject({
 export const PassportParamSchema = z.object({ orderId: z.uuid() });
 
 // -----
-// The bag tag is the order's external ID (ADR 0026), so it has the same limit.
+// The bag tag is the order's external ID (ADR 0029), so it has the same limit.
 // -----
 export const SetBagTagBodySchema = z.strictObject({ bagTag: z.string().trim().min(1).max(64) });
 

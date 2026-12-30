@@ -86,7 +86,7 @@ Missing:
 **Orders**
 - `order`: number, optional customer, optional order group, channel, status `open`, `paid` or `void`, attributes (validated against the order type's schema), a version number.
 - The order number is the terminal's code and a counter kept on the device (`FD1-00153`), so an order opened offline has one at once. It is not a legal document, so gaps are allowed. A module's own numbers, such as a pre-printed passport number, are order attributes.
-- An order may carry an external ID, typed by staff, that one open order of the tenant holds at a time (`docs/adr/0026-order-external-id.md`).
+- An order may carry an external ID, typed by staff, that one open order of the tenant holds at a time (`docs/adr/0029-order-external-id.md`).
 - `order_group`: a named set of orders (a table, a flight, an event) with an optional organiser, a customer that may be a person or an organisation. Its orders can be paid together and listed on one statement.
 - Adding a line does not check the order's version. Paying, voiding or moving a line, splitting, discounting and voiding the order do, and a stale one is refused. A line for an order that is already paid or void goes on a new linked order of the same type and customer, flagged for staff.
 - `order_line`: SKU, quantity, chosen modifier choices with their prices, attributes (validated against the SKU's schema), resource reference, posted by, standard price snapshot (the standard price list's price), unit price snapshot (the price charged), the price row used, the price data version the device used, discounts, tax class, VAT, net.

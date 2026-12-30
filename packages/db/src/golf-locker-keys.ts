@@ -1,9 +1,9 @@
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { Id } from "@repo/core";
 
 import type { Tx } from "./database.ts";
-import { golfLockerKeys, golfSkuChargeTypes } from "./schema/index.ts";
+import { golfLockerKeys } from "./schema/index.ts";
 
 export type NewLockerKey = Pick<
   typeof golfLockerKeys.$inferInsert,
@@ -43,34 +43,4 @@ export function listLockerKeys(tx: Tx, tenantId: Id<"Tenant">, orderIds: readonl
     .from(golfLockerKeys)
     .where(and(eq(golfLockerKeys.tenantId, tenantId), inArray(golfLockerKeys.orderId, [...orderIds])))
     .orderBy(sql`${golfLockerKeys.status} = 'out' desc`, desc(golfLockerKeys.issuedAt), desc(golfLockerKeys.id));
-}
-
-// -----
-// A charge type that only one SKU holds moves from the SKU that had it.
-// -----
-export async function setSkuChargeType(tx: Tx, tenantId: Id<"Tenant">, skuId: string, chargeType: "lost_key" | null) {
-  if (chargeType !== null) {
-    await tx
-      .update(golfSkuChargeTypes)
-      .set({ chargeType: null })
-      .where(
-        and(
-          eq(golfSkuChargeTypes.tenantId, tenantId),
-          eq(golfSkuChargeTypes.chargeType, chargeType),
-          ne(golfSkuChargeTypes.skuId, skuId),
-        ),
-      );
-  }
-  await tx
-    .insert(golfSkuChargeTypes)
-    .values({ tenantId, skuId, chargeType })
-    .onConflictDoUpdate({ target: [golfSkuChargeTypes.tenantId, golfSkuChargeTypes.skuId], set: { chargeType } });
-}
-
-export async function findLostKeySku(tx: Tx, tenantId: Id<"Tenant">) {
-  const [found] = await tx
-    .select({ skuId: golfSkuChargeTypes.skuId })
-    .from(golfSkuChargeTypes)
-    .where(and(eq(golfSkuChargeTypes.tenantId, tenantId), eq(golfSkuChargeTypes.chargeType, "lost_key")));
-  return found?.skuId ?? null;
 }

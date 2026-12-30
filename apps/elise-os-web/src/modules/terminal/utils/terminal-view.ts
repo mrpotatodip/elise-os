@@ -3,6 +3,7 @@ import { lineNet, orderTotal } from "@repo/pos";
 
 import {
   closedPassportOrders,
+  feeLineIds,
   type LockerKeyCommand,
   passportIn,
   queuedLockerKey,
@@ -123,6 +124,38 @@ const withLockerKey = (view: TillView, command: LockerKeyCommand) =>
   });
 
 // -----
+// The order's passport, else that of the order it is linked to.
+// -----
+const passportOrderOf = (orders: readonly TillOrder[], orderId: string | null): TillOrder | null => {
+  const order = orders.find((each) => each.id === orderId);
+  if (order === undefined) return null;
+  return order.passport === null ? passportOrderOf(orders, order.linkedOrderId) : order;
+};
+
+const withSoldLines = (copy: TerminalCopy, view: TillView, orderId: string, lines: readonly TillLine[]) => {
+  const added = withLines(view, orderId, lines);
+  const round = passportOrderOf(added.orders, orderId);
+  if (round === null) return added;
+  const before = round.passport?.roundLineIds ?? [];
+  return onPassport(added, round.id, { roundLineIds: [...before, ...feeLineIds(copy, lines)] });
+};
+
+// -----
+// Cancelling voids the round's lines on every order no money was taken for, as
+// the server does.
+// -----
+const voidRoundLines = (view: TillView, orderId: string): TillView => {
+  const fees = new Set(view.orders.find((order) => order.id === orderId)?.passport?.roundLineIds);
+  const orders = view.orders.map((order) => {
+    const taking = order.lines.some((line) => fees.has(line.id) && line.status === "active");
+    if (!taking || order.closed || order.paid > 0) return order;
+    const lines = order.lines.map((line) => (fees.has(line.id) ? { ...line, status: "void" as const } : line));
+    return { ...order, version: order.version + 1, lines };
+  });
+  return { ...view, orders };
+};
+
+// -----
 // A customer added at the counter has no group of their own, so the tenant
 // default prices them (ADR 0014).
 // -----
@@ -177,7 +210,8 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
     case "golf.set_round": {
       const { body } = command;
       const holesPlayed = body.state === "partial" ? body.holesPlayed : null;
-      return onPassport(view, command.orderId, { state: body.state, holesPlayed });
+      const marked = onPassport(view, command.orderId, { state: body.state, holesPlayed });
+      return body.state === "cancelled" ? voidRoundLines(marked, command.orderId) : marked;
     }
     case "golf.set_rating":
       return onPassport(view, command.orderId, { rating: command.body.rating });
@@ -194,7 +228,8 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         quantity,
       );
       const modifierSkuIds = modifiers.map((modifier) => skus.get(modifier.choiceId) ?? "");
-      return withLines(view, command.orderId, [{ id, skuId, quantity, net, status: "active", modifierSkuIds, note }]);
+      const line = { id, skuId, quantity, net, status: "active" as const, modifierSkuIds, note };
+      return withSoldLines(copy, view, command.orderId, [line]);
     }
     case "order.sell_bundle": {
       const { note = null } = command.body;
@@ -207,7 +242,7 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         status: "active" as const,
         modifierSkuIds: [],
       }));
-      return withLines(view, command.orderId, lines);
+      return withSoldLines(copy, view, command.orderId, lines);
     }
     case "payment.record": {
       const { body } = command;

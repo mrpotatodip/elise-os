@@ -312,6 +312,13 @@ _Avoid_: receipt (until the accountant confirms the BIR terms)
 One player's play on the course: the holes, caddie and cart. A 27 or 36 hole day is one round.
 _Avoid_: game, flight (for one player)
 
+**SKU charge type**:
+The golf charge a SKU is: one of the round fees (green, cart, user's, caddie, insurance, environmental) or the lost-key charge.
+_Avoid_: fee category
+
+**Round line**:
+An order line that sells a round fee, joined to its round with the charge type it was sold as, on whichever order it is now.
+
 **Paper serial**:
 The number pre-printed on the club's paper passport, typed into the passport so the two can be matched.
 _Avoid_: passport number (for the pre-printed number)

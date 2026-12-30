@@ -7,3 +7,4 @@ export * from "./components/golf-round.tsx";
 export * from "./utils/golf-locker-key-actions.ts";
 export * from "./utils/golf-passport-actions.ts";
 export * from "./utils/golf-round-actions.ts";
+export * from "./utils/golf-round-fees.ts";

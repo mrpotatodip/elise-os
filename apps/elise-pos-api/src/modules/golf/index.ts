@@ -5,9 +5,11 @@ import {
   createCaddieAPI,
   createOutletAPI,
   detailPassportAPI,
+  extendRoundAPI,
   lendLockerKeyAPI,
   listCaddiesAPI,
   listOutletsAPI,
+  listSkuChargeTypesAPI,
   openPassportAPI,
   setBagTagAPI,
   setCaddieAPI,
@@ -29,6 +31,7 @@ app.route("/", setBagTagAPI);
 app.route("/", setCaddieAPI);
 app.route("/", setRoundAPI);
 app.route("/", setRatingAPI);
+app.route("/", extendRoundAPI);
 app.route("/", lendLockerKeyAPI);
 app.route("/", closeLockerKeyAPI);
 
@@ -39,6 +42,7 @@ golfDashboard.route("/", updateCaddieAPI);
 golfDashboard.route("/", listOutletsAPI);
 golfDashboard.route("/", createOutletAPI);
 golfDashboard.route("/", setTerminalOutletAPI);
+golfDashboard.route("/", listSkuChargeTypesAPI);
 golfDashboard.route("/", setSkuChargeTypeAPI);
 
 export default app;

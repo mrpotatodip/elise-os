@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
+import { IDS } from "./fake-copy.ts";
 import { fakeLocks } from "./fake-locks.ts";
 import { cleanup, connection, press, signIn, type } from "./till.ts";
 
@@ -25,11 +26,12 @@ const CADDIE = "01900000-0000-7000-8000-0000000000c1";
 // -----
 // Paired, signed in, with a shift open and then the network off.
 // -----
-const offline = async (permissions = ["round.mark"]) => {
+const offline = async (permissions = ["round.mark"], feeSkuIds: string[] = []) => {
   const api = fakeApi();
   api.ana.permissions.push(...permissions);
   const caddies = [{ id: CADDIE, name: "Cai Santos", number: "12", status: "active" as const }];
-  api.data.copy = { ...api.data.copy, golf: { passports: [], caddies, closedOrders: [], lostKeySkuId: null } };
+  const golf = { passports: [], caddies, closedOrders: [], lostKeySkuId: null, feeSkuIds };
+  api.data.copy = { ...api.data.copy, golf };
   render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
   await type("Pairing code", PAIRING_CODE);
   await press("Pair");
@@ -107,6 +109,17 @@ describe("the round of a passport at the register", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("A round needs a caddie before it starts");
     await press("Cancel round");
     await shows("Round: Cancelled");
+  });
+
+  it("voids the fees sold on it when cancelled offline", async () => {
+    await offline(["round.mark"], [IDS.ball]);
+    await openPassport();
+    await press(/^Ball/u);
+    await shows("Total 250.50");
+    await press("Cancel round");
+    await shows("Round: Cancelled");
+    await shows("Total 0.00");
+    expect(listed()).toHaveLength(1);
   });
 
   it("leaves the register once it ends on a paid passport", async () => {

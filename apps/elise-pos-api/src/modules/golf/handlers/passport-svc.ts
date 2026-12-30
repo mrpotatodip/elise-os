@@ -10,6 +10,8 @@ import {
   listCaddies,
   listClosedPassportOrders,
   listLockerKeys,
+  listRoundLines,
+  listSkuChargeTypes,
   setRoundCaddie,
   sumChargesByOrder,
 } from "@repo/db";
@@ -28,21 +30,26 @@ import { openOrderSvc } from "#/modules/orders/handlers/orders-svc";
 import { requireActiveCaddie } from "./caddie-svc";
 
 type LockerKeyRow = Awaited<ReturnType<typeof listLockerKeys>>[number];
+type RoundLineRow = Awaited<ReturnType<typeof listRoundLines>>[number];
 
-const toPassport = (row: PassportRow, keys: readonly LockerKeyRow[]): Passport => {
+const toPassport = (row: PassportRow, keys: readonly LockerKeyRow[], lines: readonly RoundLineRow[]): Passport => {
   const { orderId, number, paperSerial, playerId, holes, ...marked } = row;
   if (playerId === null) throw new Error("A passport's order has no customer");
   const round = { ...marked, holes: HolesSchema.nullable().parse(holes) };
   const key = keys.find((each) => each.orderId === orderId);
   const lockerKey = key === undefined ? null : { id: key.id, number: key.keyNumber, status: key.status };
-  return { orderId, number, paperSerial, playerId, round, lockerKey };
+  const roundLines = lines
+    .filter((line) => line.orderId === orderId)
+    .map(({ lineId, chargeType }) => ({ lineId, chargeType }));
+  return { orderId, number, paperSerial, playerId, round, lockerKey, roundLines };
 };
 
-const withKeys = (tx: Tx, tenantId: TerminalRef["tenantId"], rows: readonly PassportRow[]) =>
+const withRecords = (tx: Tx, tenantId: TerminalRef["tenantId"], rows: readonly PassportRow[]) =>
   Effect.gen(function* () {
     const orderIds = rows.map((row) => row.orderId);
     const keys = yield* dbQuery(() => listLockerKeys(tx, tenantId, orderIds));
-    return rows.map((row) => toPassport(row, keys));
+    const lines = yield* dbQuery(() => listRoundLines(tx, tenantId, orderIds));
+    return rows.map((row) => toPassport(row, keys, lines));
   });
 
 export const getPassportSvc = (
@@ -53,7 +60,7 @@ export const getPassportSvc = (
   Effect.gen(function* () {
     const { tenantId, storeId } = terminal;
     const row = yield* dbQuery(() => findPassport(tx, tenantId, storeId, orderId));
-    const [passport] = row === null ? [] : yield* withKeys(tx, tenantId, [row]);
+    const [passport] = row === null ? [] : yield* withRecords(tx, tenantId, [row]);
     return passport ?? (yield* new NotFound());
   });
 
@@ -130,5 +137,8 @@ export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCo
       paid: paid.get(order.id) ?? 0,
     }));
     const lostKeySkuId = yield* dbQuery(() => findLostKeySku(tx, tenantId));
-    return { passports: yield* withKeys(tx, tenantId, rows), caddies, closedOrders, lostKeySkuId };
+    const marked = yield* dbQuery(() => listSkuChargeTypes(tx, tenantId));
+    const feeSkuIds = marked.filter((each) => each.chargeType !== "lost_key").map((each) => each.skuId);
+    const passports = yield* withRecords(tx, tenantId, rows);
+    return { passports, caddies, closedOrders, lostKeySkuId, feeSkuIds };
   });

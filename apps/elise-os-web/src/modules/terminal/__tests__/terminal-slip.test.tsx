@@ -25,7 +25,8 @@ const panel = () => screen.getByRole("heading", { name: "Order FD1-00001" }).clo
 describe("an order slip number at the register", () => {
   it("is typed while adding to a passport, shown on the line and sent as its note", async () => {
     const api = fakeApi();
-    api.data.copy = { ...api.data.copy, golf: { passports: [], closedOrders: [], caddies: [], lostKeySkuId: null } };
+    const golf = { passports: [], closedOrders: [], caddies: [], lostKeySkuId: null, feeSkuIds: [] };
+    api.data.copy = { ...api.data.copy, golf };
     render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
     await type("Pairing code", PAIRING_CODE);
     await press("Pair");

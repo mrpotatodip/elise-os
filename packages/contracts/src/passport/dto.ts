@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { CaddieListSchema } from "../caddie/index.ts";
 import { OrderSchema } from "../order/index.ts";
+import { RoundLineSchema } from "./charge-type.ts";
 import { LockerKeySchema } from "./locker-key.ts";
 
 // -----
@@ -26,6 +27,11 @@ export const SetRoundBodySchema = z.discriminatedUnion("state", [
 ]);
 
 export const SetRatingBodySchema = z.strictObject({ rating: RoundRatingSchema });
+
+// -----
+// The holes the round has once extended. The extension's fees are sold as lines.
+// -----
+export const ExtendRoundBodySchema = z.strictObject({ holes: HolesSchema });
 
 // -----
 // `id` and `number` are the order's. A tee time is minutes after midnight.
@@ -67,6 +73,10 @@ export const PassportSchema = z.object({
   // The key that is out, else the last one lent.
   // -----
   lockerKey: LockerKeySchema.nullable().default(null),
+  // -----
+  // The round's fee lines, on whichever order each is now.
+  // -----
+  roundLines: z.array(RoundLineSchema).default([]),
 });
 
 // -----
@@ -79,6 +89,10 @@ export const GolfCopySchema = z.object({
   caddies: CaddieListSchema.default([]),
   closedOrders: z.array(OrderSchema.extend({ paid: z.int() })).default([]),
   lostKeySkuId: z.uuid().nullable().default(null),
+  // -----
+  // The SKUs whose lines join a round, for a terminal to void offline.
+  // -----
+  feeSkuIds: z.array(z.uuid()).default([]),
 });
 
 export type RoundState = z.infer<typeof RoundStateSchema>;
@@ -86,6 +100,7 @@ export type Holes = z.infer<typeof HolesSchema>;
 export type RoundRating = z.infer<typeof RoundRatingSchema>;
 export type SetRoundBody = z.infer<typeof SetRoundBodySchema>;
 export type SetRatingBody = z.infer<typeof SetRatingBodySchema>;
+export type ExtendRoundBody = z.infer<typeof ExtendRoundBodySchema>;
 export type OpenPassportBody = z.infer<typeof OpenPassportBodySchema>;
 export type PassportParam = z.infer<typeof PassportParamSchema>;
 export type SetBagTagBody = z.infer<typeof SetBagTagBodySchema>;

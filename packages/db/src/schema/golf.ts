@@ -13,8 +13,10 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { CHARGE_TYPES, ROUND_FEE_TYPES } from "@repo/golf";
+
 import { parties, partyStaff } from "./party.ts";
-import { posOrders, posSkus } from "./pos.ts";
+import { posOrderLines, posOrders, posSkus } from "./pos.ts";
 import { tenants, tenantStores, tenantTerminals } from "./tenant.ts";
 
 const tenantId = () =>
@@ -191,7 +193,7 @@ export const golfSkuChargeTypes = pgTable(
   {
     tenantId: tenantId(),
     skuId: uuid().notNull(),
-    chargeType: text({ enum: ["lost_key"] }),
+    chargeType: text({ enum: CHARGE_TYPES }),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.skuId] }),
@@ -199,6 +201,40 @@ export const golfSkuChargeTypes = pgTable(
     uniqueIndex("golf_sku_charge_types_lost_key")
       .on(table.tenantId)
       .where(sql`${table.chargeType} = 'lost_key'`),
-    check("golf_sku_charge_types_type", sql`${table.chargeType} in ('lost_key')`),
+    check(
+      "golf_sku_charge_types_type",
+      sql`${table.chargeType} in ('green', 'cart', 'users', 'caddie', 'insurance', 'environmental', 'lost_key')`,
+    ),
+  ],
+);
+
+// -----
+// An order line that sells a fee of a round, with the fee it was sold as. It is
+// keyed by the line, so it stays on the round wherever the line moves
+// (ADR 0037).
+// -----
+export const golfRoundLines = pgTable(
+  "golf_round_lines",
+  {
+    tenantId: tenantId(),
+    lineId: uuid().notNull(),
+    orderId: uuid().notNull(),
+    chargeType: text({ enum: ROUND_FEE_TYPES }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.lineId] }),
+    foreignKey({
+      columns: [table.tenantId, table.lineId],
+      foreignColumns: [posOrderLines.tenantId, posOrderLines.id],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.orderId],
+      foreignColumns: [golfRounds.tenantId, golfRounds.orderId],
+    }),
+    index("golf_round_lines_round").on(table.tenantId, table.orderId),
+    check(
+      "golf_round_lines_type",
+      sql`${table.chargeType} in ('green', 'cart', 'users', 'caddie', 'insurance', 'environmental')`,
+    ),
   ],
 );

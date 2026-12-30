@@ -18,7 +18,8 @@ const KEY_OUT = "Locker key 12 is out: take it back or mark it lost";
 // -----
 const checkedIn = async () => {
   const api = fakeApi();
-  api.data.copy = { ...api.data.copy, golf: { passports: [], caddies: [], closedOrders: [], lostKeySkuId: IDS.ball } };
+  const golf = { passports: [], caddies: [], closedOrders: [], lostKeySkuId: IDS.ball, feeSkuIds: [] };
+  api.data.copy = { ...api.data.copy, golf };
   render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
   await type("Pairing code", PAIRING_CODE);
   await press("Pair");
@@ -49,7 +50,8 @@ const listed = () =>
 const paidWithKeyOut = async () => {
   const api = fakeApi();
   api.ana.permissions.push("round.mark");
-  api.data.copy = { ...api.data.copy, golf: { passports: [], caddies: [], closedOrders: [], lostKeySkuId: null } };
+  const golf = { passports: [], caddies: [], closedOrders: [], lostKeySkuId: null, feeSkuIds: [] };
+  api.data.copy = { ...api.data.copy, golf };
   render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
   await type("Pairing code", PAIRING_CODE);
   await press("Pair");

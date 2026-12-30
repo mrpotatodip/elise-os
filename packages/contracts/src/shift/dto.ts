@@ -35,6 +35,7 @@ const reportFields = {
   terminalCode: z.string(),
   openedByName: z.string(),
   openedAt: z.iso.datetime(),
+  timezone: z.string(),
   openingFloat: z.int(),
 };
 

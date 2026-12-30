@@ -7,15 +7,11 @@ import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { formatAmount } from "#/lib/money";
 
-import {
-  useDashboardChannels,
-  useDashboardCustomerGroups,
-  useDashboardMayEditPrices,
-  useDashboardPriceLists,
-  useDashboardPriceRows,
-} from "../hooks/use-dashboard-prices.ts";
+import { useDashboardMoney } from "../hooks/use-dashboard-money.ts";
+import { useDashboardChannels, useDashboardPriceLists, useDashboardPriceRows } from "../hooks/use-dashboard-prices.ts";
+import { useDashboardCustomerGroups } from "../hooks/use-dashboard-customers.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardPriceRowDialog } from "./dashboard-price-row-dialog.tsx";
@@ -33,7 +29,8 @@ export function DashboardPriceListDetail({ priceListId }: DashboardPriceListDeta
   const rows = useDashboardPriceRows(priceListId);
   const groups = useDashboardCustomerGroups();
   const channels = useDashboardChannels();
-  const mayEdit = useDashboardMayEditPrices();
+  const mayEdit = useDashboardMay("price.manage");
+  const money = useDashboardMoney();
   const [adding, setAdding] = useState(false);
   const list = lists.data?.find((each) => each.id === priceListId);
   const groupName = (row: PriceRowListItem) => groups.data?.find((each) => each.id === row.customerGroupId)?.name;
@@ -77,7 +74,7 @@ export function DashboardPriceListDetail({ priceListId }: DashboardPriceListDeta
                 <TableRow key={row.id}>
                   <TableCell className="font-medium">{row.skuCode}</TableCell>
                   <TableCell>{`${row.productName} ${row.variant}`}</TableCell>
-                  <TableCell className="tabular-nums">{formatAmount(row.price)}</TableCell>
+                  <TableCell className="tabular-nums">{money(row.price)}</TableCell>
                   <TableCell className="tabular-nums">{row.effectiveFrom}</TableCell>
                   <TableCell>{groupName(row) ?? "Any"}</TableCell>
                   <TableCell>{channelName(row) ?? "Any"}</TableCell>

@@ -13,8 +13,9 @@ import { dateAt, storeClockOf, windowAround } from "#/lib/store-clock";
 // -----
 const toReport = (tx: Tx, staff: StaffContext, row: ShiftReportRow, businessDate: string) =>
   Effect.gen(function* () {
-    const { id, terminalCode, openedByName, openedAt, openingFloat } = row;
-    const base = { id, businessDate, terminalCode, openedByName, openedAt: openedAt.toISOString(), openingFloat };
+    const { id, terminalCode, openedByName, timezone, openingFloat } = row;
+    const openedAt = row.openedAt.toISOString();
+    const base = { id, businessDate, terminalCode, openedByName, openedAt, timezone, openingFloat };
     const { closedByName, closedAt, countedCash, expectedCash, variance, reason } = row;
     if (
       closedByName === null ||

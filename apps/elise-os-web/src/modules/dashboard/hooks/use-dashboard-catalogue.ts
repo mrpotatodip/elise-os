@@ -4,7 +4,7 @@ import type { ProductQuery } from "@repo/contracts";
 
 import type { DashboardApi } from "../api/dashboard-api.ts";
 import { useDashboardApi } from "./use-dashboard-api.ts";
-import { dashboardKeys, useDashboardMe } from "./use-dashboard.ts";
+import { dashboardKeys, useDashboardTenantId } from "./use-dashboard.ts";
 
 export const dashboardCatalogueKeys = {
   all: (tenantId: string) => [...dashboardKeys.all, "catalogue", tenantId] as const,
@@ -46,25 +46,20 @@ export const dashboardCatalogueQueries = {
     }),
 };
 
-const useTenantId = () => useDashboardMe().data?.tenantId ?? "";
-
 export const useDashboardProducts = (query: ProductQuery) =>
-  useQuery(dashboardCatalogueQueries.products(useDashboardApi(), useTenantId(), query));
+  useQuery(dashboardCatalogueQueries.products(useDashboardApi(), useDashboardTenantId(), query));
 
 export const useDashboardProduct = (productId: string) =>
-  useQuery(dashboardCatalogueQueries.product(useDashboardApi(), useTenantId(), productId));
+  useQuery(dashboardCatalogueQueries.product(useDashboardApi(), useDashboardTenantId(), productId));
 
 export const useDashboardCategories = () =>
-  useQuery(dashboardCatalogueQueries.categories(useDashboardApi(), useTenantId()));
+  useQuery(dashboardCatalogueQueries.categories(useDashboardApi(), useDashboardTenantId()));
 
 export const useDashboardTaxClasses = () =>
-  useQuery(dashboardCatalogueQueries.taxClasses(useDashboardApi(), useTenantId()));
+  useQuery(dashboardCatalogueQueries.taxClasses(useDashboardApi(), useDashboardTenantId()));
 
 export const useDashboardModifierGroups = () =>
-  useQuery(dashboardCatalogueQueries.modifierGroups(useDashboardApi(), useTenantId()));
+  useQuery(dashboardCatalogueQueries.modifierGroups(useDashboardApi(), useDashboardTenantId()));
 
 export const useDashboardBundle = (skuId: string) =>
-  useQuery(dashboardCatalogueQueries.bundle(useDashboardApi(), useTenantId(), skuId));
-
-export const useDashboardMayEditCatalogue = () =>
-  useDashboardMe().data?.permissions?.includes("catalogue.manage") === true;
+  useQuery(dashboardCatalogueQueries.bundle(useDashboardApi(), useDashboardTenantId(), skuId));

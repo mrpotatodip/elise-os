@@ -87,7 +87,7 @@ A forgotten password is reset by a developer command beside `create-tenant`. The
 | Products | Search, filter by category and archived. Flags a sellable SKU with no standard price | | `GET /pos/products` |
 | Product | Edit name and category. Add SKUs. Edit variant, barcode, tax class and flags. Archive and unarchive | `POST /pos/products`, `GET /pos/products/:productId`, `POST /pos/products/:productId/skus` | `PATCH /pos/products/:productId`, `PATCH /pos/skus/:skuId` |
 | Categories and tax classes | List and add | `POST /pos/categories`, `POST /pos/tax-classes` | `GET` of both |
-| Modifiers | List, add, offer a group on a product | `POST /pos/modifier-groups`, `GET /pos/modifier-groups/:groupId`, `POST /pos/products/:productId/modifier-groups/:groupId` | `GET /pos/modifier-groups` |
+| Modifiers | List, add, offer a group on a product | `POST /pos/modifier-groups`, `GET /pos/modifier-groups/:groupId`, `PUT /pos/products/:productId/modifier-groups/:groupId` | `GET /pos/modifier-groups` |
 | Bundles | Set up components; show them | `POST /pos/skus/:skuId/bundle` | `GET /pos/skus/:skuId/bundle` |
 
 A SKU code and a bundle's components never change (ADR 0009).

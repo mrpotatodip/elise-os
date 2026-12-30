@@ -1,6 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { PARTY_PAGE_SIZE } from "@repo/contracts";
+
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
@@ -19,7 +21,7 @@ export function DashboardCustomers() {
   const navigate = useNavigate();
   const open = (partyId: string) => void navigate({ to: "/dashboard/customers/$partyId", params: { partyId } });
   const shown = customers.data?.items.length ?? 0;
-  const before = (page - 1) * 50;
+  const before = (page - 1) * PARTY_PAGE_SIZE;
 
   return (
     <>
@@ -46,7 +48,10 @@ export function DashboardCustomers() {
             }}
           />
         </div>
-        {customers.data === undefined || customers.error !== null ? (
+        {customers.data !== undefined && customers.error !== null ? (
+          <DashboardLoadState error={customers.error} onRetry={() => void customers.refetch()} />
+        ) : null}
+        {customers.data === undefined ? (
           <DashboardLoadState error={customers.error} onRetry={() => void customers.refetch()} />
         ) : customers.data.total === 0 ? (
           <p className="px-5 py-4 text-sm text-muted-foreground">No customers found.</p>

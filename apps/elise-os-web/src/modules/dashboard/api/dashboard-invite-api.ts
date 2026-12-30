@@ -7,13 +7,9 @@ import {
   type CreateInviteBody,
 } from "@repo/contracts";
 
-import { apiClient } from "#/lib/api-client";
+import { apiClient, json } from "#/lib/api-client";
 
-const post = (body: string): RequestInit => ({
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  body,
-});
+const post = (body: string) => json("POST", body);
 
 export const dashboardInviteApi = (send: typeof fetch) => {
   const api = apiClient(send);

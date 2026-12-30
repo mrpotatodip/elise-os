@@ -31,6 +31,7 @@ describe("GET /me", () => {
           tenantId: null,
           permissions: [],
           modules: [],
+          allStores: false,
         },
         error: null,
       },
@@ -53,6 +54,17 @@ describe("GET /me", () => {
 
     await session.call("PUT", "/me/tenant", { tenantId: kiosk.tenantId });
     expect(await session.call("GET", "/me")).toMatchObject({ body: { data: { modules: [] } } });
+  });
+
+  it("says whether the staff role reaches every store", async () => {
+    const tenant = await test.addTenant("Reach", "reach@example.com");
+    const session = await test.signIn("reach@example.com");
+    await session.call("PUT", "/me/tenant", { tenantId: tenant.tenantId });
+    expect(await session.call("GET", "/me")).toMatchObject({ body: { data: { allStores: true, currency: "PHP" } } });
+
+    await test.query(sql`update party_staff set store_ids = array[${tenant.storeId}::uuid]
+      where tenant_id = ${tenant.tenantId}`);
+    expect(await session.call("GET", "/me")).toMatchObject({ body: { data: { allStores: false } } });
   });
 
   it("lists none for a login with no active staff role, which reaches no tenant route", async () => {

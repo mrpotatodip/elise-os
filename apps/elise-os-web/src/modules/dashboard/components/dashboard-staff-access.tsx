@@ -3,6 +3,7 @@ import { useForm } from "@tanstack/react-form";
 import type { StaffListItem, StoreListItem } from "@repo/contracts";
 
 import { useDashboardStaffActions } from "../hooks/use-dashboard-staff-actions.ts";
+import { useDashboardMe } from "../hooks/use-dashboard.ts";
 import { DashboardStaffAccessFormSchema, type DashboardStaffAccessForm } from "../schemas/dashboard-staff-form.ts";
 import { DashboardStaffDialog } from "./dashboard-staff-dialog.tsx";
 import { DashboardStaffRoleField } from "./dashboard-staff-role-field.tsx";
@@ -16,6 +17,7 @@ export type DashboardStaffAccessProps = {
 
 export function DashboardStaffAccess({ staff, stores, onClose }: DashboardStaffAccessProps) {
   const { changeStaff } = useDashboardStaffActions();
+  const allStores = useDashboardMe().data?.allStores === true;
   const defaultValues: DashboardStaffAccessForm = { roleId: staff.roleId, storeIds: staff.storeIds };
   const form = useForm({
     defaultValues,
@@ -45,6 +47,7 @@ export function DashboardStaffAccess({ staff, stores, onClose }: DashboardStaffA
         {(field) => (
           <DashboardStaffStoresField
             stores={stores}
+            offersAll={allStores}
             value={field.state.value}
             onChange={field.handleChange}
             message={field.state.meta.errors[0]?.message}

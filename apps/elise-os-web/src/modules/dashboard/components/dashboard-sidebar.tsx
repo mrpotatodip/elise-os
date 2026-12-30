@@ -70,6 +70,7 @@ export function DashboardSidebar({
   onSignOut,
 }: DashboardSidebarProps) {
   const row = cn(ROW, collapsed && "justify-center px-0");
+  const action = cn("justify-start", row);
   const hinted = (label: string, item: ReactElement) =>
     collapsed ? (
       <Tooltip label={label} side="right">
@@ -78,12 +79,11 @@ export function DashboardSidebar({
     ) : (
       item
     );
-  const item = (label: string, path: string, Icon: LucideIcon) =>
+  const item = (label: string, path: DashboardScreen["path"] | "", Icon: LucideIcon) =>
     hinted(
       label,
       <Link
-        to={path === "" ? "/dashboard" : "/dashboard/$screen"}
-        params={{ screen: path }}
+        to={path === "" ? "/dashboard" : `/dashboard/${path}`}
         activeOptions={{ exact: path === "" }}
         activeProps={ACTIVE}
         aria-label={label}
@@ -146,17 +146,23 @@ export function DashboardSidebar({
           ? null
           : hinted(
               "Switch tenant",
-              <button type="button" aria-label="Switch tenant" className={row} onClick={onSwitchTenant}>
+              <Button
+                variant="ghost"
+                size="compact"
+                aria-label="Switch tenant"
+                className={action}
+                onClick={onSwitchTenant}
+              >
                 <Repeat className="size-[18px] shrink-0" />
                 {collapsed ? null : "Switch tenant"}
-              </button>,
+              </Button>,
             )}
         {hinted(
           "Sign out",
-          <button type="button" aria-label="Sign out" className={row} onClick={onSignOut}>
+          <Button variant="ghost" size="compact" aria-label="Sign out" className={action} onClick={onSignOut}>
             <LogOut className="size-[18px] shrink-0" />
             {collapsed ? null : "Sign out"}
-          </button>,
+          </Button>,
         )}
       </div>
     </aside>

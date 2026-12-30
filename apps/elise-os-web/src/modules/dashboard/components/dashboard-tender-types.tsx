@@ -7,7 +7,7 @@ import { Card } from "#/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 
 import { useDashboardTenderTypes } from "../hooks/use-dashboard-store-settings.ts";
-import { useDashboardMe } from "../hooks/use-dashboard.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { tenderKindLabel, tenderTraits } from "../utils/dashboard-tender-labels.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
@@ -17,7 +17,7 @@ const traitsOf = (tender: TenderType) => tenderTraits(tender).join(", ") || "—
 
 export function DashboardTenderTypes() {
   const tenders = useDashboardTenderTypes();
-  const mayEdit = useDashboardMe().data?.permissions?.includes("tender.manage") === true;
+  const mayEdit = useDashboardMay("tender.manage");
   const [adding, setAdding] = useState(false);
 
   return (

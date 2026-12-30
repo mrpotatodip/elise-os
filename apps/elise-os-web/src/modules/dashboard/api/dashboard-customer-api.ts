@@ -19,13 +19,7 @@ import {
   type UpdatePartyBody,
 } from "@repo/contracts";
 
-import { apiClient } from "#/lib/api-client";
-
-const json = (method: string, body: string): RequestInit => ({
-  method,
-  headers: { "content-type": "application/json" },
-  body,
-});
+import { apiClient, json } from "#/lib/api-client";
 
 const party = (partyId: string) => `/parties/${encodeURIComponent(partyId)}`;
 

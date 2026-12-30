@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, getTableColumns } from "drizzle-orm";
 
 import { findPriceRowTie } from "@repo/pos";
 import { parseBusinessDate, parseId, parseInstant, parseLocalTime } from "@repo/core";
@@ -12,6 +12,7 @@ import {
   posBundles,
   posPriceLists,
   posPriceRows,
+  posProducts,
   posSettings,
   posSkus,
   tenantStoreHolidays,
@@ -75,7 +76,14 @@ export async function loadPriceData(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<
     .select({ version: posSettings.priceDataVersion })
     .from(posSettings)
     .where(eq(posSettings.tenantId, tenantId));
-  const skus = await tx.select().from(posSkus).where(eq(posSkus.tenantId, tenantId));
+  // -----
+  // A SKU of an archived product is archived to every price rule.
+  // -----
+  const skus = await tx
+    .select({ ...getTableColumns(posSkus), productArchived: posProducts.archived })
+    .from(posSkus)
+    .innerJoin(posProducts, and(eq(posProducts.tenantId, posSkus.tenantId), eq(posProducts.id, posSkus.productId)))
+    .where(eq(posSkus.tenantId, tenantId));
   const bundles = await tx.select().from(posBundles).where(eq(posBundles.tenantId, tenantId));
   const components = await tx
     .select()
@@ -114,7 +122,12 @@ export async function loadPriceData(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<
 
   return {
     version: settings?.version ?? 0,
-    skus: new Map(skus.map((sku) => [parseId<"Sku">(sku.id), toSku(sku)])),
+    skus: new Map(
+      skus.map(({ productArchived, ...sku }) => [
+        parseId<"Sku">(sku.id),
+        toSku({ ...sku, archived: sku.archived || productArchived }),
+      ]),
+    ),
     bundles: bundleMap,
     lists: lists.map(toPriceList),
     rows: rows.map(toPriceRow),

@@ -3,8 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ChangeStaffBody, CreateStaffBody } from "@repo/contracts";
 
 import { useDashboardApi } from "./use-dashboard-api.ts";
-import { dashboardStaffKeys, useDashboardTenantId } from "./use-dashboard-staff.ts";
-import { dashboardKeys } from "./use-dashboard.ts";
+import { dashboardStaffKeys } from "./use-dashboard-staff.ts";
+import { dashboardKeys, useDashboardTenantId } from "./use-dashboard.ts";
 
 export function useDashboardStaffActions() {
   const api = useDashboardApi();

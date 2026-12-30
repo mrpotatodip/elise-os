@@ -9,54 +9,67 @@ const optionalDate = (text: string | null) => (text === null ? null : parseBusin
 
 // -----
 // The terminal copy as the price rules read it. The copy holds only lists that
-// are active and not archived.
+// are active and not archived. A SKU of an archived product is archived, as the
+// server reads it.
 // -----
-const priceData = ({ catalogue, prices, store }: TerminalCopy): PriceData => ({
-  version: prices.version,
-  skus: new Map(
-    catalogue.skus.map(({ barcode: _barcode, id, productId, taxClassId, ...sku }) => [
-      parseId<"Sku">(id),
-      {
-        ...sku,
-        id: parseId<"Sku">(id),
-        productId: parseId<"Product">(productId),
-        taxClassId: parseId<"TaxClass">(taxClassId),
-      },
-    ]),
-  ),
-  bundles: new Map(
-    catalogue.bundles.map((bundle) => [
-      parseId<"Sku">(bundle.skuId),
-      {
-        ...bundle,
-        skuId: parseId<"Sku">(bundle.skuId),
-        components: bundle.components.map((part) => ({ ...part, skuId: parseId<"Sku">(part.skuId) })),
-      },
-    ]),
-  ),
-  lists: prices.lists.map((list) => ({
-    ...list,
-    id: parseId<"PriceList">(list.id),
-    active: true,
-    archived: false,
-    validFrom: optionalDate(list.validFrom),
-    validTo: optionalDate(list.validTo),
-    window:
-      list.window === null ? null : { start: parseLocalTime(list.window.start), end: parseLocalTime(list.window.end) },
-    storeIds: list.storeIds === null ? null : list.storeIds.map((storeId) => parseId<"Store">(storeId)),
-    createdAt: parseInstant(Date.parse(list.createdAt)),
-  })),
-  rows: prices.rows.map((row) => ({
-    id: parseId<"PriceRow">(row.id),
-    priceListId: parseId<"PriceList">(row.priceListId),
-    skuId: parseId<"Sku">(row.skuId),
-    price: row.price,
-    effectiveFrom: parseBusinessDate(row.effectiveFrom),
-    customerGroupId: optionalId<"CustomerGroup">(row.customerGroupId),
-    channelId: optionalId<"Channel">(row.channelId),
-  })),
-  holidays: new Set(store.holidays.map((holiday) => parseBusinessDate(holiday.date))),
-});
+export const archivedSkuIds = ({ catalogue }: TerminalCopy): ReadonlySet<string> => {
+  const gone = new Set(catalogue.products.filter((product) => product.archived).map((product) => product.id));
+  return new Set(catalogue.skus.filter((sku) => sku.archived || gone.has(sku.productId)).map((sku) => sku.id));
+};
+
+const priceData = (copy: TerminalCopy): PriceData => {
+  const { catalogue, prices, store } = copy;
+  const archived = archivedSkuIds(copy);
+  return {
+    version: prices.version,
+    skus: new Map(
+      catalogue.skus.map(({ barcode: _barcode, id, productId, taxClassId, ...sku }) => [
+        parseId<"Sku">(id),
+        {
+          ...sku,
+          archived: archived.has(id),
+          id: parseId<"Sku">(id),
+          productId: parseId<"Product">(productId),
+          taxClassId: parseId<"TaxClass">(taxClassId),
+        },
+      ]),
+    ),
+    bundles: new Map(
+      catalogue.bundles.map((bundle) => [
+        parseId<"Sku">(bundle.skuId),
+        {
+          ...bundle,
+          skuId: parseId<"Sku">(bundle.skuId),
+          components: bundle.components.map((part) => ({ ...part, skuId: parseId<"Sku">(part.skuId) })),
+        },
+      ]),
+    ),
+    lists: prices.lists.map((list) => ({
+      ...list,
+      id: parseId<"PriceList">(list.id),
+      active: true,
+      archived: false,
+      validFrom: optionalDate(list.validFrom),
+      validTo: optionalDate(list.validTo),
+      window:
+        list.window === null
+          ? null
+          : { start: parseLocalTime(list.window.start), end: parseLocalTime(list.window.end) },
+      storeIds: list.storeIds === null ? null : list.storeIds.map((storeId) => parseId<"Store">(storeId)),
+      createdAt: parseInstant(Date.parse(list.createdAt)),
+    })),
+    rows: prices.rows.map((row) => ({
+      id: parseId<"PriceRow">(row.id),
+      priceListId: parseId<"PriceList">(row.priceListId),
+      skuId: parseId<"Sku">(row.skuId),
+      price: row.price,
+      effectiveFrom: parseBusinessDate(row.effectiveFrom),
+      customerGroupId: optionalId<"CustomerGroup">(row.customerGroupId),
+      channelId: optionalId<"Channel">(row.channelId),
+    })),
+    holidays: new Set(store.holidays.map((holiday) => parseBusinessDate(holiday.date))),
+  };
+};
 
 // -----
 // What one SKU costs on this order now. Null when the till cannot price it.

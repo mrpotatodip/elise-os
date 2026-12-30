@@ -13,6 +13,12 @@ export class ApiFailure extends Error {
   }
 }
 
+export const json = (method: string, body: string): RequestInit => ({
+  method,
+  headers: { "content-type": "application/json" },
+  body,
+});
+
 const unreadable = () => new ApiFailure("UNREADABLE", "The server answered something this app cannot read");
 
 export const apiClient =

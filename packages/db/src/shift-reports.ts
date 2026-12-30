@@ -4,7 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import type { Id } from "@repo/core";
 
 import type { Tx } from "./database.ts";
-import { parties, posShifts, tenantTerminals } from "./schema/index.ts";
+import { parties, posShifts, tenantStores, tenantTerminals } from "./schema/index.ts";
 
 const opener = alias(parties, "opener");
 const closer = alias(parties, "closer");
@@ -17,6 +17,7 @@ const reportRows = (tx: Tx) =>
       terminalCode: tenantTerminals.code,
       openedByName: opener.displayName,
       openedAt: posShifts.openedAt,
+      timezone: tenantStores.timezone,
       openingFloat: posShifts.openingFloat,
       closedByName: closer.displayName,
       closedAt: posShifts.closedAt,
@@ -30,6 +31,7 @@ const reportRows = (tx: Tx) =>
       tenantTerminals,
       and(eq(tenantTerminals.tenantId, posShifts.tenantId), eq(tenantTerminals.id, posShifts.terminalId)),
     )
+    .innerJoin(tenantStores, and(eq(tenantStores.tenantId, posShifts.tenantId), eq(tenantStores.id, posShifts.storeId)))
     .innerJoin(opener, and(eq(opener.tenantId, posShifts.tenantId), eq(opener.id, posShifts.openedBy)))
     .leftJoin(closer, and(eq(closer.tenantId, posShifts.tenantId), eq(closer.id, posShifts.closedBy)));
 

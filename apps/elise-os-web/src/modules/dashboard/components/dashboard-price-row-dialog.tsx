@@ -12,6 +12,7 @@ import { useDashboardPriceActions } from "../hooks/use-dashboard-price-actions.t
 import { DashboardPriceRowFormSchema, type DashboardPriceRowForm } from "../schemas/dashboard-price-forms.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { dashboardSkuOptions } from "../utils/dashboard-sku-options.ts";
+import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
@@ -73,6 +74,9 @@ export function DashboardPriceRowDialog({ priceListId, groups, channels, onClose
               void form.handleSubmit();
             }}
           >
+            {products.data === undefined ? (
+              <DashboardLoadState error={products.error} onRetry={() => void products.refetch()} />
+            ) : null}
             {selects.map((select) => (
               <form.Field key={select.name} name={select.name}>
                 {(field) => (

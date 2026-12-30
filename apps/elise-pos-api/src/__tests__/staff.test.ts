@@ -365,9 +365,9 @@ describe("PATCH /staff/:staffId for role and stores", () => {
     const boss = await staffRow(bossId);
     expect(await session.call("PATCH", `/staff/${bossId}`, { storeIds: null })).toMatchObject(FORBIDDEN_GRANT);
     expect(await staffRow(bossId)).toEqual(boss);
-    expect(await session.call("PATCH", `/staff/${bossId}`, { roleId: lead })).toMatchObject({ status: 200 });
+    expect(await session.call("PATCH", `/staff/${bossId}`, { roleId: lead })).toMatchObject(FORBIDDEN_GRANT);
     expect(await session.call("PATCH", `/staff/${bossId}`, { roleId: all })).toMatchObject(FORBIDDEN_GRANT);
-    expect(await staffRow(bossId)).toMatchObject({ role_id: lead });
+    expect(await staffRow(bossId)).toMatchObject({ role_id: all });
   });
 
   it("answers not found for another tenant's role or store, or a store outside the manager's", async () => {

@@ -3,7 +3,6 @@ import {
   CreateChannelBodySchema,
   CreatePriceListBodySchema,
   CreatePriceRowBodySchema,
-  CustomerGroupSchema,
   PriceListSchema,
   PriceRowListItemSchema,
   PriceRowSchema,
@@ -16,13 +15,7 @@ import {
   type UpdatePriceListBody,
 } from "@repo/contracts";
 
-import { apiClient } from "#/lib/api-client";
-
-const json = (method: string, body: string): RequestInit => ({
-  method,
-  headers: { "content-type": "application/json" },
-  body,
-});
+import { apiClient, json } from "#/lib/api-client";
 
 const listPath = (listId: string) => `/pos/price-lists/${encodeURIComponent(listId)}`;
 
@@ -44,7 +37,6 @@ export const dashboardPriceApi = (send: typeof fetch) => {
     channels: () => api(ChannelSchema.array(), "/pos/channels"),
     addChannel: (body: CreateChannelBody) =>
       api(ChannelSchema, "/pos/channels", json("POST", JSON.stringify(CreateChannelBodySchema.parse(body)))),
-    customerGroups: () => api(CustomerGroupSchema.array(), "/customer-groups"),
     quote: (query: QuoteQuery) => {
       const search = new URLSearchParams({ skuId: query.skuId, storeId: query.storeId, soldAt: query.soldAt });
       if (query.customerGroupId !== undefined) search.set("customerGroupId", query.customerGroupId);

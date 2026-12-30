@@ -6,11 +6,8 @@ import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 
 import { useDashboardCatalogueActions } from "../hooks/use-dashboard-catalogue-actions.ts";
-import {
-  useDashboardCategories,
-  useDashboardMayEditCatalogue,
-  useDashboardTaxClasses,
-} from "../hooks/use-dashboard-catalogue.ts";
+import { useDashboardCategories, useDashboardTaxClasses } from "../hooks/use-dashboard-catalogue.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { DashboardCategoryFormSchema, DashboardTaxClassFormSchema } from "../schemas/dashboard-catalogue-forms.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
@@ -20,7 +17,7 @@ import { DashboardTextField } from "./dashboard-text-field.tsx";
 export function DashboardCatalogueSetup() {
   const categories = useDashboardCategories();
   const taxClasses = useDashboardTaxClasses();
-  const mayEdit = useDashboardMayEditCatalogue();
+  const mayEdit = useDashboardMay("catalogue.manage");
 
   return (
     <>

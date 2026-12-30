@@ -168,8 +168,9 @@ export const endStaffSvc = (
   });
 
 // -----
-// The manager must hold the role the staff member ends up with, so a change of
-// stores alone cannot spread permissions they lack (ADR 0022).
+// The manager must hold the role the staff member has now and the one they end
+// up with: a demotion would otherwise open the way to their PIN and invite, and
+// a change of stores alone would spread permissions the manager lacks (ADR 0022).
 // -----
 export const changeStaffSvc = (
   tx: Tx,
@@ -179,6 +180,7 @@ export const changeStaffSvc = (
 ): Effect.Effect<Staff, DbError | NotFound | Refused> =>
   Effect.gen(function* () {
     const staff = yield* findManagedStaffSvc(tx, manager, staffId);
+    yield* requireHeld(manager, staff.permissions);
     const roleId = change.roleId ?? staff.roleId;
     const storeIds = change.storeIds === undefined ? staff.storeIds : change.storeIds;
     yield* checkGrantSvc(tx, manager, roleId, storeIds);

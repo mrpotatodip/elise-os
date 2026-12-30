@@ -7,7 +7,8 @@ import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 
 import { useDashboardCustomerActions } from "../hooks/use-dashboard-customer-actions.ts";
-import { useDashboardCustomerGroups, useDashboardMayManageCustomers } from "../hooks/use-dashboard-customers.ts";
+import { useDashboardCustomerGroups } from "../hooks/use-dashboard-customers.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { DashboardCustomerGroupFormSchema } from "../schemas/dashboard-customer-forms.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
@@ -16,7 +17,7 @@ import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 export function DashboardCustomerGroups() {
   const groups = useDashboardCustomerGroups();
-  const mayManage = useDashboardMayManageCustomers();
+  const mayManage = useDashboardMay("customer.manage");
   const { makeDefaultGroup } = useDashboardCustomerActions();
 
   return (

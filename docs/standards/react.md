@@ -2,7 +2,7 @@
 
 Ported from ts-elise-lab (ADR 0004) and fitted to `apps/elise-os-web`.
 
-**Covers:** the web app's `src/`: feature modules (`src/modules/`), routes (`src/routes/`), and the app-wide folders `src/components/ui`, `src/lib` and `src/styles`. It holds the terminal's screens (`modules/terminal`) and the dashboard's sign-in and shell (`modules/dashboard`, under `/dashboard`).
+**Covers:** the web app's `src/`: feature modules (`src/modules/`), routes (`src/routes/`), and the app-wide folders `src/components/ui`, `src/lib` and `src/styles`. It holds the terminal's screens (`modules/terminal`) and the dashboard (`modules/dashboard`, under `/dashboard`).
 
 **Doesn't cover:** the Worker side, the session and the service worker (Worker frontend).
 
@@ -81,7 +81,7 @@ Only the module root has a barrel. Inside the module, import a file by its relat
 
 **3.3 `[House]` A failure is an `ApiFailure` with the API's code.** A pure function in `utils/` turns a code into the words a person reads.
 
-**3.4 `[House]` The Worker forwards only the routes and headers it lists** (`forwardToApi()`). A new terminal route or header is added there, with its test.
+**3.4 `[House]` The Worker forwards only the routes and headers it lists** (`forwardToApi()`), and refuses a dashboard write whose `origin` is not the app's own. A new terminal route or header is added there, with its test.
 
 ---
 

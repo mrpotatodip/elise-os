@@ -8,13 +8,13 @@ import {
   setSyncActionResolved,
 } from "@repo/db";
 
+import { RESOLVED_SYNC_ACTIONS_LIMIT } from "@repo/contracts";
+
 import type { ResolvedSyncAction, ResolveSyncActionBody, SyncAction, SyncActionQuery } from "@repo/contracts";
 import type { StaffContext, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound } from "#/lib/effect-runner";
-
-const RESOLVED_SHOWN = 50;
 
 type ResolutionColumns = {
   readonly resolutionNote: string | null;
@@ -40,7 +40,7 @@ export const listSyncActionsSvc = (
     const actions = yield* dbQuery(() =>
       status === "open"
         ? listOpenSyncActions(tx, tenantId, storeId)
-        : listResolvedSyncActions(tx, tenantId, storeId, RESOLVED_SHOWN),
+        : listResolvedSyncActions(tx, tenantId, storeId, RESOLVED_SYNC_ACTIONS_LIMIT),
     );
     return actions.map((action) => ({
       commandId: action.commandId,

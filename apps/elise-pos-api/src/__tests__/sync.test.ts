@@ -281,6 +281,49 @@ describe("a sale made before the catalogue changed", () => {
     expect(await till.read(orderId)).toMatchObject({ total: 1000 });
   });
 
+  it("stands, flagged once, when the SKU's product was archived", async () => {
+    const business = await newBusiness(test, "Retired");
+    const till = await newTill(test, business);
+    const orderId = till.id();
+    const [open, line] = [till.openOrder(orderId), till.line(orderId)];
+    await test.query(sql`update pos_products set archived = true where tenant_id = ${business.tenant.tenantId}`);
+    expect(await till.sync(open, line)).toEqual([sent(open), sent(line, ["SKU_ARCHIVED"])]);
+    expect(await till.read(orderId)).toMatchObject({ total: 1000 });
+  });
+
+  it("keeps a modifier choice whose product was archived, flagged", async () => {
+    const business = await newBusiness(test, "Sided");
+    const { manager, skuId, taxClassId, listId } = business;
+    const categoryId = await make(manager, "/pos/categories", { name: "Sides" });
+    const sideProduct = await make(manager, "/pos/products", { categoryId, name: "Side" });
+    const side = await make(manager, `/pos/products/${sideProduct}/skus`, {
+      code: "SIDE",
+      taxClassId,
+      soldAlone: false,
+    });
+    const sidePrice = { skuId: side, price: 100, effectiveFrom: "2026-01-01" };
+    const priceRowId = await make(manager, `/pos/price-lists/${listId}/price-rows`, sidePrice);
+    const groupId = await make(manager, "/pos/modifier-groups", {
+      name: "Sides",
+      required: false,
+      minPicks: 0,
+      maxPicks: 1,
+      choices: [{ skuId: side }],
+    });
+    const [{ product_id: productId } = {}] = await test.query(sql`select product_id from pos_skus where id = ${skuId}`);
+    await manager.call("PUT", `/pos/products/${String(productId)}/modifier-groups/${groupId}`, {});
+    const [{ id: choiceId } = {}] = await test.query(
+      sql`select id from pos_modifier_choices where modifier_group_id = ${groupId}`,
+    );
+    const till = await newTill(test, business);
+    const orderId = till.id();
+    const picked = { choiceId: String(choiceId), standardPrice: 100, unitPrice: 100, priceRowId };
+    const [open, line] = [till.openOrder(orderId), till.line(orderId, { modifiers: [picked] })];
+    await test.query(sql`update pos_products set archived = true where id = ${sideProduct}`);
+    expect(await till.sync(open, line)).toEqual([sent(open), sent(line, ["SKU_ARCHIVED"])]);
+    expect(await till.read(orderId)).toMatchObject({ total: 1100 });
+  });
+
   it("keeps a typed price, flagged, after the SKU stopped being open price", async () => {
     const business = await newBusiness(test, "Typed");
     const till = await newTill(test, business);

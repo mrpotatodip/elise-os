@@ -1,13 +1,9 @@
 import { CreateImportBodySchema, ImportResultSchema, type CreateImportBody } from "@repo/contracts";
 
-import { apiClient } from "#/lib/api-client";
+import { apiClient, json } from "#/lib/api-client";
 
 export const dashboardImportApi = (send: typeof fetch) => {
   const api = apiClient(send);
   return (body: CreateImportBody) =>
-    api(ImportResultSchema, "/pos/imports", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(CreateImportBodySchema.parse(body)),
-    });
+    api(ImportResultSchema, "/pos/imports", json("POST", JSON.stringify(CreateImportBodySchema.parse(body))));
 };

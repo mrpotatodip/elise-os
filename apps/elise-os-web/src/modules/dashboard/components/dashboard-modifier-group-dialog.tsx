@@ -2,7 +2,6 @@ import { useForm } from "@tanstack/react-form";
 
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
-import { Checkbox } from "#/components/ui/checkbox";
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "#/components/ui/dialog";
 
 import { useDashboardCatalogueActions } from "../hooks/use-dashboard-catalogue-actions.ts";
@@ -13,6 +12,8 @@ import {
 } from "../schemas/dashboard-catalogue-forms.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { dashboardSkuOptions } from "../utils/dashboard-sku-options.ts";
+import { DashboardCheckboxField } from "./dashboard-checkbox-field.tsx";
+import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
@@ -70,16 +71,17 @@ export function DashboardModifierGroupDialog({ onClose }: DashboardModifierGroup
             ))}
             <form.Field name="required">
               {(field) => (
-                <label htmlFor="modifier-required" className="flex items-start gap-3 text-sm">
-                  <Checkbox
-                    id="modifier-required"
-                    checked={field.state.value}
-                    onCheckedChange={(checked) => field.handleChange(checked)}
-                  />
-                  Staff must pick
-                </label>
+                <DashboardCheckboxField
+                  id="modifier-required"
+                  label="Staff must pick"
+                  checked={field.state.value}
+                  onChange={field.handleChange}
+                />
               )}
             </form.Field>
+            {products.data === undefined ? (
+              <DashboardLoadState error={products.error} onRetry={() => void products.refetch()} />
+            ) : null}
             <form.Field name="choices" mode="array">
               {(choices) => (
                 <div className="grid gap-4">

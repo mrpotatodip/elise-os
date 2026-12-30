@@ -12,10 +12,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#
 import { useDashboardCatalogueActions } from "../hooks/use-dashboard-catalogue-actions.ts";
 import {
   useDashboardCategories,
-  useDashboardMayEditCatalogue,
   useDashboardProduct,
   useDashboardTaxClasses,
 } from "../hooks/use-dashboard-catalogue.ts";
+import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardBundleDialog } from "./dashboard-bundle-dialog.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
@@ -30,7 +30,7 @@ export function DashboardProductDetail({ productId }: DashboardProductDetailProp
   const product = useDashboardProduct(productId);
   const categories = useDashboardCategories();
   const taxClasses = useDashboardTaxClasses();
-  const mayEdit = useDashboardMayEditCatalogue();
+  const mayEdit = useDashboardMay("catalogue.manage");
   const { updateProduct, updateSku } = useDashboardCatalogueActions();
   const [editing, setEditing] = useState(false);
   const [skuOpen, setSkuOpen] = useState<Sku | "new">();

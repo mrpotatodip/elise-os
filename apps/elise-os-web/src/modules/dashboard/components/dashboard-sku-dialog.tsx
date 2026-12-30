@@ -4,12 +4,12 @@ import { CustomerRuleSchema, type Sku, type TaxClass } from "@repo/contracts";
 
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
-import { Checkbox } from "#/components/ui/checkbox";
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "#/components/ui/dialog";
 
 import { useDashboardCatalogueActions } from "../hooks/use-dashboard-catalogue-actions.ts";
 import { DashboardSkuFormSchema, type DashboardSkuForm } from "../schemas/dashboard-catalogue-forms.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
+import { DashboardCheckboxField } from "./dashboard-checkbox-field.tsx";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
@@ -114,14 +114,12 @@ export function DashboardSkuDialog({ productId, taxClasses, sku, onClose }: Dash
             {FLAGS.map((flag) => (
               <form.Field key={flag.name} name={flag.name}>
                 {(field) => (
-                  <label htmlFor={`sku-${flag.name}`} className="flex items-start gap-3 text-sm">
-                    <Checkbox
-                      id={`sku-${flag.name}`}
-                      checked={field.state.value}
-                      onCheckedChange={(checked) => field.handleChange(checked)}
-                    />
-                    {flag.label}
-                  </label>
+                  <DashboardCheckboxField
+                    id={`sku-${flag.name}`}
+                    label={flag.label}
+                    checked={field.state.value}
+                    onChange={field.handleChange}
+                  />
                 )}
               </form.Field>
             ))}

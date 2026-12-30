@@ -13,7 +13,7 @@ import {
   type SignInBody,
 } from "@repo/contracts";
 
-import { ApiFailure, apiClient } from "#/lib/api-client";
+import { ApiFailure, apiClient, json } from "#/lib/api-client";
 
 import { dashboardCatalogueApi } from "./dashboard-catalogue-api.ts";
 import { dashboardCustomerApi } from "./dashboard-customer-api.ts";
@@ -25,12 +25,6 @@ import { dashboardStaffApi } from "./dashboard-staff-api.ts";
 import { dashboardStoreSettingsApi } from "./dashboard-store-settings-api.ts";
 import { dashboardSyncApi } from "./dashboard-sync-api.ts";
 import { dashboardTerminalApi } from "./dashboard-terminal-api.ts";
-
-const json = (method: string, body: string): RequestInit => ({
-  method,
-  headers: { "content-type": "application/json" },
-  body,
-});
 
 export type DashboardApi = ReturnType<typeof dashboardApi>;
 

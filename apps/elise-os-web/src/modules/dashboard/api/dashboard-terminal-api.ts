@@ -7,13 +7,7 @@ import {
   type CreateTerminalBody,
 } from "@repo/contracts";
 
-import { apiClient } from "#/lib/api-client";
-
-const json = (method: string, body: string): RequestInit => ({
-  method,
-  headers: { "content-type": "application/json" },
-  body,
-});
+import { apiClient, json } from "#/lib/api-client";
 
 export const dashboardTerminalApi = (send: typeof fetch) => {
   const api = apiClient(send);

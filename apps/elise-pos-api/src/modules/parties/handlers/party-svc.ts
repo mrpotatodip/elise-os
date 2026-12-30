@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { PARTY_PAGE_SIZE } from "@repo/contracts";
 import { findDuplicates, insertParty, listParties, readParty, updateParty } from "@repo/db";
 
 import type { CreatedParty, CreatePartyBody, Party, PartyListQuery, PartyPage, UpdatePartyBody } from "@repo/contracts";
@@ -14,7 +15,10 @@ export const listPartiesSvc = (
   staff: StaffContext,
   { q = "", role, page }: PartyListQuery,
 ): Effect.Effect<PartyPage, DbError> =>
-  dbQuery(() => listParties(tx, staff.tenantId, { text: q, customersOnly: role === "customer", page }));
+  dbQuery(() => {
+    const filter = { text: q, customersOnly: role === "customer", page, pageSize: PARTY_PAGE_SIZE };
+    return listParties(tx, staff.tenantId, filter);
+  });
 
 export const getPartySvc = (tx: Tx, staff: StaffContext, partyId: string): Effect.Effect<Party, DbError | NotFound> =>
   Effect.gen(function* () {

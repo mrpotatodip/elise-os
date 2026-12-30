@@ -4,7 +4,6 @@ import { BundlePricingSchema } from "@repo/contracts";
 
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
-import { Checkbox } from "#/components/ui/checkbox";
 
 import { useDashboardCatalogueActions } from "../hooks/use-dashboard-catalogue-actions.ts";
 import { useDashboardProducts } from "../hooks/use-dashboard-catalogue.ts";
@@ -14,6 +13,8 @@ import {
 } from "../schemas/dashboard-catalogue-forms.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { dashboardSkuOptions } from "../utils/dashboard-sku-options.ts";
+import { DashboardCheckboxField } from "./dashboard-checkbox-field.tsx";
+import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
@@ -54,6 +55,9 @@ export function DashboardBundleForm({ skuId }: DashboardBundleFormProps) {
         Components never change once saved. This SKU sells at its own price, which needs a standard price, as its parts
         do.
       </p>
+      {products.data === undefined ? (
+        <DashboardLoadState error={products.error} onRetry={() => void products.refetch()} />
+      ) : null}
       <form.Field name="components" mode="array">
         {(components) => (
           <div className="grid gap-4">
@@ -118,14 +122,12 @@ export function DashboardBundleForm({ skuId }: DashboardBundleFormProps) {
       </form.Field>
       <form.Field name="allOrNothing">
         {(field) => (
-          <label htmlFor="bundle-all-or-nothing" className="flex items-start gap-3 text-sm">
-            <Checkbox
-              id="bundle-all-or-nothing"
-              checked={field.state.value}
-              onCheckedChange={(checked) => field.handleChange(checked)}
-            />
-            Only the whole bundle can be credited
-          </label>
+          <DashboardCheckboxField
+            id="bundle-all-or-nothing"
+            label="Only the whole bundle can be credited"
+            checked={field.state.value}
+            onChange={field.handleChange}
+          />
         )}
       </form.Field>
       {addBundle.error === null ? null : <Alert>{dashboardProblem(addBundle.error)}</Alert>}

@@ -34,6 +34,7 @@ export const partPaidShare = (): TerminalCopy["openOrders"][number] => {
     serviceTime: null,
     postedBy: id("0a"),
     postedAt: "2026-12-30T01:00:00.000Z",
+    terminalId: null,
     bundle: null,
   };
   return {
@@ -236,6 +237,7 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         serviceTime: null,
         postedBy: staffId,
         postedAt: at,
+        terminalId: null,
         bundle: null,
       };
       const openOrders = copy.openOrders.map((order) =>

@@ -17,6 +17,7 @@ import {
   TriangleAlert,
   UserRound,
   Users,
+  Utensils,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactElement } from "react";
@@ -39,6 +40,7 @@ const ICONS = {
   staff: Users,
   roles: ShieldCheck,
   terminals: MonitorSmartphone,
+  outlets: Utensils,
   holidays: CalendarDays,
 } satisfies Record<DashboardScreen["path"], LucideIcon>;
 

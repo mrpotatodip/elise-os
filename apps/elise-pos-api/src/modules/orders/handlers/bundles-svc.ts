@@ -109,6 +109,7 @@ export const sellBundleSvc = (
       serviceTime: body.serviceTime === undefined ? null : new Date(body.serviceTime),
       postedBy: staff.staffId,
       postedAt: new Date(deps.now()),
+      terminalId: terminal.id,
       bundleId: body.id,
       bundleSkuId: sku.id,
       bundleAllOrNothing: allOrNothing,

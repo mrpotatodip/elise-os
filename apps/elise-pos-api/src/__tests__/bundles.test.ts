@@ -137,6 +137,7 @@ const newTill = async () => {
   const headers = deviceHeaders(terminal, await sessionAt(test, terminal, cashier));
   return {
     headers,
+    terminalId: terminal.id,
     number: (counterValue: number) => `${code}-${String(counterValue).padStart(5, "0")}`,
     get: (path: string) => send(test, "GET", path, undefined, headers),
     post: (path: string, body: Body) => send(test, "POST", path, body, headers),
@@ -200,6 +201,7 @@ describe("selling a bundle", () => {
       serviceTime: null,
       postedBy: cashier,
       postedAt: "2027-01-15T02:00:00.000Z",
+      terminalId: till.terminalId,
       bundle: { ...bundle, pricing },
     });
     const lines = [

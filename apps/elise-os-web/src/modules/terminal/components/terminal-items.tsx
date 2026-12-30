@@ -15,13 +15,18 @@ export type TerminalItemsProps = {
   readonly names: (skuId: string) => string;
   readonly sold: (skuId: string) => number;
   readonly pending: boolean;
-  readonly onAdd: (skuId: string, choiceIds: string[]) => void;
+  // -----
+  // Null on an order whose lines take no typed note.
+  // -----
+  readonly noteLabel: string | null;
+  readonly onAdd: (skuId: string, choiceIds: string[], note: string) => void;
 };
 
 const TAB =
   "flex h-11 flex-1 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm";
 
-export function TerminalItems({ categories, items, names, sold, pending, onAdd }: TerminalItemsProps) {
+export function TerminalItems({ categories, items, names, sold, pending, noteLabel, onAdd }: TerminalItemsProps) {
+  const [note, setNote] = useState("");
   const [choosing, setChoosing] = useState<TillItem | null>(null);
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [categoryId, setCategoryId] = useState("");
@@ -33,7 +38,7 @@ export function TerminalItems({ categories, items, names, sold, pending, onAdd }
   const tintOf = (id: string) => tintAt(categories.findIndex((category) => category.id === id));
   const choose = (item: TillItem) => {
     if (item.groups.length === 0) {
-      onAdd(item.skuId, []);
+      onAdd(item.skuId, [], note);
       return;
     }
     setChoosing(item);
@@ -67,7 +72,7 @@ export function TerminalItems({ categories, items, names, sold, pending, onAdd }
           className="w-full"
           disabled={pending}
           onClick={() => {
-            onAdd(choosing.skuId, [...picked]);
+            onAdd(choosing.skuId, [...picked], note);
             setChoosing(null);
           }}
         >
@@ -82,6 +87,18 @@ export function TerminalItems({ categories, items, names, sold, pending, onAdd }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {noteLabel === null ? null : (
+        <label className="block space-y-1">
+          <span className="block text-sm font-medium">{noteLabel}</span>
+          <Input
+            className="min-h-12"
+            maxLength={500}
+            autoComplete="off"
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+        </label>
+      )}
       <Input
         type="search"
         aria-label="Search items"

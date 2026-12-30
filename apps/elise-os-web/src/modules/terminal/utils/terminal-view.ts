@@ -13,6 +13,7 @@ export type TillLine = {
   readonly net: number;
   readonly status: "active" | "void";
   readonly modifierSkuIds: readonly string[];
+  readonly note: string | null;
 };
 
 export type TillOrder = {
@@ -62,12 +63,13 @@ const fromCopy = (copy: TerminalCopy): TillView => ({
     version: order.version,
     paid: order.paid,
     passport: passportIn(copy, order.id),
-    lines: order.lines.map(({ id, skuId, quantity, net, status, modifiers }) => ({
+    lines: order.lines.map(({ id, skuId, quantity, net, status, note, modifiers }) => ({
       id,
       skuId,
       quantity,
       net,
       status,
+      note,
       modifierSkuIds: modifiers.map((modifier) => modifier.skuId),
     })),
   })),
@@ -157,7 +159,7 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
     case "golf.set_bag_tag":
       return onOrder(view, command.orderId, (order) => ({ ...order, externalId: command.body.bagTag }));
     case "order.add_line": {
-      const { id, skuId, quantity, unitPrice, modifiers } = command.body;
+      const { id, skuId, quantity, unitPrice, modifiers, note = null } = command.body;
       const skus = choiceSkus(copy);
       const net = lineNet(
         unitPrice,
@@ -165,14 +167,16 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         quantity,
       );
       const modifierSkuIds = modifiers.map((modifier) => skus.get(modifier.choiceId) ?? "");
-      return withLines(view, command.orderId, [{ id, skuId, quantity, net, status: "active", modifierSkuIds }]);
+      return withLines(view, command.orderId, [{ id, skuId, quantity, net, status: "active", modifierSkuIds, note }]);
     }
     case "order.sell_bundle": {
+      const { note = null } = command.body;
       const lines = command.body.lines.map(({ id, skuId, quantity, net }) => ({
         id,
         skuId,
         quantity,
         net,
+        note,
         status: "active" as const,
         modifierSkuIds: [],
       }));

@@ -452,6 +452,11 @@ export const posOrderLines = pgTable(
     serviceTime: timestamp({ withTimezone: true }),
     postedBy: uuid().notNull(),
     postedAt: timestamp({ withTimezone: true }).notNull(),
+    // -----
+    // The terminal that added the line (ADR 0024). Lines made before it was
+    // recorded have none.
+    // -----
+    terminalId: uuid(),
     bundleId: uuid(),
     bundleSkuId: uuid(),
     bundleAllOrNothing: boolean(),
@@ -483,6 +488,10 @@ export const posOrderLines = pgTable(
       foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
     }),
     index().on(table.tenantId, table.orderId),
+    foreignKey({
+      columns: [table.tenantId, table.terminalId],
+      foreignColumns: [tenantTerminals.tenantId, tenantTerminals.id],
+    }),
     foreignKey({
       columns: [table.tenantId, table.requestedOrderId],
       foreignColumns: [posOrders.tenantId, posOrders.id],

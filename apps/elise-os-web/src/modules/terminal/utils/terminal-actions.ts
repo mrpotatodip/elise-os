@@ -40,7 +40,13 @@ export type TillAction =
       readonly customerId: string | null;
       readonly externalId: string;
     }
-  | { readonly type: "item.add"; readonly orderId: string; readonly skuId: string; readonly choiceIds: string[] }
+  | {
+      readonly type: "item.add";
+      readonly orderId: string;
+      readonly skuId: string;
+      readonly choiceIds: string[];
+      readonly note: string;
+    }
   | { readonly type: "cash.pay"; readonly orderId: string; readonly tendered: number }
   | { readonly type: "line.void"; readonly orderId: string; readonly lineId: string; readonly reason: string }
   | { readonly type: "order.void"; readonly orderId: string; readonly reason: string }
@@ -86,14 +92,15 @@ const checkCustomer = (copy: TerminalCopy, order: TillOrder, skuIds: readonly st
 const addItem = (
   copy: TerminalCopy,
   order: TillOrder,
-  { skuId, choiceIds }: Extract<TillAction, { type: "item.add" }>,
+  { skuId, choiceIds, note }: Extract<TillAction, { type: "item.add" }>,
   at: number,
 ) => {
   if (order.voided) throw new TillRefusal("This order is void");
   const sku = copy.catalogue.skus.find((each) => each.id === skuId);
   if (sku === undefined) throw new TillRefusal("That item is not in the terminal copy");
   const prices = orderPrices(copy, order, at);
-  const sold = { id: newId(), skuId, quantity: 1, priceDataVersion: copy.prices.version };
+  const noted = note.trim() === "" ? {} : { note: note.trim() };
+  const sold = { id: newId(), skuId, quantity: 1, priceDataVersion: copy.prices.version, ...noted };
   const label = `Add ${skuName(copy, skuId)} to ${order.number}`;
   const ofBundle = copy.catalogue.bundles.find((bundle) => bundle.skuId === skuId);
   const picked = copy.catalogue.modifierGroups

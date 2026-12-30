@@ -123,6 +123,7 @@ export const addOrderLineSvc = (
       serviceTime: body.serviceTime === undefined ? null : new Date(body.serviceTime),
       postedBy: staff.staffId,
       postedAt: new Date(deps.now()),
+      terminalId: terminal.id,
       bundleId: null,
       bundleSkuId: null,
       bundleAllOrNothing: null,

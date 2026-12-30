@@ -1,6 +1,6 @@
 const TERMINAL_ROUTE = /^\/api(\/pairings|\/terminal\/.+)$/u;
 const DASHBOARD_ROUTE =
-  /^\/api(\/auth\/sign-(?:in\/email|out)|\/(?:invites\/acceptance|me|stores|staff|parties|customers|customer-groups|permission-roles|terminals|pos)(?:\/.+)?)$/u;
+  /^\/api(\/auth\/sign-(?:in\/email|out)|\/(?:invites\/acceptance|me|stores|staff|parties|customers|customer-groups|permission-roles|terminals|pos|golf)(?:\/.+)?)$/u;
 const TERMINAL_HEADERS = ["authorization", "content-type", "x-staff-session"];
 const DASHBOARD_HEADERS = ["content-type", "cookie", "origin"];
 

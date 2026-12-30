@@ -189,7 +189,10 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
               names={(skuId) => skuName(copy, skuId)}
               sold={(skuId) => unitsOf(order, skuId)}
               pending={queue.isPending}
-              onAdd={(skuId, choiceIds) => queue.mutate({ type: "item.add", orderId: order.id, skuId, choiceIds })}
+              noteLabel={order.passport === null ? null : "Slip number"}
+              onAdd={(skuId, choiceIds, note) =>
+                queue.mutate({ type: "item.add", orderId: order.id, skuId, choiceIds, note })
+              }
             />
           )}
         </section>

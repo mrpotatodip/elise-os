@@ -92,6 +92,7 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/pos", tenderTypes);
   app.route("/pos", syncActions);
   app.use("/golf/*", requireSession, tenantSession, requireModule("golf"));
+  app.use("/golf/outlets/*", requirePermission("terminal.manage"));
   app.route("/golf", golfDashboard);
 
   app.notFound(() => {

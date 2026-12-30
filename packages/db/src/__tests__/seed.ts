@@ -5,6 +5,8 @@ import type { Id } from "@repo/core";
 import {
   accessRoles,
   golfCaddies,
+  golfOutlets,
+  golfOutletTerminals,
   golfPassports,
   golfRounds,
   parties,
@@ -382,4 +384,7 @@ async function seedOrder({ db }: TestDb, tenant: number, ids: SeededTenant) {
   await db.insert(golfPassports).values({ tenantId, orderId, number: "270114-FD1-001", paperSerial: "A-0001" });
   await db.insert(golfCaddies).values({ tenantId, partyId: staffId, number: "7" });
   await db.insert(golfRounds).values({ tenantId, orderId, caddieId: staffId });
+  const outletId = idFor<"Command">(tenant, 33);
+  await db.insert(golfOutlets).values({ tenantId, id: outletId, storeId, name: "Tee house" });
+  await db.insert(golfOutletTerminals).values({ tenantId, terminalId: idFor<"Terminal">(tenant, 24), outletId });
 }

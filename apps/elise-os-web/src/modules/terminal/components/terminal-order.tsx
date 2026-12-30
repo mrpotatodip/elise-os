@@ -94,7 +94,14 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
           .filter((line) => line.status === "active")
           .map((line) => (
             <li key={line.id} className="flex flex-wrap items-center gap-3 border-b border-dashed py-2 text-sm">
-              <span className="flex-1">{lineName(copy, line)}</span>
+              <span className="min-w-0 flex-1 break-words">
+                {lineName(copy, line)}
+                {line.note === null ? null : (
+                  <span className="block text-xs text-muted-foreground">
+                    {order.passport === null ? line.note : `Slip ${line.note}`}
+                  </span>
+                )}
+              </span>
               <span className="font-semibold tabular-nums">{formatAmount(line.net)}</span>
               {!voidable ? null : voiding === line.id ? (
                 <TerminalVoidForm

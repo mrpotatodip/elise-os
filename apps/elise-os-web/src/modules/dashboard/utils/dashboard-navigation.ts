@@ -2,7 +2,7 @@ type Screen = {
   readonly path: string;
   readonly title: string;
   readonly group: "Selling" | "Trading" | "People" | "Store";
-  readonly module?: "pos";
+  readonly module?: "pos" | "golf";
   readonly needs: readonly string[];
 };
 
@@ -23,6 +23,7 @@ const SCREENS = [
   { path: "staff", title: "Staff", group: "People", needs: ["staff.manage"] },
   { path: "roles", title: "Permission roles", group: "People", needs: ["staff.manage"] },
   { path: "terminals", title: "Terminals", group: "Store", needs: ["terminal.manage"] },
+  { path: "outlets", title: "Outlets", group: "Store", module: "golf", needs: ["terminal.manage"] },
   { path: "holidays", title: "Holidays", group: "Store", needs: [] },
 ] as const satisfies readonly Screen[];
 

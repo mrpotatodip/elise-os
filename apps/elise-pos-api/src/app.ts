@@ -2,7 +2,7 @@ import { Hono } from "hono";
 
 import { type AppDeps, type Bindings, depsFromEnv } from "#/lib/app-deps";
 import { AppError, NotFoundError } from "#/lib/errors";
-import { requireModule } from "#/lib/require-module";
+import { requireModule, requireTerminalModule } from "#/lib/require-module";
 import { requirePermission } from "#/lib/require-permission";
 import { requireSession } from "#/lib/require-session";
 import { tenantSession } from "#/lib/tenant-session";
@@ -16,10 +16,13 @@ import me from "#/modules/me";
 import orders from "#/modules/orders";
 import pairings from "#/modules/pairings";
 import parties from "#/modules/parties";
+import payments from "#/modules/payments";
 import prices from "#/modules/prices";
 import shifts from "#/modules/shifts";
 import staff from "#/modules/staff";
 import stores from "#/modules/stores";
+import tenderTypes, { tillTenderTypes } from "#/modules/tender-types";
+import terminalCopy from "#/modules/terminal-copy";
 import terminalSessions from "#/modules/terminal-sessions";
 import terminals from "#/modules/terminals";
 import type { AppEnv } from "#/types/app-env";
@@ -65,11 +68,18 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.use("/terminal/orders/*", terminalStaff, requireModule("pos"));
   app.use("/terminal/order-groups/*", terminalStaff, requireModule("pos"));
   app.route("/terminal", orders);
+  app.use("/terminal/payments/*", terminalStaff, requireModule("pos"));
+  app.route("/terminal", payments);
   app.use("/terminal/customers/*", terminalStaff);
   app.route("/terminal/customers", tillCustomers);
+  app.use("/terminal/tender-types/*", terminalStaff, requireModule("pos"));
+  app.route("/terminal", tillTenderTypes);
+  app.use("/terminal/copy", requireTerminalModule("pos"));
+  app.route("/terminal", terminalCopy);
   app.use("/pos/*", requireSession, tenantSession, requireModule("pos"));
   app.route("/pos", catalogue);
   app.route("/pos", prices);
+  app.route("/pos", tenderTypes);
 
   app.notFound(() => {
     throw new NotFoundError();

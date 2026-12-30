@@ -35,6 +35,8 @@ const REFUSALS: ReadonlyMap<string, { readonly code: string; readonly message: s
   ["party_relationships_dates", { code: "RELATIONSHIP_DATES", message: "A relationship cannot end before it starts" }],
   ["pos_orders_number_per_terminal", { code: "ORDER_NUMBER_TAKEN", message: "This terminal used this number" }],
   ["pos_shifts_open_per_terminal", { code: "SHIFT_ALREADY_OPEN", message: "This terminal already has an open shift" }],
+  ["pos_tender_types_tenantId_key_unique", { code: "TENDER_TYPE_KEY_TAKEN", message: "A tender type has this key" }],
+  ["pos_payments_tenant_id_id_pk", { code: "PAYMENT_ID_TAKEN", message: "A payment has this ID" }],
 ]);
 
 // -----

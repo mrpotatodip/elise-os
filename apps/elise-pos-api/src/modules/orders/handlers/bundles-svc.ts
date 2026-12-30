@@ -9,11 +9,11 @@ import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 import type { AppDeps } from "#/lib/app-deps";
 import { dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { priceRefused } from "#/lib/price-refusals";
+import { toLine } from "#/lib/order-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
 import { checkCustomer, soldSku } from "./line-checks";
 import { customerOf, saleOf } from "./lines-svc";
-import { toLine } from "./order-reads";
 
 type BundleRow = Omit<Parameters<typeof toLine>[0], "modifiers">;
 

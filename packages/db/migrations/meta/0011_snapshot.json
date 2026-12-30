@@ -1,5 +1,5 @@
 {
-  "id": "3367c3ad-b0a8-427f-8500-66dfcb8eb22f",
+  "id": "98d5ea63-35c0-43fc-ab04-4679db0034bc",
   "prevId": "7fdf7c65-32db-4a1e-8839-b0dce1f595c9",
   "version": "7",
   "dialect": "postgresql",
@@ -1665,6 +1665,134 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.pos_allocations": {
+      "name": "pos_allocations",
+      "schema": "",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payment_id": {
+          "name": "payment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount": {
+          "name": "amount",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "pos_allocations_tenant_id_order_id_index": {
+          "name": "pos_allocations_tenant_id_order_id_index",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "order_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pos_allocations_tenant_id_tenants_id_fk": {
+          "name": "pos_allocations_tenant_id_tenants_id_fk",
+          "tableFrom": "pos_allocations",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pos_allocations_tenant_id_payment_id_pos_payments_tenant_id_id_fk": {
+          "name": "pos_allocations_tenant_id_payment_id_pos_payments_tenant_id_id_fk",
+          "tableFrom": "pos_allocations",
+          "tableTo": "pos_payments",
+          "columnsFrom": [
+            "tenant_id",
+            "payment_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pos_allocations_tenant_id_order_id_pos_orders_tenant_id_id_fk": {
+          "name": "pos_allocations_tenant_id_order_id_pos_orders_tenant_id_id_fk",
+          "tableFrom": "pos_allocations",
+          "tableTo": "pos_orders",
+          "columnsFrom": [
+            "tenant_id",
+            "order_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pos_allocations_tenant_id_payment_id_order_id_kind_pk": {
+          "name": "pos_allocations_tenant_id_payment_id_order_id_kind_pk",
+          "columns": [
+            "tenant_id",
+            "payment_id",
+            "order_id",
+            "kind"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "pos_allocations_kind": {
+          "name": "pos_allocations_kind",
+          "value": "\"pos_allocations\".\"kind\" in ('charge', 'tip')"
+        },
+        "pos_allocations_amount": {
+          "name": "pos_allocations_amount",
+          "value": "\"pos_allocations\".\"amount\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.pos_bundle_components": {
       "name": "pos_bundle_components",
       "schema": "",
@@ -2576,54 +2704,9 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
-        },
-        "bundle_id": {
-          "name": "bundle_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bundle_sku_id": {
-          "name": "bundle_sku_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bundle_all_or_nothing": {
-          "name": "bundle_all_or_nothing",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bundle_pricing": {
-          "name": "bundle_pricing",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
-        "pos_order_lines_tenant_id_bundle_id_index": {
-          "name": "pos_order_lines_tenant_id_bundle_id_index",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "bundle_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "pos_order_lines_tenant_id_order_id_index": {
           "name": "pos_order_lines_tenant_id_order_id_index",
           "columns": [
@@ -2671,21 +2754,6 @@
           "columnsTo": [
             "tenant_id",
             "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "pos_order_lines_tenant_id_bundle_sku_id_pos_bundles_tenant_id_sku_id_fk": {
-          "name": "pos_order_lines_tenant_id_bundle_sku_id_pos_bundles_tenant_id_sku_id_fk",
-          "tableFrom": "pos_order_lines",
-          "tableTo": "pos_bundles",
-          "columnsFrom": [
-            "tenant_id",
-            "bundle_sku_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "sku_id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -2763,10 +2831,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "pos_order_lines_bundle": {
-          "name": "pos_order_lines_bundle",
-          "value": "num_nulls(\"pos_order_lines\".\"bundle_id\", \"pos_order_lines\".\"bundle_sku_id\", \"pos_order_lines\".\"bundle_all_or_nothing\", \"pos_order_lines\".\"bundle_pricing\") in (0, 4)"
-        },
         "pos_order_lines_quantity": {
           "name": "pos_order_lines_quantity",
           "value": "\"pos_order_lines\".\"quantity\" > 0"
@@ -3041,6 +3105,241 @@
         "pos_orders_version": {
           "name": "pos_orders_version",
           "value": "\"pos_orders\".\"version\" >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.pos_payments": {
+      "name": "pos_payments",
+      "schema": "",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "store_id": {
+          "name": "store_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "terminal_id": {
+          "name": "terminal_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "shift_id": {
+          "name": "shift_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tender_type_id": {
+          "name": "tender_type_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount": {
+          "name": "amount",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tendered": {
+          "name": "tendered",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "change": {
+          "name": "change",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "payee_category": {
+          "name": "payee_category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "entered_by": {
+          "name": "entered_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "pos_payments_tenant_id_shift_id_index": {
+          "name": "pos_payments_tenant_id_shift_id_index",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "shift_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pos_payments_tenant_id_tenants_id_fk": {
+          "name": "pos_payments_tenant_id_tenants_id_fk",
+          "tableFrom": "pos_payments",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pos_payments_tenant_id_store_id_tenant_stores_tenant_id_id_fk": {
+          "name": "pos_payments_tenant_id_store_id_tenant_stores_tenant_id_id_fk",
+          "tableFrom": "pos_payments",
+          "tableTo": "tenant_stores",
+          "columnsFrom": [
+            "tenant_id",
+            "store_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pos_payments_tenant_id_terminal_id_tenant_terminals_tenant_id_id_fk": {
+          "name": "pos_payments_tenant_id_terminal_id_tenant_terminals_tenant_id_id_fk",
+          "tableFrom": "pos_payments",
+          "tableTo": "tenant_terminals",
+          "columnsFrom": [
+            "tenant_id",
+            "terminal_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pos_payments_tenant_id_shift_id_pos_shifts_tenant_id_id_fk": {
+          "name": "pos_payments_tenant_id_shift_id_pos_shifts_tenant_id_id_fk",
+          "tableFrom": "pos_payments",
+          "tableTo": "pos_shifts",
+          "columnsFrom": [
+            "tenant_id",
+            "shift_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pos_payments_tenant_id_tender_type_id_pos_tender_types_tenant_id_id_fk": {
+          "name": "pos_payments_tenant_id_tender_type_id_pos_tender_types_tenant_id_id_fk",
+          "tableFrom": "pos_payments",
+          "tableTo": "pos_tender_types",
+          "columnsFrom": [
+            "tenant_id",
+            "tender_type_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pos_payments_tenant_id_entered_by_party_staff_tenant_id_party_id_fk": {
+          "name": "pos_payments_tenant_id_entered_by_party_staff_tenant_id_party_id_fk",
+          "tableFrom": "pos_payments",
+          "tableTo": "party_staff",
+          "columnsFrom": [
+            "tenant_id",
+            "entered_by"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "party_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pos_payments_tenant_id_id_pk": {
+          "name": "pos_payments_tenant_id_id_pk",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "pos_payments_kind": {
+          "name": "pos_payments_kind",
+          "value": "\"pos_payments\".\"kind\" in ('sale', 'paid_in', 'payout')"
+        },
+        "pos_payments_direction": {
+          "name": "pos_payments_direction",
+          "value": "case when \"pos_payments\".\"kind\" = 'payout' then \"pos_payments\".\"amount\" < 0 else \"pos_payments\".\"amount\" > 0 end"
+        },
+        "pos_payments_fields": {
+          "name": "pos_payments_fields",
+          "value": "case when \"pos_payments\".\"kind\" = 'sale'\n        then num_nulls(\"pos_payments\".\"tendered\", \"pos_payments\".\"change\") = 0 and \"pos_payments\".\"change\" >= 0\n          and \"pos_payments\".\"tendered\" - \"pos_payments\".\"change\" = \"pos_payments\".\"amount\"\n          and num_nulls(\"pos_payments\".\"reason\", \"pos_payments\".\"payee_category\") = 2\n        else num_nulls(\"pos_payments\".\"tendered\", \"pos_payments\".\"change\") = 2\n          and num_nulls(\"pos_payments\".\"reason\", \"pos_payments\".\"payee_category\") = 0\n      end"
         }
       },
       "isRLSEnabled": false
@@ -4166,6 +4465,109 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.pos_tender_types": {
+      "name": "pos_tender_types",
+      "schema": "",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opens_drawer": {
+          "name": "opens_drawer",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "needs_reference": {
+          "name": "needs_reference",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gives_change": {
+          "name": "gives_change",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "takes_tips": {
+          "name": "takes_tips",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "pos_tender_types_tenant_id_tenants_id_fk": {
+          "name": "pos_tender_types_tenant_id_tenants_id_fk",
+          "tableFrom": "pos_tender_types",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pos_tender_types_tenant_id_id_pk": {
+          "name": "pos_tender_types_tenant_id_id_pk",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "pos_tender_types_tenantId_key_unique": {
+          "name": "pos_tender_types_tenantId_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "tenant_id",
+            "key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "pos_tender_types_kind": {
+          "name": "pos_tender_types_kind",
+          "value": "\"pos_tender_types\".\"kind\" in ('cash', 'card', 'e_wallet', 'bank', 'custom')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.tenant_commands": {

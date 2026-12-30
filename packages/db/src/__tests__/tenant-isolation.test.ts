@@ -4,7 +4,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Id } from "@repo/core";
 
 import type { TxOf } from "../database.ts";
-import { partyPersons, partyStaff, posPriceRows, tenantModules, tenants } from "../schema/index.ts";
+import {
+  partyPersons,
+  partyStaff,
+  posAllocations,
+  posPayments,
+  posPriceRows,
+  tenantModules,
+  tenants,
+} from "../schema/index.ts";
 import { withAuth } from "../with-auth.ts";
 import { withTenant } from "../with-tenant.ts";
 import { idFor, seedTenant, type SeededTenant } from "./seed.ts";
@@ -24,6 +32,8 @@ const NEVER_UPDATED = new Set([
   "pos_price_rows",
   "pos_bundle_components",
   "pos_order_line_modifiers",
+  "pos_payments",
+  "pos_allocations",
   "audit_log",
   "tenant_commands",
 ]);
@@ -279,6 +289,13 @@ describe("records that are never changed", () => {
   it("refuses an update to a price row", async () => {
     const changed = asTenant(acme, (tx) => tx.update(posPriceRows).set({ price: 1 }));
     expect(await postgresError(changed)).toMatch(/permission denied/u);
+  });
+
+  it("refuses an update to a payment or to an allocation", async () => {
+    const payment = asTenant(acme, (tx) => tx.update(posPayments).set({ reference: "Rewritten" }));
+    expect(await postgresError(payment)).toBe("permission denied for table pos_payments");
+    const allocation = asTenant(acme, (tx) => tx.update(posAllocations).set({ amount: 1 }));
+    expect(await postgresError(allocation)).toBe("permission denied for table pos_allocations");
   });
 
   it("refuses a delete from every table", async () => {

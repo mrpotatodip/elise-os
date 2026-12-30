@@ -1,4 +1,4 @@
-# 0016: Selling a bundle
+# 0017: Selling a bundle
 
 **Status:** accepted, 2026-12-30. Built with bundle lines.
 

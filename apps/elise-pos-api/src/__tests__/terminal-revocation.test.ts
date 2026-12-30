@@ -70,17 +70,20 @@ describe("revoking a terminal", () => {
     const session = await sessionAt(test, till, cashier);
     expect((await revoke(manager, till.id)).status).toBe(200);
     expect(terminalRoutes()).toEqual([
+      "GET /terminal/copy",
       "GET /terminal/customers",
       "GET /terminal/orders/:orderId",
       "GET /terminal/session",
       "GET /terminal/shifts/current",
       "GET /terminal/staff",
+      "GET /terminal/tender-types",
       "PATCH /terminal/shifts/:shiftId",
       "POST /terminal/customers",
       "POST /terminal/order-groups",
       "POST /terminal/orders",
       "POST /terminal/orders/:orderId/bundles",
       "POST /terminal/orders/:orderId/lines",
+      "POST /terminal/payments",
       "POST /terminal/session",
       "POST /terminal/shifts",
     ]);

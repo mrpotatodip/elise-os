@@ -7,3 +7,8 @@ export { default as createTaxClassAPI } from "./create-tax-class";
 export { default as detailModifierGroupAPI } from "./detail-modifier-group";
 export { default as detailProductAPI } from "./detail-product";
 export { default as offerModifierGroupAPI } from "./offer-modifier-group";
+export { default as listCategoriesAPI } from "./list-categories";
+export { default as listProductsAPI } from "./list-products";
+export { default as listTaxClassesAPI } from "./list-tax-classes";
+export { default as updateProductAPI } from "./update-product";
+export { default as updateSkuAPI } from "./update-sku";

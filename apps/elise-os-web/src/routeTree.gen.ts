@@ -14,6 +14,9 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardScreenRouteImport } from './routes/dashboard/$screen'
+import { Route as DashboardCatalogueIndexRouteImport } from './routes/dashboard/catalogue.index'
+import { Route as DashboardCatalogueProductIdRouteImport } from './routes/dashboard/catalogue.$productId'
+import { Route as DashboardCatalogueSetupRouteImport } from './routes/dashboard/catalogue.setup'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +43,22 @@ const DashboardScreenRoute = DashboardScreenRouteImport.update({
   path: '/$screen',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardCatalogueIndexRoute = DashboardCatalogueIndexRouteImport.update({
+  id: '/catalogue/',
+  path: '/catalogue/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardCatalogueProductIdRoute =
+  DashboardCatalogueProductIdRouteImport.update({
+    id: '/catalogue/$productId',
+    path: '/catalogue/$productId',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardCatalogueSetupRoute = DashboardCatalogueSetupRouteImport.update({
+  id: '/catalogue/setup',
+  path: '/catalogue/setup',
+  getParentRoute: () => DashboardRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,12 +66,18 @@ export interface FileRoutesByFullPath {
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
+  '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
+  '/dashboard/catalogue/': typeof DashboardCatalogueIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
+  '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
+  '/dashboard/catalogue': typeof DashboardCatalogueIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,13 +86,30 @@ export interface FileRoutesById {
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/catalogue/$productId': typeof DashboardCatalogueProductIdRoute
+  '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
+  '/dashboard/catalogue/': typeof DashboardCatalogueIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/dashboard' | '/api/$' | '/dashboard/$screen' | '/dashboard/'
+    | '/'
+    | '/dashboard'
+    | '/api/$'
+    | '/dashboard/$screen'
+    | '/dashboard/'
+    | '/dashboard/catalogue/$productId'
+    | '/dashboard/catalogue/setup'
+    | '/dashboard/catalogue/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/$' | '/dashboard/$screen' | '/dashboard'
+  to:
+    | '/'
+    | '/api/$'
+    | '/dashboard/$screen'
+    | '/dashboard'
+    | '/dashboard/catalogue/$productId'
+    | '/dashboard/catalogue/setup'
+    | '/dashboard/catalogue'
   id:
     | '__root__'
     | '/'
@@ -75,6 +117,9 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/dashboard/$screen'
     | '/dashboard/'
+    | '/dashboard/catalogue/$productId'
+    | '/dashboard/catalogue/setup'
+    | '/dashboard/catalogue/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -120,17 +165,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardScreenRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/catalogue/': {
+      id: '/dashboard/catalogue/'
+      path: '/catalogue'
+      fullPath: '/dashboard/catalogue/'
+      preLoaderRoute: typeof DashboardCatalogueIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/catalogue/$productId': {
+      id: '/dashboard/catalogue/$productId'
+      path: '/catalogue/$productId'
+      fullPath: '/dashboard/catalogue/$productId'
+      preLoaderRoute: typeof DashboardCatalogueProductIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/catalogue/setup': {
+      id: '/dashboard/catalogue/setup'
+      path: '/catalogue/setup'
+      fullPath: '/dashboard/catalogue/setup'
+      preLoaderRoute: typeof DashboardCatalogueSetupRouteImport
+      parentRoute: typeof DashboardRoute
+    }
   }
 }
 
 interface DashboardRouteChildren {
   DashboardScreenRoute: typeof DashboardScreenRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardCatalogueProductIdRoute: typeof DashboardCatalogueProductIdRoute
+  DashboardCatalogueSetupRoute: typeof DashboardCatalogueSetupRoute
+  DashboardCatalogueIndexRoute: typeof DashboardCatalogueIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardScreenRoute: DashboardScreenRoute,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardCatalogueProductIdRoute: DashboardCatalogueProductIdRoute,
+  DashboardCatalogueSetupRoute: DashboardCatalogueSetupRoute,
+  DashboardCatalogueIndexRoute: DashboardCatalogueIndexRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(

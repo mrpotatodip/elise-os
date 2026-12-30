@@ -115,7 +115,7 @@ Each resolves the tenant, then the request continues on `elise_app` with the set
 
 - A device's local copy holds one tenant and one store only. The sync endpoint runs on `elise_app` with the device's tenant and store, so it cannot send another tenant's rows.
 - Queued commands carry their client ID. The server inserts them under `unique (tenant_id, command_id)`, so a replay changes nothing, and two tenants' IDs can never collide.
-- A device credential is revoked per terminal. A stolen tablet's queue is refused, and its local copy holds only that store's data.
+- A device credential is revoked per terminal. A stolen tablet's queue is refused, and its local copy holds only that store's data. Revoking it also forces a new staff PIN for every staff member whose verifier it held (ADR 0007).
 - A terminal numbers its own documents from its own series, online or offline (POS design, section 2, Documents; ADR 0005), stored per tenant.
 
 ## 7. Modules

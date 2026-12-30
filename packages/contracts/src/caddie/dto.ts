@@ -1,14 +1,14 @@
 import { z } from "zod";
 
-const name = () => z.string().trim().min(1).max(200);
-const number = () => z.string().trim().min(1).max(16);
+export const CaddieNameSchema = z.string().trim().min(1).max(200);
+export const CaddieNumberSchema = z.string().trim().min(1).max(16);
 
 export const CaddieStatusSchema = z.enum(["active", "ended"]);
 
-export const CreateCaddieBodySchema = z.strictObject({ name: name(), number: number() });
+export const CreateCaddieBodySchema = z.strictObject({ name: CaddieNameSchema, number: CaddieNumberSchema });
 
 export const UpdateCaddieBodySchema = z
-  .strictObject({ name: name(), number: number(), status: CaddieStatusSchema })
+  .strictObject({ name: CaddieNameSchema, number: CaddieNumberSchema, status: CaddieStatusSchema })
   .partial()
   .refine((body) => Object.keys(body).length > 0, "Nothing to change");
 
@@ -24,6 +24,8 @@ export const CaddieListSchema = z.array(CaddieSchema);
 
 export const SetCaddieBodySchema = z.strictObject({ caddieId: z.uuidv7() });
 
+export type CaddieName = z.infer<typeof CaddieNameSchema>;
+export type CaddieNumber = z.infer<typeof CaddieNumberSchema>;
 export type CaddieStatus = z.infer<typeof CaddieStatusSchema>;
 export type CreateCaddieBody = z.infer<typeof CreateCaddieBodySchema>;
 export type UpdateCaddieBody = z.infer<typeof UpdateCaddieBodySchema>;

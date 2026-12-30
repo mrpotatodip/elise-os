@@ -17,7 +17,7 @@ app.get(
   async (c) => {
     const { storeId } = c.req.valid("param");
     const { date } = c.req.valid("query");
-    const data = await runEffect(readGolfDailyReportSvc(c.get("tx"), c.get("staff"), storeId, date));
+    const data = await runEffect(readGolfDailyReportSvc(c.get("tx"), c.get("staff"), { storeId, date }));
     return c.json({ data, error: null });
   },
 );

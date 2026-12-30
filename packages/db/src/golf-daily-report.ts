@@ -21,11 +21,13 @@ import {
 const player = alias(parties, "player");
 const opener = alias(parties, "opener");
 
+type StoreDays = { readonly storeId: string; readonly from: Date; readonly to: Date };
+
 // -----
 // An active line of the store's orders that are not void. Voiding a whole order
 // leaves its lines active.
 // -----
-const soldInStore = (storeId: string, from: Date, to: Date) => [
+const soldInStore = ({ storeId, from, to }: StoreDays) => [
   eq(posOrders.storeId, storeId),
   ne(posOrders.status, "void"),
   eq(posOrderLines.status, "active"),
@@ -33,7 +35,7 @@ const soldInStore = (storeId: string, from: Date, to: Date) => [
   lt(posOrderLines.postedAt, to),
 ];
 
-export function listStorePassports(tx: Tx, tenantId: Id<"Tenant">, storeId: string, from: Date, to: Date) {
+export function listStorePassports(tx: Tx, tenantId: Id<"Tenant">, { storeId, from, to }: StoreDays) {
   return tx
     .select({
       orderId: golfPassports.orderId,
@@ -64,9 +66,6 @@ export function listStorePassports(tx: Tx, tenantId: Id<"Tenant">, storeId: stri
     .orderBy(asc(posOrders.openedAt), asc(golfPassports.number));
 }
 
-// -----
-// The orders linked to any of these.
-// -----
 export function listOrdersLinkedTo(tx: Tx, tenantId: Id<"Tenant">, orderIds: readonly string[]) {
   return tx
     .select({ id: posOrders.id, linkedOrderId: posOrders.linkedOrderId, status: posOrders.status })
@@ -100,7 +99,7 @@ export function listOrderChargeTakers(tx: Tx, tenantId: Id<"Tenant">, orderIds: 
 // The fee is the one the round line was sold as, on whichever order the line is
 // now, and the caddie is its round's.
 // -----
-export function listStoreCaddieFeeLines(tx: Tx, tenantId: Id<"Tenant">, storeId: string, from: Date, to: Date) {
+export function listStoreCaddieFeeLines(tx: Tx, tenantId: Id<"Tenant">, days: StoreDays) {
   return tx
     .select({
       postedAt: posOrderLines.postedAt,
@@ -124,19 +123,13 @@ export function listStoreCaddieFeeLines(tx: Tx, tenantId: Id<"Tenant">, storeId:
       and(eq(golfCaddies.tenantId, golfRounds.tenantId), eq(golfCaddies.partyId, golfRounds.caddieId)),
     )
     .leftJoin(parties, and(eq(parties.tenantId, golfCaddies.tenantId), eq(parties.id, golfCaddies.partyId)))
-    .where(
-      and(
-        eq(golfRoundLines.tenantId, tenantId),
-        eq(golfRoundLines.chargeType, "caddie"),
-        ...soldInStore(storeId, from, to),
-      ),
-    );
+    .where(and(eq(golfRoundLines.tenantId, tenantId), eq(golfRoundLines.chargeType, "caddie"), ...soldInStore(days)));
 }
 
 // -----
 // A line counts for the outlet its posting terminal is in today (ADR 0034).
 // -----
-export function listStoreOutletLines(tx: Tx, tenantId: Id<"Tenant">, storeId: string, from: Date, to: Date) {
+export function listStoreOutletLines(tx: Tx, tenantId: Id<"Tenant">, days: StoreDays) {
   return tx
     .select({
       postedAt: posOrderLines.postedAt,
@@ -157,5 +150,5 @@ export function listStoreOutletLines(tx: Tx, tenantId: Id<"Tenant">, storeId: st
       golfOutlets,
       and(eq(golfOutlets.tenantId, golfOutletTerminals.tenantId), eq(golfOutlets.id, golfOutletTerminals.outletId)),
     )
-    .where(and(eq(posOrderLines.tenantId, tenantId), ...soldInStore(storeId, from, to)));
+    .where(and(eq(posOrderLines.tenantId, tenantId), ...soldInStore(days)));
 }

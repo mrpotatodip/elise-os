@@ -18,43 +18,34 @@ type PassportRow = Awaited<ReturnType<typeof listStorePassports>>[number];
 
 type FeeRow = Awaited<ReturnType<typeof listStoreCaddieFeeLines>>[number];
 
-// -----
-// By caddie number; fees of a round with no caddie come last.
-// -----
-const feesByCaddie = (lines: readonly FeeRow[]): CaddieFees[] => {
-  const caddies = new Map<string | null, CaddieFees>();
-  for (const { caddieId, number, name, net } of lines) {
-    const fees = caddies.get(caddieId) ?? { caddieId, number, name, total: 0 };
-    caddies.set(caddieId, { ...fees, total: fees.total + net });
-  }
-  return [...caddies.values()].toSorted(
-    (a, b) => Number(a.number === null) - Number(b.number === null) || (a.number ?? "").localeCompare(b.number ?? ""),
-  );
-};
-
 type OutletRow = Awaited<ReturnType<typeof listStoreOutletLines>>[number];
 
-// -----
-// By outlet name; sales of terminals in no outlet come last.
-// -----
-const salesByOutlet = (lines: readonly OutletRow[]): OutletSales[] => {
-  const outlets = new Map<string | null, OutletSales>();
-  for (const { outletId, name, net } of lines) {
-    const sales = outlets.get(outletId) ?? { outletId, name, total: 0 };
-    outlets.set(outletId, { ...sales, total: sales.total + net });
+const sumByKey = <Row extends { readonly net: number }>(lines: readonly Row[], keyOf: (line: Row) => string | null) => {
+  const sums = new Map<string | null, { readonly line: Row; readonly total: number }>();
+  for (const line of lines) {
+    const sum = sums.get(keyOf(line));
+    sums.set(keyOf(line), { line: sum?.line ?? line, total: (sum?.total ?? 0) + line.net });
   }
-  return [...outlets.values()].toSorted(
-    (a, b) => Number(a.name === null) - Number(b.name === null) || (a.name ?? "").localeCompare(b.name ?? ""),
-  );
+  return [...sums.values()];
 };
 
-// -----
-// Each passport's order and every order linked to it, however far down.
-// -----
+const nullsLast = (a: string | null, b: string | null) =>
+  Number(a === null) - Number(b === null) || (a ?? "").localeCompare(b ?? "");
+
+const feesByCaddie = (lines: readonly FeeRow[]): CaddieFees[] =>
+  sumByKey(lines, (line) => line.caddieId)
+    .map(({ line: { caddieId, number, name }, total }) => ({ caddieId, number, name, total }))
+    .toSorted((a, b) => nullsLast(a.number, b.number));
+
+const salesByOutlet = (lines: readonly OutletRow[]): OutletSales[] =>
+  sumByKey(lines, (line) => line.outletId)
+    .map(({ line: { outletId, name }, total }) => ({ outletId, name, total }))
+    .toSorted((a, b) => nullsLast(a.name, b.name));
+
 const chainsOf = (tx: Tx, tenantId: StaffContext["tenantId"], rows: readonly PassportRow[]) =>
   Effect.gen(function* () {
     const rootOf = new Map(rows.map((row) => [row.orderId, row.orderId]));
-    const open = new Set<string>();
+    const rootsStillOpen = new Set<string>();
     let next = [...rootOf.keys()];
     while (next.length > 0) {
       const linked = yield* dbQuery(() => listOrdersLinkedTo(tx, tenantId, next));
@@ -62,11 +53,11 @@ const chainsOf = (tx: Tx, tenantId: StaffContext["tenantId"], rows: readonly Pas
         const root = rootOf.get(linkedOrderId ?? "");
         if (root === undefined) continue;
         rootOf.set(id, root);
-        if (status === "open") open.add(root);
+        if (status === "open") rootsStillOpen.add(root);
       }
       next = linked.map((order) => order.id);
     }
-    return { rootOf, open };
+    return { rootOf, rootsStillOpen };
   });
 
 // -----
@@ -75,11 +66,11 @@ const chainsOf = (tx: Tx, tenantId: StaffContext["tenantId"], rows: readonly Pas
 // -----
 const passportsOf = (tx: Tx, tenantId: StaffContext["tenantId"], rows: readonly PassportRow[]) =>
   Effect.gen(function* () {
-    const { rootOf, open } = yield* chainsOf(tx, tenantId, rows);
+    const { rootOf, rootsStillOpen } = yield* chainsOf(tx, tenantId, rows);
     const charges = yield* dbQuery(() => listOrderChargeTakers(tx, tenantId, [...rootOf.keys()]));
     const takers = new Map(charges.map(({ orderId, takenBy }) => [rootOf.get(orderId), takenBy]));
     return rows.map(({ orderId, number, paperSerial, playerName, status, roundState, checkedInBy }) => {
-      const out = status === "paid" && !open.has(orderId);
+      const out = status === "paid" && !rootsStillOpen.has(orderId);
       const checkedOutBy = out ? (takers.get(orderId) ?? null) : null;
       return { orderId, number, paperSerial, playerName, status, roundState, checkedInBy, checkedOutBy };
     });
@@ -88,20 +79,20 @@ const passportsOf = (tx: Tx, tenantId: StaffContext["tenantId"], rows: readonly 
 export const readGolfDailyReportSvc = (
   tx: Tx,
   staff: StaffContext,
-  storeId: string,
-  date: string,
+  { storeId, date }: { readonly storeId: string; readonly date: string },
 ): Effect.Effect<GolfDailyReport, DbError | NotFound> =>
   Effect.gen(function* () {
     const clock = yield* storeClockOf(tx, staff, storeId);
     const { from, to } = windowAround(date);
     const { tenantId } = staff;
-    const rows = yield* dbQuery(() => listStorePassports(tx, tenantId, storeId, from, to));
+    const days = { storeId, from, to };
+    const rows = yield* dbQuery(() => listStorePassports(tx, tenantId, days));
     const day = rows.filter((row) => dateAt(row.openedAt, clock) === date);
     const passports = yield* passportsOf(tx, tenantId, day);
     const roundsNotEnded = passports.filter(({ roundState }) => !isRoundOver(roundState));
-    const fees = yield* dbQuery(() => listStoreCaddieFeeLines(tx, tenantId, storeId, from, to));
+    const fees = yield* dbQuery(() => listStoreCaddieFeeLines(tx, tenantId, days));
     const caddieFees = feesByCaddie(fees.filter((line) => dateAt(line.postedAt, clock) === date));
-    const sold = yield* dbQuery(() => listStoreOutletLines(tx, tenantId, storeId, from, to));
+    const sold = yield* dbQuery(() => listStoreOutletLines(tx, tenantId, days));
     const outletSales = salesByOutlet(sold.filter((line) => dateAt(line.postedAt, clock) === date));
     return { date, passports, roundsNotEnded, caddieFees, outletSales };
   });

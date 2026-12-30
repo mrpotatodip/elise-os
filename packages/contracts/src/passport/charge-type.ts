@@ -14,8 +14,5 @@ export type RoundFeeType = z.infer<typeof RoundFeeTypeSchema>;
 export type SkuChargeTypeBody = z.infer<typeof SkuChargeTypeBodySchema>;
 export type SkuChargeType = z.infer<typeof SkuChargeTypeSchema>;
 
-// -----
-// An order line that sells a fee of a round, with the fee it was sold as.
-// -----
 export const RoundLineSchema = z.object({ lineId: z.uuid(), chargeType: RoundFeeTypeSchema });
 export type RoundLine = z.infer<typeof RoundLineSchema>;

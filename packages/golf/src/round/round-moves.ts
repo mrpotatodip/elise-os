@@ -10,9 +10,6 @@ const MOVES = {
 
 export const mayMoveRound = (from: RoundState, to: RoundState) => MOVES[from].some((each) => each === to);
 
-// -----
-// A round that has ended is in a state it never leaves.
-// -----
 export const isRoundOver = (state: RoundState) => MOVES[state].length === 0;
 
 // -----

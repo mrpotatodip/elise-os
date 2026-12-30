@@ -28,7 +28,6 @@ export * from "./components/dashboard-shifts.tsx";
 export * from "./components/dashboard-staff.tsx";
 export * from "./hooks/use-dashboard-store.ts";
 export { dashboardKeys, useDashboardTenantId } from "./hooks/use-dashboard.ts";
-export * from "./components/dashboard-load-state.tsx";
 export * from "./components/dashboard-provider.tsx";
 export * from "./components/dashboard-select-field.tsx";
 export * from "./components/dashboard-text-field.tsx";

@@ -22,12 +22,26 @@ export async function findParty(tx: Tx, tenantId: Id<"Tenant">, partyId: string)
   return party ?? null;
 }
 
-export async function hasRole(tx: Tx, tenantId: Id<"Tenant">, roleId: string): Promise<boolean> {
-  const roles = await tx
-    .select({ id: accessRoles.id })
+export async function findRole(tx: Tx, tenantId: Id<"Tenant">, roleId: string) {
+  const [role] = await tx
+    .select({ permissions: accessRoles.permissions })
     .from(accessRoles)
     .where(and(eq(accessRoles.tenantId, tenantId), eq(accessRoles.id, roleId)));
-  return roles.length > 0;
+  return role ?? null;
+}
+
+export function listRoles(tx: Tx, tenantId: Id<"Tenant">) {
+  return tx
+    .select({ id: accessRoles.id, name: accessRoles.name, permissions: accessRoles.permissions })
+    .from(accessRoles)
+    .where(eq(accessRoles.tenantId, tenantId))
+    .orderBy(asc(accessRoles.name), asc(accessRoles.id));
+}
+
+type NewRole = { readonly id: Id<"Role">; readonly name: string; readonly permissions: string[] };
+
+export async function insertRole(tx: Tx, tenantId: Id<"Tenant">, role: NewRole): Promise<void> {
+  await tx.insert(accessRoles).values({ tenantId, ...role });
 }
 
 const staffOf = (tenantId: Id<"Tenant">, staffId: string) =>
@@ -43,9 +57,11 @@ export async function findStaff(tx: Tx, tenantId: Id<"Tenant">, staffId: string)
       status: partyStaff.status,
       loginId: partyPersons.loginId,
       deadPinVerifier: partyStaff.deadPinVerifier,
+      permissions: accessRoles.permissions,
     })
     .from(partyStaff)
     .innerJoin(parties, and(eq(parties.tenantId, partyStaff.tenantId), eq(parties.id, partyStaff.partyId)))
+    .innerJoin(accessRoles, and(eq(accessRoles.tenantId, partyStaff.tenantId), eq(accessRoles.id, partyStaff.roleId)))
     .innerJoin(
       partyPersons,
       and(eq(partyPersons.tenantId, partyStaff.tenantId), eq(partyPersons.partyId, partyStaff.partyId)),

@@ -12,6 +12,10 @@ export function coversStores(mine: readonly Id<"Store">[] | null, theirs: readon
   return theirs !== null && theirs.every((storeId) => reached.includes(storeId));
 }
 
+export function holdsEvery(mine: readonly string[], theirs: readonly string[]): boolean {
+  return theirs.every((permission) => mine.includes(permission));
+}
+
 export function isStaffActive(endedAt: Instant | null, at: Instant): boolean {
   return endedAt === null || at < endedAt;
 }

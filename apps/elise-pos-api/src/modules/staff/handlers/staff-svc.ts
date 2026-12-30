@@ -2,8 +2,8 @@ import { Effect } from "effect";
 import { coversStores } from "@repo/core";
 import {
   findParty,
+  findRole,
   findStaff,
-  hasRole,
   insertInvite,
   insertPerson,
   insertStaff,
@@ -18,6 +18,7 @@ import type { StaffContext, Tx } from "@repo/db";
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { isPinOf, makePinVerifier } from "#/lib/pin-verifier";
+import { requireHeld } from "#/lib/require-held";
 import { hashSecretToken, newSecretToken } from "#/lib/secret-token";
 
 const INVITE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -50,13 +51,15 @@ const checkGrantSvc = (
   manager: StaffContext,
   roleId: string,
   storeIds: string[] | null,
-): Effect.Effect<void, DbError | NotFound> =>
+): Effect.Effect<void, DbError | NotFound | Refused> =>
   Effect.gen(function* () {
     if (!coversStores(manager.storeIds, storeIds)) return yield* new NotFound();
     const stores = yield* dbQuery(() => listStores(tx, manager.tenantId, manager.storeIds));
     const reached = new Set(stores.map((store) => store.id));
     if (!(storeIds ?? []).every((storeId) => reached.has(storeId))) return yield* new NotFound();
-    if (!(yield* dbQuery(() => hasRole(tx, manager.tenantId, roleId)))) return yield* new NotFound();
+    const role = yield* dbQuery(() => findRole(tx, manager.tenantId, roleId));
+    if (role === null) return yield* new NotFound();
+    yield* requireHeld(manager, role.permissions);
   });
 
 // -----
@@ -80,7 +83,8 @@ export const setStaffPinSvc = (
   pin: string,
 ): Effect.Effect<Acknowledged, DbError | NotFound | Refused> =>
   Effect.gen(function* () {
-    const { deadPinVerifier } = yield* findManagedStaffSvc(tx, manager, staffId);
+    const { deadPinVerifier, permissions } = yield* findManagedStaffSvc(tx, manager, staffId);
+    yield* requireHeld(manager, permissions);
     if (deadPinVerifier !== null && (yield* Effect.promise(() => isPinOf(deadPinVerifier, pin)))) {
       const message = "A lost terminal held this PIN: choose another";
       return yield* new Refused({ status: 409, code: "PIN_REUSED", message });
@@ -99,6 +103,7 @@ export const createInviteSvc = (
 ): Effect.Effect<CreatedInvite, DbError | NotFound | Refused> =>
   Effect.gen(function* () {
     const staff = yield* findManagedStaffSvc(tx, manager, staffId);
+    yield* requireHeld(manager, staff.permissions);
     if (staff.loginId !== null) {
       const message = "This staff member already has a login";
       return yield* new Refused({ status: 409, code: "ALREADY_LINKED", message });

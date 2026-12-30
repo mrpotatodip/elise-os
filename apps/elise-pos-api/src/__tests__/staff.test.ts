@@ -198,6 +198,76 @@ describe("a staff member without the staff permission", () => {
   });
 });
 
+const RoleAnswerSchema = z.object({ data: z.object({ id: z.uuid() }) });
+
+const FORBIDDEN_GRANT = { status: 403, body: { data: null, error: { code: "PERMISSION_NOT_HELD" } } };
+
+// -----
+// A tenant whose signed-in staff member holds `staff.manage` only, next to a
+// manager who holds everything.
+// -----
+const supervised = async (email: string) => {
+  const tenant = await test.addTenant(email, email);
+  const session = await signedIn(tenant, email);
+  const addRole = async (name: string, permissions: string[]) =>
+    RoleAnswerSchema.parse((await session.call("POST", "/permission-roles", { name, permissions })).body).data.id;
+  const all = await addRole("Everything", ["staff.manage", "price.manage"]);
+  const boss = await session.call("POST", "/staff", { name: "Boss", roleId: all, storeIds: null, pin: "4821" });
+  const lead = await addRole("Lead", ["staff.manage"]);
+  await test.query(sql`update party_staff set role_id = ${lead}
+    where tenant_id = ${tenant.tenantId} and party_id = ${tenant.managerId}`);
+  return { session, all, lead, bossId: StaffAnswerSchema.parse(boss.body).data.id };
+};
+
+describe("permission roles", () => {
+  it("are made and listed by name", async () => {
+    const tenant = await test.addTenant("Roles", "roles@example.com");
+    const session = await signedIn(tenant, "roles@example.com");
+    const body = { name: "Cashier", permissions: ["price.open"] };
+    const made = await session.call("POST", "/permission-roles", body);
+    expect(made).toMatchObject({ status: 201, body: { data: body, error: null } });
+    expect(await session.call("GET", "/permission-roles")).toMatchObject({
+      status: 200,
+      body: { data: [{ name: "Cashier", permissions: ["price.open"] }, { name: "Manager" }] },
+    });
+    expect(await session.call("POST", "/permission-roles", body)).toMatchObject({
+      status: 409,
+      body: { error: { code: "ROLE_NAME_TAKEN" } },
+    });
+  });
+
+  it("are not listed to another tenant", async () => {
+    await manager.call("POST", "/permission-roles", { name: "Only Acme", permissions: [] });
+    const session = await signedIn(other, "other@example.com");
+    const listed = await session.call("GET", "/permission-roles");
+    expect(JSON.stringify(listed.body)).not.toContain("Only Acme");
+  });
+
+  it.each([["price.manage"], ["made.up"]])("cannot hold %s when their maker does not", async (permission) => {
+    const { session } = await supervised(`maker-${permission}@example.com`);
+    const body = { name: "Bigger", permissions: [permission] };
+    expect(await session.call("POST", "/permission-roles", body)).toMatchObject(FORBIDDEN_GRANT);
+  });
+});
+
+describe("a manager who holds less than a staff member", () => {
+  it("cannot give anyone that staff member's permission role", async () => {
+    const { session, all } = await supervised("grant@example.com");
+    const body = { name: "Friend", roleId: all, storeIds: null, pin: "4821" };
+    expect(await session.call("POST", "/staff", body)).toMatchObject(FORBIDDEN_GRANT);
+  });
+
+  it("cannot set their PIN or invite them", async () => {
+    const { session, bossId } = await supervised("takeover@example.com");
+    const before = await staffRow(bossId);
+    expect(await session.call("PUT", `/staff/${bossId}/pin`, { pin: "1111" })).toMatchObject(FORBIDDEN_GRANT);
+    const invite = { email: "me@example.com" };
+    expect(await session.call("POST", `/staff/${bossId}/invites`, invite)).toMatchObject(FORBIDDEN_GRANT);
+    expect(await staffRow(bossId)).toEqual(before);
+    expect(await invitesFor(bossId)).toEqual([]);
+  });
+});
+
 const addStaff = async (name: string) => {
   const answer = await manager.call("POST", "/staff", tillStaff(acme, name));
   return StaffAnswerSchema.parse(answer.body).data.id;

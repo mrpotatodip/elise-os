@@ -17,6 +17,7 @@ import orders from "#/modules/orders";
 import pairings from "#/modules/pairings";
 import parties from "#/modules/parties";
 import payments from "#/modules/payments";
+import permissionRoles from "#/modules/permission-roles";
 import prices from "#/modules/prices";
 import shifts from "#/modules/shifts";
 import staff from "#/modules/staff";
@@ -59,6 +60,8 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/me", me);
   app.route("/stores", stores);
   app.route("/staff", staff);
+  app.use("/permission-roles/*", requireSession, tenantSession, requirePermission("staff.manage"));
+  app.route("/permission-roles", permissionRoles);
   app.use("/terminals/*", requireSession, tenantSession, requirePermission("terminal.manage"));
   app.route("/terminals", terminals);
   app.use("/terminal/*", terminalDevice);

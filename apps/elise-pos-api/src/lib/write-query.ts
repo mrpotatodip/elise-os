@@ -10,6 +10,7 @@ const CHECK_VIOLATION = "23514";
 const FOREIGN_KEY_VIOLATION = "23503";
 
 const REFUSALS: ReadonlyMap<string, { readonly code: string; readonly message: string }> = new Map([
+  ["access_roles_tenantId_name_unique", { code: "ROLE_NAME_TAKEN", message: "A permission role has this name" }],
   ["pos_categories_tenantId_name_unique", { code: "CATEGORY_NAME_TAKEN", message: "A category has this name" }],
   ["pos_tax_classes_tenantId_key_unique", { code: "TAX_CLASS_KEY_TAKEN", message: "A tax class has this key" }],
   ["pos_skus_tenantId_code_unique", { code: "SKU_CODE_TAKEN", message: "A SKU has this code" }],

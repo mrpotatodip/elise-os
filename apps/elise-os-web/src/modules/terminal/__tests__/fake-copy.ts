@@ -60,6 +60,26 @@ export const partPaidShare = (): TerminalCopy["openOrders"][number] => {
 };
 
 // -----
+// A paid passport with locker key 12 out, and its unpaid linked order.
+// -----
+export const withPaidPassport = (copy: TerminalCopy): TerminalCopy => {
+  const share = partPaidShare();
+  const linked = { ...share, number: "FD2-00004-L1", paid: 0, linkedOrderId: id("40") };
+  const paid = { ...share, id: id("40"), status: "paid" as const, paid: share.total, type: "golf.passport", lines: [] };
+  const round = { holes: null, cartNumber: null, teeTime: null, caddieId: null, holesPlayed: null, rating: null };
+  const passport = {
+    orderId: paid.id,
+    number: "270115-FD2-001",
+    paperSerial: "A-0009",
+    playerId: id("41"),
+    round: { ...round, state: "checked_in" as const },
+    lockerKey: { id: id("42"), number: "12", status: "out" as const },
+  };
+  const golf = { caddies: [], passports: [passport], closedOrders: [paid], lostKeySkuId: null };
+  return { ...copy, golf, openOrders: [...copy.openOrders, linked] };
+};
+
+// -----
 // The ball needs a named person itself, or through a choice it requires or a
 // part of the bundle it is.
 // -----

@@ -1,6 +1,6 @@
 import type { Holes, LockerKey, RoundRating, RoundState, SyncCommand, TerminalCopy } from "@repo/contracts";
 import { businessDateOf, parseInstant, parseLocalTime, parseTimeZone } from "@repo/core";
-import { nextPassportCount, passportNumber, type PassportCount } from "@repo/golf";
+import { isRoundOver, nextPassportCount, passportNumber, type PassportCount } from "@repo/golf";
 
 export type PassportDetails = {
   readonly playerId: string;
@@ -41,7 +41,14 @@ export const passportIn = (copy: TerminalCopy, orderId: string): TillPassport | 
 };
 
 // -----
-// The paid and void orders the desk still keeps: their round has not ended.
+// A paid or void passport stays at the register until its round ends and its
+// locker key is in.
+// -----
+export const staysWhenClosed = ({ state, lockerKey }: TillPassport) =>
+  !isRoundOver(state) || lockerKey?.status === "out";
+
+// -----
+// The paid and void orders the desk still keeps.
 // -----
 export const closedPassportOrders = (copy: TerminalCopy) => copy.golf?.closedOrders ?? [];
 

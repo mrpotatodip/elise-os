@@ -4,7 +4,7 @@ import type { Id } from "@repo/core";
 
 import type { Tx } from "./database.ts";
 import { releaseExternalId } from "./orders.ts";
-import { golfPassports, golfRounds, posOrders } from "./schema/index.ts";
+import { golfLockerKeys, golfPassports, golfRounds, posOrders } from "./schema/index.ts";
 import { withLines } from "./terminal-copy.ts";
 
 type Owned<Table extends { $inferInsert: object }> = Omit<Table["$inferInsert"], "tenantId">;
@@ -65,15 +65,23 @@ export async function findPassport(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"
 
 const roundUnderway = inArray(golfRounds.state, ["checked_in", "started"]);
 
+const lockerKeyOut = sql`exists (
+  select 1 from ${golfLockerKeys}
+  where ${golfLockerKeys.tenantId} = ${posOrders.tenantId}
+    and ${golfLockerKeys.orderId} = ${posOrders.id}
+    and ${golfLockerKeys.status} = 'out'
+)`;
+
 // -----
-// A paid or void passport stays with the desk until its round ends, so its bag
-// tag can still be freed.
+// A paid or void passport stays with the desk until its round ends and its
+// locker key is in, so its bag tag can be freed and its key taken back.
 // -----
-const closedUnderway = and(ne(posOrders.status, "open"), roundUnderway);
+const stillHeld = or(roundUnderway, lockerKeyOut);
+const closedHeld = and(ne(posOrders.status, "open"), stillHeld);
 
 export function listActivePassports(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">) {
   return passportsOf(tx)
-    .where(and(inStore(tenantId, storeId), or(eq(posOrders.status, "open"), roundUnderway)))
+    .where(and(inStore(tenantId, storeId), or(eq(posOrders.status, "open"), stillHeld)))
     .orderBy(asc(golfPassports.number));
 }
 
@@ -92,7 +100,7 @@ export async function listClosedPassportOrders(tx: Tx, tenantId: Id<"Tenant">, s
     .select({ order: posOrders })
     .from(posOrders)
     .innerJoin(golfRounds, and(eq(golfRounds.tenantId, posOrders.tenantId), eq(golfRounds.orderId, posOrders.id)))
-    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.storeId, storeId), closedUnderway))
+    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.storeId, storeId), closedHeld))
     .orderBy(asc(posOrders.openedAt), asc(posOrders.id));
   const orders = rows.map((row) => row.order);
   return withLines(tx, tenantId, orders);

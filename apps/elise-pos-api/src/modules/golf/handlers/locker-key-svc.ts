@@ -3,6 +3,7 @@ import {
   closeLockerKey,
   findLockerKey,
   findLostKeySku,
+  findOrder,
   findPassport,
   insertLockerKey,
   isModuleOn,
@@ -113,16 +114,32 @@ export const lostKeySkuSvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<stri
   });
 
 // -----
-// Golf's payment check (ADR 0024). A tenant with golf off is never blocked.
+// The order, then each order it is linked to, back to the first.
+// -----
+const linkedChain = (tx: Tx, { tenantId, storeId }: TerminalRef, orderId: string) =>
+  Effect.gen(function* () {
+    const chain = [orderId];
+    for (const id of chain) {
+      const order = yield* dbQuery(() => findOrder(tx, tenantId, storeId, id));
+      if (order !== null && order.linkedOrderId !== null) chain.push(order.linkedOrderId);
+    }
+    return chain;
+  });
+
+// -----
+// Golf's payment check (ADR 0024). A key lent on a passport blocks its linked
+// orders too. A tenant with golf off is never blocked.
 // -----
 export const lockerKeyRefusalSvc = (
   tx: Tx,
-  { tenantId }: TerminalRef,
+  terminal: TerminalRef,
   orderId: string,
 ): Effect.Effect<PaymentRefusal | null, DbError> =>
   Effect.gen(function* () {
+    const { tenantId } = terminal;
     if (!(yield* dbQuery(() => isModuleOn(tx, tenantId, "golf")))) return null;
-    const [key] = yield* dbQuery(() => listLockerKeys(tx, tenantId, [orderId]));
+    const chain = yield* linkedChain(tx, terminal, orderId);
+    const [key] = yield* dbQuery(() => listLockerKeys(tx, tenantId, chain));
     return lockerKeyCheck(key === undefined ? null : { number: key.keyNumber, status: key.status });
   });
 

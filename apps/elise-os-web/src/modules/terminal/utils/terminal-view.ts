@@ -1,5 +1,4 @@
-import type { TerminalCopy } from "@repo/contracts";
-import { isRoundOver } from "@repo/golf";
+import type { LockerKey, TerminalCopy } from "@repo/contracts";
 import { lineNet, orderTotal } from "@repo/pos";
 
 import {
@@ -8,6 +7,7 @@ import {
   passportIn,
   queuedLockerKey,
   queuedPassport,
+  staysWhenClosed,
   type TillPassport,
 } from "#/modules/golf";
 
@@ -33,6 +33,12 @@ export type TillOrder = {
   readonly paid: number;
   readonly lines: readonly TillLine[];
   readonly passport: TillPassport | null;
+  readonly linkedOrderId: string | null;
+  // -----
+  // The locker key that blocks payment: this order's, or one of an order it is
+  // linked to.
+  // -----
+  readonly heldKey: LockerKey | null;
   // -----
   // Paid or void, and kept at the register. What is added to a paid one goes on
   // a linked order; a void one takes nothing.
@@ -69,6 +75,8 @@ const fromCopy = (copy: TerminalCopy): TillView => ({
     channelId: order.channelId,
     version: order.version,
     paid: order.paid,
+    linkedOrderId: order.linkedOrderId,
+    heldKey: null,
     passport: passportIn(copy, order.id),
     lines: order.lines.map(({ id, skuId, quantity, net, status, note, modifiers }) => ({
       id,
@@ -100,8 +108,7 @@ const voidOrderView = (view: TillView, orderId: string): TillView => ({
   ...view,
   orders: view.orders.flatMap((order) => {
     if (order.id !== orderId) return [order];
-    const { passport } = order;
-    return passport === null || isRoundOver(passport.state) ? [] : [{ ...order, closed: true, voided: true }];
+    return order.passport === null ? [] : [{ ...order, closed: true, voided: true }];
   }),
 });
 
@@ -147,13 +154,15 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
     case "order.open": {
       const { id, number, customerId, externalId, channelId = counterChannel(copy) } = command.body;
       const order = { id, number, customerId, externalId, channelId, version: 1, paid: 0, lines: [], passport: null };
-      return { ...view, orders: [...view.orders, { ...order, closed: false, voided: false }] };
+      const unlinked = { linkedOrderId: null, heldKey: null, closed: false, voided: false };
+      return { ...view, orders: [...view.orders, { ...order, ...unlinked }] };
     }
     case "golf.open_passport": {
       const { id, number, playerId: customerId } = command.body;
       const passport = queuedPassport(command);
       const opened = { id, number, customerId, externalId: null, channelId: counterChannel(copy), passport };
-      const fresh = { ...opened, version: 1, paid: 0, lines: [], closed: false, voided: false };
+      const unlinked = { linkedOrderId: null, heldKey: null, closed: false, voided: false };
+      const fresh = { ...opened, version: 1, paid: 0, lines: [], ...unlinked };
       return { ...view, orders: [...view.orders, fresh] };
     }
     case "golf.lend_locker_key":
@@ -168,12 +177,7 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
     case "golf.set_round": {
       const { body } = command;
       const holesPlayed = body.state === "partial" ? body.holesPlayed : null;
-      const marked = onPassport(view, command.orderId, { state: body.state, holesPlayed });
-      // -----
-      // A closed passport is kept only until its round ends.
-      // -----
-      if (!isRoundOver(body.state)) return marked;
-      return { ...marked, orders: marked.orders.filter((order) => order.id !== command.orderId || !order.closed) };
+      return onPassport(view, command.orderId, { state: body.state, holesPlayed });
     }
     case "golf.set_rating":
       return onPassport(view, command.orderId, { rating: command.body.rating });
@@ -218,12 +222,9 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         }));
       }
       const paid = new Set(body.allocations.map((allocation) => allocation.orderId));
-      // -----
-      // A passport whose round has not ended stays once paid.
-      // -----
       const orders = paying.orders.flatMap((order) => {
         if (!paid.has(order.id) || dueOf(order) > 0) return [order];
-        return order.passport === null || isRoundOver(order.passport.state) ? [] : [{ ...order, closed: true }];
+        return order.passport === null ? [] : [{ ...order, closed: true }];
       });
       return { ...paying, orders };
     }
@@ -232,11 +233,30 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
   }
 };
 
+const linkedKey = (orders: readonly TillOrder[], order: TillOrder): LockerKey | null => {
+  const key = order.passport?.lockerKey ?? null;
+  if (key?.status === "out") return key;
+  const linked = orders.find((each) => each.id === order.linkedOrderId);
+  return linked === undefined ? null : linkedKey(orders, linked);
+};
+
+// -----
+// A closed passport with nothing left to end or take back leaves the register.
+// -----
+const settled = (view: TillView): TillView => {
+  const orders = view.orders.filter(
+    ({ closed, passport }) => !closed || (passport !== null && staysWhenClosed(passport)),
+  );
+  return { ...view, orders: orders.map((order) => ({ ...order, heldKey: linkedKey(orders, order) })) };
+};
+
 // -----
 // The terminal copy with the actions it does not hold yet replayed on it. A
 // refused action changed nothing on the server, so it changes nothing here.
 // -----
 export const tillView = (copy: TerminalCopy, queue: readonly QueueEntry[]): TillView =>
-  queue
-    .filter((entry) => !entry.inCopy && entry.status !== "refused")
-    .reduce((view, entry) => apply(copy, view, entry), fromCopy(copy));
+  settled(
+    queue
+      .filter((entry) => !entry.inCopy && entry.status !== "refused")
+      .reduce((view, entry) => apply(copy, view, entry), fromCopy(copy)),
+  );

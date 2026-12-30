@@ -125,6 +125,42 @@ describe("a locker key", () => {
     expect(await desk.pay(1000)).toMatchObject({ status: 201 });
   });
 
+  it("lent after early payment stops the passport's linked order being paid", async () => {
+    const desk = await checkedIn(acme, "A-0005");
+    expect(await desk.pay(1000)).toMatchObject({ status: 201 });
+    const [lend, later] = [desk.lend(), desk.till.line(desk.orderId)];
+    expect(await desk.till.sync(lend, later)).toEqual([sent(lend), sent(later, ["LINKED_ORDER"])]);
+    const linked = (await desk.copy()).openOrders.find((order) => order.linkedOrderId === desk.orderId);
+    if (linked === undefined) throw new Error("No linked order");
+
+    const allocations = [{ orderId: linked.id, kind: "charge", amount: 1000, version: linked.version }];
+    const body = { id: desk.till.id(), kind: "sale", tenderTypeId: acme.cash, amount: 1000, allocations };
+    const headers = await desk.till.signedInHeaders();
+    expect(await send(test, "POST", "/terminal/payments", body, headers)).toMatchObject(KEY_OUT);
+    const queued = desk.till.sale(desk.shiftId, linked.id, 1000);
+    expect(await desk.till.sync(queued)).toEqual([sent(queued, ["LOCKER_KEY_OUT", "PAYMENT_UNALLOCATED"])]);
+    expect(await desk.till.read(linked.id)).toMatchObject({ status: "open" });
+  });
+
+  it("keeps a paid passport whose round ended in the terminal copy while it is out", async () => {
+    const desk = await checkedIn(acme, "A-0006");
+    expect(await desk.pay(1000)).toMatchObject({ status: 201 });
+    const cancel = desk.till.command("golf.set_round", { orderId: desk.orderId, body: { state: "cancelled" } });
+    const lend = desk.lend();
+    expect(await desk.till.sync(lend, cancel)).toEqual([sent(lend), sent(cancel)]);
+    const kept = async () => {
+      const { golf } = await desk.copy();
+      return {
+        passport: golf?.passports.some((each) => each.orderId === desk.orderId),
+        order: golf?.closedOrders.some((each) => each.id === desk.orderId),
+      };
+    };
+    expect(await kept()).toEqual({ passport: true, order: true });
+
+    await desk.till.sync(desk.giveBack());
+    expect(await kept()).toEqual({ passport: false, order: false });
+  });
+
   it("marked lost adds the lost-key charge once, however often it is sent, and no longer blocks", async () => {
     const sku = await lostKeySku(acme);
     expect(await setChargeType(acme, sku.skuId, "lost_key")).toMatchObject({ status: 200 });

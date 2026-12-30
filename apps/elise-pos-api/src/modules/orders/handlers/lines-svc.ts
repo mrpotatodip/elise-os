@@ -16,10 +16,10 @@ import type { NewLineModifier, StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
+import { type LineRow, type OrderRow, toLine } from "#/lib/order-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
 import { checkCustomer, choicePrice, linePrice, pickedSkus, sellableSku } from "./line-checks";
-import { type LineRow, type OrderRow, toLine } from "./order-reads";
 
 type Customer = Awaited<ReturnType<typeof findOrderCustomer>>;
 

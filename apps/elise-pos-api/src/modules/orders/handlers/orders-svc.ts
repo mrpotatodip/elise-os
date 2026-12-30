@@ -7,9 +7,8 @@ import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
+import { type OrderRow, toOrder } from "#/lib/order-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
-
-import { type OrderRow, toOrder } from "./order-reads";
 
 const findOwnOrder = (tx: Tx, terminal: TerminalRef, orderId: string): Effect.Effect<OrderRow | null, DbError> =>
   dbQuery(() => findOrder(tx, terminal.tenantId, terminal.storeId, orderId));

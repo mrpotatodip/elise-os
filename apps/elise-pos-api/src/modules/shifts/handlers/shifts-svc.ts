@@ -8,20 +8,13 @@ import type { Shift, ShiftClose, StaffContext, TerminalRef, Tx } from "@repo/db"
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
+import { toOpenShift } from "#/lib/shift-reads";
 import { type WriteError, writeQuery } from "#/lib/write-query";
 
 // -----
 // No payment, paid-in or payout exists yet, so no shift has moved any cash.
 // -----
 const NO_CASH_MOVEMENTS = { cashSales: 0, cashRefunds: 0, paidIn: 0, payouts: 0 };
-
-const toOpenShift = ({ id, openingFloat, openedBy, openedAt }: Shift): OpenShift => ({
-  id,
-  status: "open",
-  openingFloat,
-  openedBy,
-  openedAt: openedAt.toISOString(),
-});
 
 const toClosedShift = (shift: Shift, close: ShiftClose): ClosedShift => ({
   ...toOpenShift(shift),

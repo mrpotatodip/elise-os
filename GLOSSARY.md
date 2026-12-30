@@ -66,6 +66,10 @@ The secret a paired terminal keeps, which names it and so its tenant and store.
 One staff member's signed-in time at one terminal.
 _Avoid_: login
 
+**Terminal copy**:
+What a paired terminal downloads of its store so it can sell with no connection.
+_Avoid_: snapshot, cache
+
 **Invite**:
 A one-time offer of dashboard access to a staff member, sent to an email or a phone; accepting it links a login to their person.
 _Avoid_: invitation link, sign-up

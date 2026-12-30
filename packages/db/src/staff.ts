@@ -75,6 +75,25 @@ export function listStoreStaff(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Stor
     .orderBy(asc(parties.displayName), asc(partyStaff.partyId));
 }
 
+// -----
+// An ended or reset staff PIN has no verifier, so a terminal drops it at its
+// next download.
+// -----
+export function listStoreVerifiers(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">) {
+  return tx
+    .select({
+      id: partyStaff.partyId,
+      name: parties.displayName,
+      permissions: accessRoles.permissions,
+      pinVerifier: sql<string>`${partyStaff.pinVerifier}`,
+    })
+    .from(partyStaff)
+    .innerJoin(parties, and(eq(parties.tenantId, partyStaff.tenantId), eq(parties.id, partyStaff.partyId)))
+    .innerJoin(accessRoles, and(eq(accessRoles.tenantId, partyStaff.tenantId), eq(accessRoles.id, partyStaff.roleId)))
+    .where(and(staffOfStore(tenantId, storeId), isNotNull(partyStaff.pinVerifier)))
+    .orderBy(asc(parties.displayName), asc(partyStaff.partyId));
+}
+
 export async function findStoreStaff(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">, staffId: string) {
   const [staff] = await tx
     .select({

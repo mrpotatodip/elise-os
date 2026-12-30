@@ -85,7 +85,7 @@ export async function insertOrderLine(
   await tx.insert(posOrderLineModifiers).values(rows);
 }
 
-async function withModifiers(tx: Tx, tenantId: Id<"Tenant">, lines: (typeof posOrderLines.$inferSelect)[]) {
+export async function withModifiers(tx: Tx, tenantId: Id<"Tenant">, lines: (typeof posOrderLines.$inferSelect)[]) {
   if (lines.length === 0) return [];
   const modifiers = await tx
     .select()

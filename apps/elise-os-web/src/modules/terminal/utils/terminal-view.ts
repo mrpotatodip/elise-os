@@ -70,6 +70,14 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
       return { ...view, shiftId: command.body.id };
     case "shift.close":
       return view.shiftId === command.shiftId ? { ...view, shiftId: null } : view;
+    case "order.void":
+      return { ...view, orders: view.orders.filter((order) => order.id !== command.orderId) };
+    case "order.void_line":
+      return onOrder(view, command.orderId, (order) => ({
+        ...order,
+        version: order.version + 1,
+        lines: order.lines.map((line) => (line.id === command.lineId ? { ...line, status: "void" } : line)),
+      }));
     case "order.open": {
       const { id, number, customerId, channelId = counterChannel(copy) } = command.body;
       const order = { id, number, customerId, channelId, version: 1, paid: 0, lines: [] };

@@ -23,7 +23,9 @@ export type TillAction =
   | { readonly type: "shift.close"; readonly countedCash: number; readonly reason: string }
   | { readonly type: "order.open"; readonly orderId: string; readonly customerId: string | null }
   | { readonly type: "item.add"; readonly orderId: string; readonly skuId: string; readonly choiceIds: string[] }
-  | { readonly type: "cash.pay"; readonly orderId: string; readonly tendered: number };
+  | { readonly type: "cash.pay"; readonly orderId: string; readonly tendered: number }
+  | { readonly type: "line.void"; readonly orderId: string; readonly lineId: string; readonly reason: string }
+  | { readonly type: "order.void"; readonly orderId: string; readonly reason: string };
 
 export type Signer = { readonly staffId: string; readonly terminalCode: string };
 
@@ -122,6 +124,35 @@ const payCash = (copy: TerminalCopy, view: TillView, order: TillOrder, tendered:
   };
 };
 
+const unpaidOrderIn = (view: TillView, orderId: string) => {
+  const order = orderIn(view, orderId);
+  if (order.paid > 0) throw new TillRefusal("Money has been taken for this order");
+  return order;
+};
+
+const voidLine = (copy: TerminalCopy, view: TillView, action: Extract<TillAction, { type: "line.void" }>) => {
+  const order = unpaidOrderIn(view, action.orderId);
+  const line = order.lines.find((each) => each.id === action.lineId && each.status === "active");
+  if (line === undefined) throw new TillRefusal("That line is no longer on the order");
+  return {
+    label: `Void ${skuName(copy, line.skuId)} on ${order.number}`,
+    type: "order.void_line" as const,
+    orderId: order.id,
+    lineId: line.id,
+    body: { version: order.version, reason: action.reason },
+  };
+};
+
+const voidOrder = (view: TillView, action: Extract<TillAction, { type: "order.void" }>) => {
+  const order = unpaidOrderIn(view, action.orderId);
+  return {
+    label: `Void order ${order.number}`,
+    type: "order.void" as const,
+    orderId: order.id,
+    body: { version: order.version, reason: action.reason },
+  };
+};
+
 const draft = (copy: TerminalCopy, view: TillView, action: TillAction, number: string, at: number) => {
   switch (action.type) {
     case "shift.open":
@@ -143,6 +174,10 @@ const draft = (copy: TerminalCopy, view: TillView, action: TillAction, number: s
       return addItem(copy, orderIn(view, action.orderId), action, at);
     case "cash.pay":
       return payCash(copy, view, orderIn(view, action.orderId), action.tendered);
+    case "line.void":
+      return voidLine(copy, view, action);
+    case "order.void":
+      return voidOrder(view, action);
   }
 };
 

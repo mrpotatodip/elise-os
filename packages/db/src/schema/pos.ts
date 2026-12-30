@@ -375,6 +375,7 @@ export const posOrders = pgTable(
     openedBy: uuid().notNull(),
     openedAt: timestamp({ withTimezone: true }).notNull(),
     linkedOrderId: uuid(),
+    voidReason: text(),
     voidedBy: uuid(),
     voidedAt: timestamp({ withTimezone: true }),
   },
@@ -409,6 +410,7 @@ export const posOrders = pgTable(
     index().on(table.tenantId, table.orderGroupId),
     check("pos_orders_status", sql`${table.status} in ('open', 'paid', 'void')`),
     check("pos_orders_version", sql`${table.version} >= 1`),
+    check("pos_orders_void_reason", sql`${table.voidReason} is null or ${table.status} = 'void'`),
   ],
 );
 

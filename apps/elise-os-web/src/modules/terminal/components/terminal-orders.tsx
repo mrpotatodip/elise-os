@@ -150,6 +150,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
                 setChosen(null);
                 setChange(given);
               }}
+              onVoided={() => choose(null)}
             />
           )}
         </aside>

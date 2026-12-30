@@ -112,7 +112,7 @@ Missing:
 
 **Changing an order**
 - A line on an order with no allocations can be voided (with a reason), split by quantity or amount, or moved to another open order. A part-paid order accepts new lines only. A paid or void order is locked.
-- An order can be voided only while it has no allocations. Anything else is corrected with a credit order.
+- An order can be voided (with a reason) only while it has no allocations. Anything else is corrected with a credit order.
 - A line with a holder-only discount (senior, PWD) stays on that holder's order.
 - A senior or PWD discount keeps its own copy of the holder's name and ID number, the legal record. Its link to a party is optional.
 

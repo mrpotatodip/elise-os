@@ -20,7 +20,7 @@ export const press = async (name: string | RegExp) => {
   fireEvent.click(button);
 };
 
-export const type = async (label: string, value: string) =>
+export const type = async (label: string | RegExp, value: string) =>
   fireEvent.change(await screen.findByLabelText(label), { target: { value } });
 
 export const enterPin = (pin: string, action = "Sign in") => {

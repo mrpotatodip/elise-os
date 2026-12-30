@@ -232,9 +232,20 @@ describe("moving a line", () => {
 });
 
 const voidOrder = (till: Till, order: string, version: number) =>
-  till.patch(`/terminal/orders/${order}`, { status: "void", ...command(version) });
+  till.patch(`/terminal/orders/${order}`, { status: "void", reason: "Guest left", ...command(version) });
 
 describe("voiding an order", () => {
+  it("needs a reason, and keeps it", async () => {
+    const till = await newTill();
+    const order = await till.open();
+    const bare = await till.patch(`/terminal/orders/${order}`, { status: "void", ...command(1) });
+    expect(bare).toMatchObject({ status: 400 });
+    await voidOrder(till, order, 1);
+    expect(await test.query(sql`select void_reason from pos_orders where id = ${order}`)).toEqual([
+      { void_reason: "Guest left" },
+    ]);
+  });
+
   it("makes it void, and then it never changes", async () => {
     const till = await newTill();
     const order = await till.open();

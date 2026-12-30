@@ -37,11 +37,9 @@ export const AddOrderLineBodySchema = z.strictObject({
 const OrderChangeSchema = z.strictObject({ commandId: z.uuidv7(), version: z.int().positive() });
 
 export const OrderLineParamSchema = OrderParamSchema.extend({ lineId: z.uuid() });
-export const VoidOrderBodySchema = OrderChangeSchema.extend({ status: z.literal("void") });
-export const VoidOrderLineBodySchema = OrderChangeSchema.extend({
-  status: z.literal("void"),
-  reason: z.string().trim().min(1).max(500),
-});
+export const VoidReasonSchema = z.string().trim().min(1).max(500);
+export const VoidOrderBodySchema = OrderChangeSchema.extend({ status: z.literal("void"), reason: VoidReasonSchema });
+export const VoidOrderLineBodySchema = VoidOrderBodySchema;
 const SplitSchema = OrderChangeSchema.extend({ newLineId: z.uuidv7() });
 export const SplitOrderLineBodySchema = z.union([
   SplitSchema.extend({ quantity: z.int32().positive() }),

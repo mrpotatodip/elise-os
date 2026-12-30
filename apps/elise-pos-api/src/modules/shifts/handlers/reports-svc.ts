@@ -1,24 +1,11 @@
 import { Effect } from "effect";
-import { businessDateOf, parseInstant, parseLocalTime, parseTimeZone } from "@repo/core";
-import { findShiftReport, findStore, listShiftsOpenedBetween, sumShiftCash } from "@repo/db";
+import { findShiftReport, listShiftsOpenedBetween, sumShiftCash } from "@repo/db";
 
 import type { ShiftReport } from "@repo/contracts";
 import type { ShiftReportRow, StaffContext, Tx } from "@repo/db";
 
 import { type DbError, dbQuery, NotFound } from "#/lib/effect-runner";
-
-const DAY = 86_400_000;
-
-const storeOf = (tx: Tx, { tenantId, storeIds }: StaffContext, storeId: string) =>
-  Effect.gen(function* () {
-    const store = yield* dbQuery(() => findStore(tx, tenantId, storeIds, storeId));
-    return store === null ? yield* new NotFound() : store;
-  });
-
-const clockOf = ({ timezone, dayCutoffMinutes }: { timezone: string; dayCutoffMinutes: number }) => ({
-  timezone: parseTimeZone(timezone),
-  dayCutoff: parseLocalTime(dayCutoffMinutes),
-});
+import { dateAt, storeClockOf, windowAround } from "#/lib/store-clock";
 
 // -----
 // An open shift answers no cash that moved: with the float, it would give away
@@ -55,9 +42,6 @@ const toReport = (tx: Tx, staff: StaffContext, row: ShiftReportRow, businessDate
     };
   });
 
-const businessDate = (row: ShiftReportRow, clock: ReturnType<typeof clockOf>) =>
-  businessDateOf(parseInstant(row.openedAt.getTime()), clock);
-
 export const listShiftsSvc = (
   tx: Tx,
   staff: StaffContext,
@@ -65,12 +49,10 @@ export const listShiftsSvc = (
   date: string,
 ): Effect.Effect<ShiftReport[], DbError | NotFound> =>
   Effect.gen(function* () {
-    const clock = clockOf(yield* storeOf(tx, staff, storeId));
-    const midnight = Date.parse(date);
-    const rows = yield* dbQuery(() =>
-      listShiftsOpenedBetween(tx, staff.tenantId, storeId, new Date(midnight - DAY), new Date(midnight + 3 * DAY)),
-    );
-    const ofDate = rows.filter((row) => businessDate(row, clock) === date);
+    const clock = yield* storeClockOf(tx, staff, storeId);
+    const { from, to } = windowAround(date);
+    const rows = yield* dbQuery(() => listShiftsOpenedBetween(tx, staff.tenantId, storeId, from, to));
+    const ofDate = rows.filter((row) => dateAt(row.openedAt, clock) === date);
     return yield* Effect.forEach(ofDate, (row) => toReport(tx, staff, row, date));
   });
 
@@ -82,6 +64,6 @@ export const readShiftSvc = (
   Effect.gen(function* () {
     const row = yield* dbQuery(() => findShiftReport(tx, staff.tenantId, shiftId));
     if (row === null) return yield* new NotFound();
-    const clock = clockOf(yield* storeOf(tx, staff, row.storeId));
-    return yield* toReport(tx, staff, row, businessDate(row, clock));
+    const clock = yield* storeClockOf(tx, staff, row.storeId);
+    return yield* toReport(tx, staff, row, dateAt(row.openedAt, clock));
   });

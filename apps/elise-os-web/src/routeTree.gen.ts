@@ -14,6 +14,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardScreenRouteImport } from './routes/dashboard/$screen'
+import { Route as DashboardDailySummaryRouteImport } from './routes/dashboard/daily-summary'
 import { Route as DashboardHolidaysRouteImport } from './routes/dashboard/holidays'
 import { Route as DashboardImportRouteImport } from './routes/dashboard/import'
 import { Route as DashboardRolesRouteImport } from './routes/dashboard/roles'
@@ -56,6 +57,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
 const DashboardScreenRoute = DashboardScreenRouteImport.update({
   id: '/$screen',
   path: '/$screen',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardDailySummaryRoute = DashboardDailySummaryRouteImport.update({
+  id: '/daily-summary',
+  path: '/daily-summary',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardHolidaysRoute = DashboardHolidaysRouteImport.update({
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
+  '/dashboard/daily-summary': typeof DashboardDailySummaryRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
   '/dashboard/roles': typeof DashboardRolesRoute
@@ -185,6 +192,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
+  '/dashboard/daily-summary': typeof DashboardDailySummaryRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
   '/dashboard/roles': typeof DashboardRolesRoute
@@ -211,6 +219,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/dashboard/$screen': typeof DashboardScreenRoute
+  '/dashboard/daily-summary': typeof DashboardDailySummaryRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
   '/dashboard/roles': typeof DashboardRolesRoute
@@ -238,6 +247,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/$'
     | '/dashboard/$screen'
+    | '/dashboard/daily-summary'
     | '/dashboard/holidays'
     | '/dashboard/import'
     | '/dashboard/roles'
@@ -262,6 +272,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/$'
     | '/dashboard/$screen'
+    | '/dashboard/daily-summary'
     | '/dashboard/holidays'
     | '/dashboard/import'
     | '/dashboard/roles'
@@ -287,6 +298,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/$'
     | '/dashboard/$screen'
+    | '/dashboard/daily-summary'
     | '/dashboard/holidays'
     | '/dashboard/import'
     | '/dashboard/roles'
@@ -350,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/$screen'
       fullPath: '/dashboard/$screen'
       preLoaderRoute: typeof DashboardScreenRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/daily-summary': {
+      id: '/dashboard/daily-summary'
+      path: '/daily-summary'
+      fullPath: '/dashboard/daily-summary'
+      preLoaderRoute: typeof DashboardDailySummaryRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/holidays': {
@@ -483,6 +502,7 @@ declare module '@tanstack/react-router' {
 
 interface DashboardRouteChildren {
   DashboardScreenRoute: typeof DashboardScreenRoute
+  DashboardDailySummaryRoute: typeof DashboardDailySummaryRoute
   DashboardHolidaysRoute: typeof DashboardHolidaysRoute
   DashboardImportRoute: typeof DashboardImportRoute
   DashboardRolesRoute: typeof DashboardRolesRoute
@@ -505,6 +525,7 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardScreenRoute: DashboardScreenRoute,
+  DashboardDailySummaryRoute: DashboardDailySummaryRoute,
   DashboardHolidaysRoute: DashboardHolidaysRoute,
   DashboardImportRoute: DashboardImportRoute,
   DashboardRolesRoute: DashboardRolesRoute,

@@ -1,4 +1,5 @@
 import {
+  AcknowledgedSchema,
   PairedTerminalSchema,
   PairTerminalBodySchema,
   SignInStaffBodySchema,
@@ -52,6 +53,12 @@ export function terminalApi(send: typeof fetch) {
     signIn: (credential: string, body: SignInStaffBody) =>
       call(StaffSessionSchema, "/terminal/session", {
         ...post(JSON.stringify(SignInStaffBodySchema.parse(body)), bearer(credential)),
+        signal: AbortSignal.timeout(SIGN_IN_TIMEOUT),
+      }),
+    unlockPin: (credential: string, staffSession: string, staffId: string) =>
+      call(AcknowledgedSchema, `/terminal/staff/${encodeURIComponent(staffId)}/pin-lock`, {
+        method: "DELETE",
+        headers: { ...bearer(credential), "x-staff-session": staffSession },
         signal: AbortSignal.timeout(SIGN_IN_TIMEOUT),
       }),
   };

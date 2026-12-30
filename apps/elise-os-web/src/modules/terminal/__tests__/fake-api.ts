@@ -1,4 +1,6 @@
+import { PIN_TRIES } from "@repo/core";
 import {
+  AcknowledgedSchema,
   PairTerminalBodySchema,
   PairedTerminalSchema,
   SignInStaffBodySchema,
@@ -44,6 +46,8 @@ const refuse = (status: number, code: string, message: string) =>
 
 const notFound = () => refuse(404, "NOT_FOUND", "Not found");
 
+const pinLocked = () => refuse(423, "PIN_LOCKED", "Too many wrong tries: a manager has to unlock this staff PIN");
+
 export function fakeApi() {
   let pairingCode: string | null = PAIRING_CODE;
   const ana = staffMember("01900000-0000-7000-8000-00000000000a", "Ana Reyes", "4821");
@@ -85,9 +89,35 @@ export function fakeApi() {
     const member = staff.find((each) => each.id === staffId && !each.ended);
     if (member === undefined) return notFound();
     if (member.pin === null) return refuse(409, "PIN_NOT_SET", "Ask a manager to set a new staff PIN for you");
-    if (member.pin !== pin) return refuse(401, "WRONG_PIN", "That staff PIN is wrong");
-    const session = { token: "staff-session", expiresAt: "2027-01-15T22:00:00.000Z", staff: member };
+    const failures = pinFailures.get(member.id) ?? 0;
+    if (failures >= PIN_TRIES) return pinLocked();
+    if (member.pin !== pin) {
+      pinFailures.set(member.id, failures + 1);
+      return failures + 1 >= PIN_TRIES ? pinLocked() : refuse(401, "WRONG_PIN", "That staff PIN is wrong");
+    }
+    pinFailures.delete(member.id);
+    const session = { token: `session-${member.id}`, expiresAt: "2027-01-15T22:00:00.000Z", staff: member };
     return answer(201, StaffSessionSchema.parse(session));
+  };
+
+  // -----
+  // The server's own count, apart from the device's (ADR 0023).
+  // -----
+  const pinFailures = new Map<string, number>();
+  const serverLock = (staffId: string) => pinFailures.set(staffId, PIN_TRIES);
+  const unlockRefusal = { on: false };
+
+  const unlockPin = (request: Request, staffId: string) => {
+    if (!isPaired(request)) return unpaired();
+    const token = request.headers.get("x-staff-session");
+    const actor = staff.find((each) => token === `session-${each.id}` && !each.ended);
+    if (actor === undefined) return refuse(401, "UNAUTHORIZED", "Sign in with your staff PIN");
+    if (unlockRefusal.on) return refuse(403, "FORBIDDEN", "You cannot unlock that staff member");
+    if (actor.id === staffId || !actor.permissions.includes("staff.manage")) {
+      return refuse(403, "FORBIDDEN", "Another manager has to unlock you");
+    }
+    pinFailures.delete(staffId);
+    return answer(200, AcknowledgedSchema.parse({ ok: true }));
   };
 
   const network = { offline: false, noCopy: false };
@@ -130,8 +160,10 @@ export function fakeApi() {
     if (route === "POST /api/terminal/session") return signIn(request);
     if (route === "GET /api/terminal/copy") return terminalCopy(request);
     if (route === "POST /api/terminal/sync") return sync(request);
+    const locked = /^DELETE \/api\/terminal\/staff\/([^/]+)\/pin-lock$/u.exec(route)?.[1];
+    if (locked !== undefined) return unlockPin(request, locked);
     return notFound();
   };
 
-  return { send, ana, ben, network, revoke, allow, data, received, heldVersions, refusals };
+  return { send, ana, ben, network, revoke, allow, data, received, heldVersions, refusals, serverLock, unlockRefusal };
 }

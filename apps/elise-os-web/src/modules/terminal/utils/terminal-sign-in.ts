@@ -59,7 +59,11 @@ const counted = async <Value>(store: DeviceStore, staffId: string, attempt: () =
     await store.setWrongPins(staffId, () => 0);
     return value;
   } catch (error) {
-    if (!(error instanceof Error) || codeOf(error) !== "WRONG_PIN") throw error;
+    // -----
+    // The server answers the fifth wrong try with its own lock (ADR 0023),
+    // which counts here too.
+    // -----
+    if (!(error instanceof Error) || !["WRONG_PIN", "PIN_LOCKED"].includes(codeOf(error) ?? "")) throw error;
     const tries = await store.setWrongPins(staffId, (wrong) => wrong + 1);
     throw tries >= TRIES ? locked() : error;
   }
@@ -83,7 +87,8 @@ export type UnlockAttempt = { readonly staffId: string; readonly managerId: stri
 
 // -----
 // Only the server checks the manager's staff PIN here, so a lock is opened only
-// while the terminal is online. The terminal copy says who may manage staff.
+// while the terminal is online. The terminal copy says who may manage staff. The
+// server's lock opens first, and the device's only if the server agrees.
 // -----
 export const unlockStaff = (
   { api, store, locks }: SignInDevice,
@@ -96,6 +101,7 @@ export const unlockStaff = (
     if (managerId === staffId || !manager?.permissions.includes(UNLOCK_PERMISSION)) {
       throw new ApiFailure("FORBIDDEN", "Only a manager can unlock a staff member");
     }
-    await counted(store, managerId, () => api.signIn(credential, { staffId: managerId, pin }));
+    const { token } = await counted(store, managerId, () => api.signIn(credential, { staffId: managerId, pin }));
+    await api.unlockPin(credential, token, staffId);
     await store.setWrongPins(staffId, () => 0);
   });

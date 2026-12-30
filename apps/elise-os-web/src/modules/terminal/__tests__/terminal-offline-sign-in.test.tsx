@@ -128,7 +128,7 @@ const wrongTries = async (times: number, name: RegExp) => {
   for (let tried = 0; tried < times; tried += 1) await wrongTry(name);
 };
 
-const locked = (name: string) => screen.findByRole("heading", { name: `${name} is locked on this terminal` });
+const locked = (name: string) => screen.findByRole("heading", { name: `${name} is locked` });
 
 describe("five wrong tries", () => {
   it("lock that staff member on that terminal, also after a restart and online, and no one else", async () => {
@@ -152,6 +152,18 @@ describe("five wrong tries", () => {
     await press("Someone else");
     await signIn(/Ben Cruz/u, "135790");
     expect(await signedIn("Ben Cruz")).toBeTruthy();
+  });
+
+  it("online lock the terminal too, so the fifth cannot be got back by going offline", async () => {
+    const { api } = await offlineAtSignIn();
+    connection(api.network, false);
+    await wrongTries(4, /Ana Reyes/u);
+    await signIn(/Ana Reyes/u, "1111");
+    await locked("Ana Reyes");
+    connection(api.network, true);
+    await press("Someone else");
+    await signIn(/Ana Reyes/u, "4821");
+    expect(await locked("Ana Reyes")).toBeTruthy();
   });
 
   it("are counted from the last right staff PIN, online or not", async () => {
@@ -203,6 +215,39 @@ describe("unlocking a locked staff member", () => {
     await press("Someone else");
     await signIn(/Ana Reyes/u, "4821");
     expect(await locked("Ana Reyes")).toBeTruthy();
+  });
+
+  it("opens the server's lock too, so the right staff PIN signs in online", async () => {
+    const { api } = await lockedOut("Ana Reyes");
+    api.serverLock(api.ana.id);
+    connection(api.network, false);
+    await unlockAs(/Ben Cruz/u, "135790");
+    await screen.findByText("Enter your staff PIN.");
+    enterPin("4821");
+    expect(await signedIn("Ana Reyes")).toBeTruthy();
+  });
+
+  it("keeps the terminal's lock when the server refuses to unlock", async () => {
+    const { api } = await lockedOut("Ana Reyes");
+    api.unlockRefusal.on = true;
+    connection(api.network, false);
+    await unlockAs(/Ben Cruz/u, "135790");
+    expect(await screen.findByText("You cannot unlock that staff member")).toBeTruthy();
+    await press("Someone else");
+    await signIn(/Ana Reyes/u, "4821");
+    expect(await locked("Ana Reyes")).toBeTruthy();
+  });
+
+  it("is what a staff member locked at the server only is offered", async () => {
+    const { api } = await offlineAtSignIn();
+    api.serverLock(api.ana.id);
+    connection(api.network, false);
+    await signIn(/Ana Reyes/u, "4821");
+    expect(await locked("Ana Reyes")).toBeTruthy();
+    await unlockAs(/Ben Cruz/u, "135790");
+    await screen.findByText("Enter your staff PIN.");
+    enterPin("4821");
+    expect(await signedIn("Ana Reyes")).toBeTruthy();
   });
 
   it("is offered to no one without the permission to manage staff", async () => {

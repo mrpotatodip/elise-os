@@ -21,7 +21,7 @@ export function TerminalLocked({ pairing, staff, onUnlocked }: TerminalLockedPro
   const managers = members.filter((member) => member.id !== staff.id && member.permissions.includes(UNLOCK_PERMISSION));
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-bold">{staff.name} is locked on this terminal</h1>
+      <h1 className="text-3xl font-bold">{staff.name} is locked</h1>
       <p role="alert">
         Too many wrong staff PIN tries. A manager can unlock them while this terminal is connected to the network.
       </p>

@@ -1,10 +1,36 @@
 # Database
 
-**Status:** ported from ts-elise-lab on 2026-12-30 (ADR 0004). The table groups below are elise-lab's; elise-os names tables by module instead (`core_`, `pos_`, `golf_`, plus `platform_`), and tenancy rules are in `docs/standards/tenancy.md`. Rewrite this file when `packages/db` lands, then remove it from `SKIPPED_DOCS` in `scripts/check-standards.mjs`.
+**Covers:** `packages/db` (`@repo/db`): the Drizzle schema for the platform core and every module, the migrations, the tenant transaction helper and the queries that map rows to the types of the core and the modules (ADR 0008). Tenancy rules for every table are in `docs/standards/tenancy.md`.
+
+| # | Section |
+|---|---|
+| 1 | [Database: Tables and migrations](#1-database-tables-and-migrations) |
+| 2 | [Database: Queries and tests](#2-database-queries-and-tests) |
+
+---
 
 ## 1. Database: Tables and migrations
 
-- **[House]** A table name starts with its group: `party_`, `tenant_`, `scan_`, `platform_`, `access_`, `auth_`, `chat_bot_`, `chef_` (Chef's own tables: an owner Party and no `tenant_id`, ADR 0033); `parties`, `tenants` and `scans` are the group roots. `pnpm --filter @repo/db-elise check` fails on any other name.
-- **[House]** A foreign key to `parties` allows any Party type; a foreign key to `party_persons` or `party_organizations` names the type on purpose.
-- **[House]** A catalogue of kinds is a `*_master_*` table with a `key`, not a Postgres enum.
-- **[House]** Apply a migration only after `pnpm --filter @repo/db-elise db:rehearse` passes, and only with the owner's approval.
+**1.1 `[House]` A table name starts with its group,** and `table-names.test.ts` fails on any other name: `tenant_`, `party_`, `platform_` or `access_` for the platform core, `pos_` for the POS, `golf_` for golf. `tenants` is the root of its group. A new module adds its group to that test.
+
+**1.2 `[House]` Each group's tables are in one schema file,** such as `src/schema/pos.ts`. A module's package holds no table; `@repo/db` maps rows to the module's types.
+
+**1.3 `[House]` A migration is generated, then completed by hand in the same file.** Run `pnpm --filter @repo/db db:generate`, then append the grants, row-level security, policies and triggers for every table it creates (tenancy 1.3). Never edit a migration that has run on a shared database; add a new one.
+
+**1.4 `[House]` `elise_app` never gets `delete`,** and an append-only table (price rows, bundle components, and later payments and ledgers) gets only `select` and `insert`. A record leaves use by being archived.
+
+**1.5 `[House]` Column types follow the domain.** Money is `bigint` minor units, a business date is `date` read as a string, a moment is `timestamptz`, a minute of the day is an `integer` with a range check. A short list of kinds is a tenant table with a `key` (`pos_channels`) or a `text` column with a check, never a Postgres enum.
+
+**1.6 `[House]` A rule the database can keep goes in the database:** a check, a unique index or a trigger, next to the table, such as one standard price list per tenant and a SKU code that never changes.
+
+**1.7 `[House]` Apply a migration to a real database only with the owner's approval.**
+
+---
+
+## 2. Database: Queries and tests
+
+**2.1 `[House]` Queries run inside `withTenant`,** and still filter by `tenant_id` (tenancy 2.1, 2.2).
+
+**2.2 `[House]` Tests run on pglite with every migration applied,** through `openTestDb()`, and switch to `elise_app` before they read or write, so row-level security applies as it does in production.
+
+**2.3 `[House]` A new table joins `tenant-isolation.test.ts`** by having a `tenant_id` column; the test lists every such table from the catalogue and fails until it has its policy.

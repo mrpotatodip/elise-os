@@ -49,7 +49,6 @@ A module:
 
 ## 4. Open questions
 
-- **Where a module's tables are defined:** all in `@repo/db`, or each module's schema in its own package with `@repo/db` collecting them. Decide with the first migration.
 - **One API or one per module:** the first API is `apps/elise-pos-api`. When the second module needs routes, decide whether it gets its own Worker (and how sign-in and the tenant are shared between them) or the POS API grows into the platform API.
 - **Card terminals and receipt printers from a tablet browser** (ADR 0004, Costs). Decide before building receipts.
 - **House accounts and store credit** sit in the POS design today. If invoicing or bookings need them too, they move to the core or to their own module. Decide when the second module that needs them is designed.

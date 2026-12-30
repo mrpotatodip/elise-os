@@ -1,0 +1,53 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  date,
+  foreignKey,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+export const tenants = pgTable("tenants", {
+  id: uuid().primaryKey(),
+  name: text().notNull(),
+  currency: text().notNull(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+export const tenantStores = pgTable(
+  "tenant_stores",
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id),
+    id: uuid().notNull(),
+    name: text().notNull(),
+    timezone: text().notNull(),
+    dayCutoffMinutes: integer().notNull().default(0),
+    archived: boolean().notNull().default(false),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    check("tenant_stores_day_cutoff", sql`${table.dayCutoffMinutes} between 0 and 1439`),
+  ],
+);
+
+export const tenantStoreHolidays = pgTable(
+  "tenant_store_holidays",
+  {
+    tenantId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    date: date({ mode: "string" }).notNull(),
+    name: text().notNull(),
+    archived: boolean().notNull().default(false),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.storeId, table.date] }),
+    foreignKey({ columns: [table.tenantId, table.storeId], foreignColumns: [tenantStores.tenantId, tenantStores.id] }),
+  ],
+);

@@ -95,6 +95,51 @@ _Avoid_: refund order, return
 **Credit note**:
 The document issued for a credit order.
 
+## Catalogue
+
+**Product**:
+A thing the business sells, in one category, offered as one or more SKUs.
+_Avoid_: item (for a product)
+
+**SKU**:
+One sellable variant of a product, with its own code, price and tax class, such as "Green fee, 18 holes".
+_Avoid_: item, article
+
+**Variant**:
+What sets one SKU of a product apart from another, written as a plain label such as "18 holes" or "Large".
+_Avoid_: option
+
+**Category**:
+One group of products in a tenant's flat list, used for reports, open-price SKUs and promo rules.
+_Avoid_: department, charge type
+
+**Add-on**:
+A SKU that is not sold alone, only as a modifier choice on another line.
+
+**Modifier choice**:
+One pick in a modifier group on a line, such as a size or an add-on, which points to a SKU.
+_Avoid_: modifier (for a single pick)
+
+**Bundle**:
+A SKU sold at one price that expands into component lines.
+_Avoid_: package, combo
+
+**Fixed component**:
+A bundle component charged at its own SKU's price, so the bundle's saving never reduces it.
+
+**Share component**:
+A bundle component that takes a part of what is left of the bundle price, in proportion to its standard price.
+
+**Open-price SKU**:
+A SKU whose price staff type at the sale, for an item not yet listed.
+_Avoid_: open amount, misc charge
+
+**Tax class**:
+The tax treatment a SKU belongs to, such as vatable, exempt or zero-rated.
+
+**Archived SKU**:
+A SKU hidden from the register and from price setup, kept because past lines point to it. A SKU is archived, never deleted.
+
 ## Prices
 
 **Price list**:
@@ -103,6 +148,16 @@ _Avoid_: price book
 
 **Standard price list**:
 The one price list that always applies and prices everything sellable; the reference for gross sales and savings.
+
+**Price row**:
+One price for one SKU in one price list, from a given time onwards, optionally only for a customer group or a channel. A price change is a new row, never an edit.
+
+**Channel**:
+How an order is sold, such as at the counter, dine-in or takeout, which prices can depend on.
+
+**Price override**:
+Not a thing in this domain: a listed price is never changed at the sale. A lower price is a discount.
+_Avoid_: price override, price edit
 
 **Promo price**:
 A lower price from a price list, as opposed to a discount.

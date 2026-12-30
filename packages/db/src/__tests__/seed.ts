@@ -1,0 +1,172 @@
+import { parseId } from "@repo/core";
+
+import type { Id } from "@repo/core";
+
+import {
+  partyCustomerGroups,
+  posBundleComponents,
+  posBundles,
+  posCategories,
+  posChannels,
+  posModifierChoices,
+  posModifierGroups,
+  posPriceLists,
+  posPriceRows,
+  posProductModifierGroups,
+  posProducts,
+  posSkus,
+  posTaxClasses,
+  tenantStoreHolidays,
+  tenants,
+  tenantStores,
+} from "../schema/index.ts";
+import type { TestDb } from "./test-db.ts";
+
+const ALL_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun", "holiday"];
+
+export const idFor = <Entity extends string>(tenant: number, serial: number): Id<Entity> =>
+  parseId<Entity>(`0190f3a2-7c4e-7b1a-9c2d-${String(tenant).padStart(4, "0")}${String(serial).padStart(8, "0")}`);
+
+export type SeededTenant = ReturnType<typeof tenantIds>;
+
+const tenantIds = (tenant: number) => ({
+  tenantId: idFor<"Tenant">(tenant, 0),
+  storeId: idFor<"Store">(tenant, 1),
+  memberGroupId: idFor<"CustomerGroup">(tenant, 2),
+  channelId: idFor<"Channel">(tenant, 3),
+  categoryId: idFor<"Category">(tenant, 4),
+  taxClassId: idFor<"TaxClass">(tenant, 5),
+  productId: idFor<"Product">(tenant, 6),
+  greenFee18: idFor<"Sku">(tenant, 7),
+  greenFee9: idFor<"Sku">(tenant, 8),
+  round27: idFor<"Sku">(tenant, 9),
+  extraRice: idFor<"Sku">(tenant, 10),
+  modifierGroupId: idFor<"ModifierGroup">(tenant, 11),
+  standardListId: idFor<"PriceList">(tenant, 12),
+  weekendListId: idFor<"PriceList">(tenant, 13),
+  standardGreenFee18: idFor<"PriceRow">(tenant, 14),
+  standardGreenFee9: idFor<"PriceRow">(tenant, 15),
+  standardRound27: idFor<"PriceRow">(tenant, 16),
+  standardExtraRice: idFor<"PriceRow">(tenant, 17),
+  weekendGreenFee18: idFor<"PriceRow">(tenant, 18),
+});
+
+export async function seedTenant(test: TestDb, tenant: number): Promise<SeededTenant> {
+  const ids = tenantIds(tenant);
+  const { db } = test;
+  const tenantId = ids.tenantId;
+  await db.insert(tenants).values({ id: tenantId, name: `Club ${tenant}`, currency: "PHP" });
+  await db.insert(tenantStores).values({
+    tenantId,
+    id: ids.storeId,
+    name: "Clubhouse",
+    timezone: "Asia/Manila",
+    dayCutoffMinutes: 240,
+  });
+  await db.insert(tenantStoreHolidays).values({ tenantId, storeId: ids.storeId, date: "2027-04-01", name: "Holiday" });
+  await db.insert(partyCustomerGroups).values({ tenantId, id: ids.memberGroupId, key: "member", name: "Member" });
+  await db.insert(posChannels).values({ tenantId, id: ids.channelId, key: "counter", name: "Counter" });
+  await db.insert(posCategories).values({ tenantId, id: ids.categoryId, name: "Green fees" });
+  await db.insert(posTaxClasses).values({ tenantId, id: ids.taxClassId, key: "vatable", name: "Vatable" });
+  await db.insert(posProducts).values({ tenantId, id: ids.productId, categoryId: ids.categoryId, name: "Green fee" });
+  await db.insert(posSkus).values([
+    {
+      tenantId,
+      id: ids.greenFee18,
+      productId: ids.productId,
+      code: "GF-18",
+      variant: "18 holes",
+      taxClassId: ids.taxClassId,
+    },
+    {
+      tenantId,
+      id: ids.greenFee9,
+      productId: ids.productId,
+      code: "GF-9",
+      variant: "9 holes",
+      taxClassId: ids.taxClassId,
+    },
+    {
+      tenantId,
+      id: ids.round27,
+      productId: ids.productId,
+      code: "GF-27",
+      variant: "27 holes",
+      taxClassId: ids.taxClassId,
+    },
+    {
+      tenantId,
+      id: ids.extraRice,
+      productId: ids.productId,
+      code: "RICE",
+      soldAlone: false,
+      taxClassId: ids.taxClassId,
+    },
+  ]);
+  await db
+    .insert(posModifierGroups)
+    .values({ tenantId, id: ids.modifierGroupId, name: "Add-ons", minPicks: 0, maxPicks: 2 });
+  await db.insert(posModifierChoices).values({
+    tenantId,
+    id: idFor<"ModifierChoice">(tenant, 19),
+    modifierGroupId: ids.modifierGroupId,
+    skuId: ids.extraRice,
+    position: 1,
+  });
+  await db
+    .insert(posProductModifierGroups)
+    .values({ tenantId, productId: ids.productId, modifierGroupId: ids.modifierGroupId, position: 1 });
+  await db.insert(posBundles).values({ tenantId, skuId: ids.round27, allOrNothing: true });
+  await db.insert(posBundleComponents).values([
+    { tenantId, bundleSkuId: ids.round27, position: 1, skuId: ids.greenFee18, quantity: 1, pricing: "share" },
+    { tenantId, bundleSkuId: ids.round27, position: 2, skuId: ids.greenFee9, quantity: 1, pricing: "share" },
+  ]);
+  await db.insert(posPriceLists).values([
+    { tenantId, id: ids.standardListId, name: "Standard", standard: true, priority: 0, days: ALL_DAYS },
+    { tenantId, id: ids.weekendListId, name: "Weekend", priority: 10, days: ["sat", "sun", "holiday"] },
+  ]);
+  const effectiveFrom = "2026-01-01";
+  await db.insert(posPriceRows).values([
+    {
+      tenantId,
+      id: ids.standardGreenFee18,
+      priceListId: ids.standardListId,
+      skuId: ids.greenFee18,
+      price: 300000,
+      effectiveFrom,
+    },
+    {
+      tenantId,
+      id: ids.standardGreenFee9,
+      priceListId: ids.standardListId,
+      skuId: ids.greenFee9,
+      price: 180000,
+      effectiveFrom,
+    },
+    {
+      tenantId,
+      id: ids.standardRound27,
+      priceListId: ids.standardListId,
+      skuId: ids.round27,
+      price: 420000,
+      effectiveFrom,
+    },
+    {
+      tenantId,
+      id: ids.standardExtraRice,
+      priceListId: ids.standardListId,
+      skuId: ids.extraRice,
+      price: 5000,
+      effectiveFrom,
+    },
+    {
+      tenantId,
+      id: ids.weekendGreenFee18,
+      priceListId: ids.weekendListId,
+      skuId: ids.greenFee18,
+      price: 350000,
+      effectiveFrom,
+    },
+  ]);
+  return ids;
+}

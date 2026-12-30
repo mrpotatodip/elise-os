@@ -1,7 +1,5 @@
 # Tenancy
 
-**Status:** rules for code that does not exist yet. The database package is not built, so `scripts/check-standards.mjs` skips this file until it is. Remove it from that skip list when the first table lands.
-
 **Covers:** every table, query, migration and database connection, in the core and in every module. Design: `docs/design/multi-tenancy.md`. Decision: `docs/adr/0001-multi-tenant-rls.md`.
 
 | # | Section |

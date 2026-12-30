@@ -46,22 +46,31 @@ Missing:
 - Reading ID numbers (senior, PWD, tax) on a party needs the `party.view_ids` permission.
 - `tenant_modules`: which modules are on for the tenant.
 
-**Catalogue**
-- `product` has one or more `sku` rows (variants: size, colour). A SKU has a code, an optional barcode, a tax class, a station (counter, kitchen, bar), an optional unit cost, and a `discountable` flag.
+**Catalogue** (decisions: ADR 0009)
+- `category`: one flat list per tenant (green fees, carts, food, pro shop, fees). Reports group by it.
+- `product`: a name and one category, with one or more `sku` rows. A variant is a plain label on the SKU ("18 holes", "Large"), with no option axes.
+- `sku`: a code (unique per tenant, never changed), a variant label, an optional barcode (unique among active SKUs), a tax class, an optional unit cost, and the flags `discountable`, `sold_alone` (false for an add-on) and `open_price`. Every SKU sells at every store of the tenant.
+- `tax_class`: a key and a name per tenant (`vatable`, `exempt`, `zero_rated`). Its rates come in step 4.
+- `channel`: a key and a name per tenant, starting with `counter`.
+- Products and SKUs are archived, never deleted: an archived SKU leaves the register and price setup, and past lines still point to it.
 - `discountable = false` for anything a discount must never reduce: pass-through fees paid out to someone else (a caddie fee), gift cards and store credit, government fees. No discount, manual or automatic, touches such a line, and a bill discount skips it.
-- `modifier_group` (for example size or add-ons) with choices. Required or optional, with min and max picks. A choice is priced by price rows, like a SKU, so promo prices and dimensions apply to it, and it has its own `discountable` flag. The line stores each choice's price, and a line discount applies to the line's net, discountable choices included.
-- `bundle`: a SKU that expands into component lines. Each component is priced one of two ways:
-  - `fixed`: a set amount that never changes, for pass-through parts such as a caddie fee. Fixed components are normally also not discountable.
-  - `share`: the rest of the bundle price (bundle price − all fixed amounts), split across the share components in proportion to their standard prices with `splitByWeights()`; the last takes the remainder.
-  - So only the business's own items absorb the bundle saving. A bundle whose price is below the sum of its fixed amounts is refused when it is set up.
+- `modifier_group` (for example size or add-ons) with choices. Required or optional, with min and max picks. Each choice points to a SKU (an add-on, such as "Extra rice"), so its price, tax class and `discountable` flag are that SKU's. The line stores each choice's price, and a line discount applies to the line's net, discountable choices included.
+- `bundle`: a SKU that expands into component lines, each a SKU with a quantity. A bundle contains no bundle, and its components never change once it is set up: a new set of components is a new bundle SKU. Each component is priced one of two ways:
+  - `fixed`: charged at its own SKU's resolved price at the line's service time, for pass-through parts such as a caddie fee, so a fee change reaches every bundle. Fixed components are normally also not discountable.
+  - `share`: the rest of the bundle price (bundle price − all fixed amounts), split across the share components with `splitByWeights()`, weighted by each one's catch-all standard price × quantity on the sale's business date; the last takes the remainder.
+  - So only the business's own items absorb the bundle saving. A bundle with no share component, or whose share weights are all 0, is refused when it is set up. So is a bundle whose price is below its fixed parts at today's prices, and a sale is refused if a later price change makes that true.
 - An unused bundle component (a cart not taken) can be credited on its own, at the amount stored on its line, unless the bundle is marked `all_or_nothing`, which allows only crediting the whole bundle.
-- Open-price SKU per category, for items not yet listed. Needs a note and the price-override permission.
+- Open-price SKU (`open_price`), one or more per category, for items not yet listed. Staff type its price, with a note and the `price.open` permission. A listed SKU's price is never overridden at the sale: a lower price is a discount.
 - A SKU declares what it needs: a customer rule (`none`, `any`, or `person`: the order's customer must be a person party), a resource kind (section 4), and an attribute schema.
 
 **Prices**
 - `price_list`: a name, a priority, valid dates, days (Monday to Sunday, and `holiday`), a time window, an optional list of stores, and active or not. Matches what the app calls price books. On a date in the store's holiday calendar, only lists whose days include `holiday` match; its real weekday does not.
-- Exactly one list per tenant is `standard`: always active, lowest priority, every store. It must have a row for every sellable SKU and dimension combination, or the SKU cannot be sold. An open-price SKU's standard price is the price entered.
-- `price_row`: SKU or modifier choice, price, and optional dimension values (customer group, channel, or module dimensions such as holes).
+- A list's header can be edited, recorded in `audit_log`, and affects only later sales. A list is archived, never deleted.
+- Exactly one list per tenant is `standard`: always active, lowest priority, every store; its flag, priority and stores cannot change. It must have a row with no dimensions for every sellable SKU that is not open-price, in force on the sale's business date, or the SKU cannot be sold. Rows with dimensions in it are optional. An open-price SKU's standard price is the price entered.
+- `price_row`: SKU, price, `effective_from` (a business date), and optional customer group and channel. A row is never edited: a change is a new row with a later `effective_from`, and the row in force is the latest one on or before the sale's business date. A price row stores the price the customer sees; the tenant setting `prices_include_tax` (true by default, confirmed by the accountant in step 4) says whether tax is inside it.
+- In one list, a row is refused if another row for the same SKU could match the same sale with equal specificity: neither's dimensions are a subset of the other's, and their values do not conflict. A member row and a takeout row tie for a member's takeout, so the list needs a member-and-takeout row.
+- Valid dates, `effective_from`, days and holidays compare against the business date of the line's service time. The time window compares against the store's local clock, and crosses midnight when its end is before its start; its days then apply to the day it starts. A list with no window matches all day.
+- Every change to the catalogue, a price list, a price row or a holiday bumps the tenant's `price_data_version` in the same transaction. Terminals sync to a version, and a line records the version it was priced on.
 - Resolution: take the active lists that match the store, date, day and time; skip any with no matching row; take the highest priority; within it, the most specific row; on a tie, the newest list. Priority decides across lists: a member row in a low-priority list loses to an all-groups row in a higher one, so a promo list that should keep the member price carries a member row. The standard list always matches, so a sellable SKU always has a price.
 - The time used is the line's service time (a tee time, an appointment), or the time of sale.
 
@@ -177,7 +186,6 @@ A module is a package that registers these. The POS calls them and stores their 
 |---|---|---|---|---|---|
 | Resource kind | A bookable thing with capacity and states | Tee slot, cart, caddie | Table | none | Chair, staff time |
 | Line attributes | A schema per SKU | Holes, cart no., caddie no. | Seat, course, notes | Serial no. | Stylist |
-| Price dimensions | Extra keys for price rows | Holes, player type | Dine-in or takeout | Price tier | Stylist level |
 | Customer rule | Each SKU's rule: `none`, `any` or `person` | Green fee, cart, caddie, insurance: `person` | `none` | `none` | `any` |
 | Customer group resolver | A rule that decides a customer's group, overriding the customer role's | Highest-priority active membership category | none | none | none |
 | Line hooks | Validate on add; react on void and pay | Release a tee slot on void | Send to the kitchen | Reserve stock | Book the time |
@@ -215,7 +223,7 @@ The rest of the paper passport lives only in the golf module, through the extens
 | Charge types | SKUs: green fee, cart, user's fee, caddie, insurance, environmental fee |
 | Player type | Customer group |
 | Club membership | Golf `membership` (holder party, number, category, status, dates; covered people linked by party relationship). Each category names a customer group and a priority; the customer group resolver gives a covered customer the group of their highest-priority active category |
-| Price books with holes | Price lists with a `holes` dimension |
+| Price books with holes | Holes as SKU variants (green fee 9, green fee 18; the same for cart, caddie and insurance), priced in price lists by customer group |
 | 27 and 36 holes | Bundles: 18 + 9, and 18 + 18 |
 | A golf package (green fee, cart, caddie, user's fee, insurance) | Bundle: caddie fee `fixed` and not discountable, the club's own items `share`; an unused cart is credited on its own |
 | Unlimited green fee pass | Entitlement covering the green fee SKUs |
@@ -226,7 +234,7 @@ Golf rules from v5 stay in the module: round states, no-show, extension 9 to 18,
 
 ## 6. Build order
 
-1. Catalogue and prices (SKU, variants, modifiers, lists and rows), with the golf prices moved in.
+1. Catalogue and prices (ADR 0009): the platform core's tenancy tables, holiday calendar and time and ID types; the POS catalogue and price types with `resolvePrice` and `resolveBundle`; the first migration in `@repo/db` with RLS and the isolation tests. Then 1b: API routes, dashboard screens, and a generic CSV import of the catalogue and price lists. The club's file is made from the staging app when needed and kept in `local/`; tests and seeds use made-up prices.
 2. Orders and lines with an optional customer, and a quick sale for shop and food.
 3. Payments with allocations; the app's split payment moves onto them.
 4. Typed discounts, tax classes and document numbering. Confirm the rules with an accountant first.

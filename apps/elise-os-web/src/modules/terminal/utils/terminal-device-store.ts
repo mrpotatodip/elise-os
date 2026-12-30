@@ -1,6 +1,9 @@
 import { PairedTerminalSchema, TerminalCopySchema, type PairedTerminal, type TerminalCopy } from "@repo/contracts";
 import { z } from "zod";
 
+import { NO_PASSPORTS } from "#/modules/golf";
+import type { PassportCount } from "@repo/golf";
+
 import { QueueEntrySchema, type QueueEntry } from "../schemas/terminal-queue.ts";
 import { newPinKey } from "./terminal-pin.ts";
 
@@ -10,6 +13,7 @@ const PAIRING = "pairing";
 const COPY = "copy";
 const QUEUE = "queue";
 const COUNTER = "counter";
+const PASSPORT_COUNT = "passport-count";
 const PIN_KEY = "pin-key";
 const WRONG_PINS = "wrong-pins";
 const REVOKED = "revoked";
@@ -21,20 +25,22 @@ const REVOKED = "revoked";
 const WrongPinsSchema = z.record(z.string(), z.int());
 
 const CounterSchema = z.int().nonnegative();
+const PassportCountSchema = z.object({ date: z.string(), count: z.int().nonnegative() });
 
 // -----
 // What the terminal sells from: its terminal copy, its queue and the last order
-// number it used. `revoked` is set once the server has refused the device
+// and passport numbers it used. `revoked` is set once the server has refused the device
 // credential, and only a new pairing clears it.
 // -----
 export type Till = {
   readonly copy: TerminalCopy | null;
   readonly queue: readonly QueueEntry[];
   readonly counter: number;
+  readonly passportCount: PassportCount;
   readonly revoked: boolean;
 };
 
-const NO_TILL: Till = { copy: null, queue: [], counter: 0, revoked: false };
+const NO_TILL: Till = { copy: null, queue: [], counter: 0, passportCount: NO_PASSPORTS, revoked: false };
 
 export class UnsentActions extends Error {
   constructor() {
@@ -87,6 +93,7 @@ const readTill = (store: IDBObjectStore, use: (till: Till) => void) => {
   const copy = store.get(COPY);
   const queue = store.get(QUEUE);
   const counter = store.get(COUNTER);
+  const passportCount = store.get(PASSPORT_COUNT);
   const revoked = store.get(REVOKED);
   revoked.addEventListener("success", () => {
     const parsed = TerminalCopySchema.safeParse(copy.result);
@@ -94,6 +101,7 @@ const readTill = (store: IDBObjectStore, use: (till: Till) => void) => {
       copy: parsed.success ? parsed.data : null,
       queue: QueueEntrySchema.array().parse(queue.result ?? []),
       counter: CounterSchema.parse(counter.result ?? 0),
+      passportCount: PassportCountSchema.parse(passportCount.result ?? NO_PASSPORTS),
       revoked: revoked.result !== undefined,
     });
   });
@@ -225,6 +233,7 @@ export function deviceStore(databases: IDBFactory) {
             if (next.copy !== null) store.put(next.copy, COPY);
             store.put(next.queue, QUEUE);
             store.put(next.counter, COUNTER);
+            store.put(next.passportCount, PASSPORT_COUNT);
           } catch (error) {
             refusal = error instanceof Error ? error : new Error(String(error));
             store.transaction.abort();

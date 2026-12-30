@@ -15,6 +15,12 @@ const order: TillOrder = {
   version: 1,
   paid: 0,
   lines: [],
+  externalId: null,
+  passport: null,
+  linkedOrderId: null,
+  heldKey: null,
+  closed: false,
+  voided: false,
 };
 
 // -----

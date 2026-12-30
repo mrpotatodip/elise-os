@@ -41,6 +41,7 @@ export const toLine = (row: LineFields): OrderLine => ({
   serviceTime: row.serviceTime?.toISOString() ?? null,
   postedBy: row.postedBy,
   postedAt: row.postedAt.toISOString(),
+  terminalId: row.terminalId,
   bundle: bundleOf(row),
 });
 
@@ -53,6 +54,8 @@ export const toOrder = (row: OrderRow, lines: readonly LineRow[]): Order => ({
   orderGroupId: row.orderGroupId,
   channelId: row.channelId,
   linkedOrderId: row.linkedOrderId,
+  externalId: row.externalId,
+  type: row.orderType,
   openedBy: row.openedBy,
   openedAt: row.openedAt.toISOString(),
   total: orderTotal(lines),

@@ -115,6 +115,14 @@ A named preset for orders, supplied by a module, that sets the order's attribute
 The golf module's order type for one player's day at the club: exactly one player and at most one round.
 _Avoid_: using it for any non-golf order
 
+**External ID**:
+A number issued outside the system that staff type on an order, such as a tag handed to a customer. Never generated, and held by at most one open order of a tenant, or by one a module still holds it for.
+_Avoid_: reference, order number
+
+**Bag tag**:
+The external ID of a passport: the number the master caddie gives the player's bag. Taken until the passport is closed and its round has ended.
+_Avoid_: tag number, locker key
+
 **Order group**:
 A named set of orders, such as a table, a golf flight or an event, with an optional organiser, that can be paid together and listed on one statement.
 _Avoid_: group (alone), event
@@ -307,6 +315,15 @@ _Avoid_: game, flight (for one player)
 **Paper serial**:
 The number pre-printed on the club's paper passport, typed into the passport so the two can be matched.
 _Avoid_: passport number (for the pre-printed number)
+
+**Locker key loan**:
+One locker key given to one passport, until it is returned or marked lost.
+
+**Outlet**:
+A named set of one store's terminals, such as a tee house or a lounge, by which sales are counted.
+
+**Order slip number**:
+The number on the paper slip a tee house or lounge fills in for an order, typed as the note of each line it covers.
 
 **Caddie**:
 The golf party role of a person who carries for players and is paid a fee per round. A caddie does not sign in.

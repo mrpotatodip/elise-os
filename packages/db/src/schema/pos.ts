@@ -375,6 +375,16 @@ export const posOrders = pgTable(
     openedBy: uuid().notNull(),
     openedAt: timestamp({ withTimezone: true }).notNull(),
     linkedOrderId: uuid(),
+    externalId: text(),
+    // -----
+    // A module keeps the external ID taken after the order closes (ADR 0031).
+    // -----
+    externalIdHeld: boolean().notNull().default(false),
+    // -----
+    // The module's preset the order was opened as (ADR 0024).
+    // -----
+    orderType: text(),
+    voidReason: text(),
     voidedBy: uuid(),
     voidedAt: timestamp({ withTimezone: true }),
   },
@@ -405,10 +415,14 @@ export const posOrders = pgTable(
       foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
     }),
     unique("pos_orders_number_per_terminal").on(table.tenantId, table.terminalId, table.number),
+    uniqueIndex("pos_orders_open_external_id")
+      .on(table.tenantId, sql`lower(${table.externalId})`)
+      .where(sql`${table.status} = 'open' or ${table.externalIdHeld}`),
     index().on(table.tenantId, table.storeId, table.status),
     index().on(table.tenantId, table.orderGroupId),
     check("pos_orders_status", sql`${table.status} in ('open', 'paid', 'void')`),
     check("pos_orders_version", sql`${table.version} >= 1`),
+    check("pos_orders_void_reason", sql`${table.voidReason} is null or ${table.status} = 'void'`),
   ],
 );
 
@@ -438,6 +452,11 @@ export const posOrderLines = pgTable(
     serviceTime: timestamp({ withTimezone: true }),
     postedBy: uuid().notNull(),
     postedAt: timestamp({ withTimezone: true }).notNull(),
+    // -----
+    // The terminal that added the line (ADR 0024). Lines made before it was
+    // recorded have none.
+    // -----
+    terminalId: uuid(),
     bundleId: uuid(),
     bundleSkuId: uuid(),
     bundleAllOrNothing: boolean(),
@@ -469,6 +488,10 @@ export const posOrderLines = pgTable(
       foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
     }),
     index().on(table.tenantId, table.orderId),
+    foreignKey({
+      columns: [table.tenantId, table.terminalId],
+      foreignColumns: [tenantTerminals.tenantId, tenantTerminals.id],
+    }),
     foreignKey({
       columns: [table.tenantId, table.requestedOrderId],
       foreignColumns: [posOrders.tenantId, posOrders.id],

@@ -17,6 +17,7 @@ export const OpenOrderBodySchema = z.strictObject({
   customerId: z.uuidv7().nullable().default(null),
   orderGroupId: z.uuidv7().nullable().default(null),
   channelId: z.uuidv7().optional(),
+  externalId: z.string().trim().min(1).max(64).nullable().default(null),
 });
 
 export const AddOrderLineBodySchema = z.strictObject({
@@ -37,11 +38,9 @@ export const AddOrderLineBodySchema = z.strictObject({
 const OrderChangeSchema = z.strictObject({ commandId: z.uuidv7(), version: z.int().positive() });
 
 export const OrderLineParamSchema = OrderParamSchema.extend({ lineId: z.uuid() });
-export const VoidOrderBodySchema = OrderChangeSchema.extend({ status: z.literal("void") });
-export const VoidOrderLineBodySchema = OrderChangeSchema.extend({
-  status: z.literal("void"),
-  reason: z.string().trim().min(1).max(500),
-});
+export const VoidReasonSchema = z.string().trim().min(1).max(500);
+export const VoidOrderBodySchema = OrderChangeSchema.extend({ status: z.literal("void"), reason: VoidReasonSchema });
+export const VoidOrderLineBodySchema = VoidOrderBodySchema;
 const SplitSchema = OrderChangeSchema.extend({ newLineId: z.uuidv7() });
 export const SplitOrderLineBodySchema = z.union([
   SplitSchema.extend({ quantity: z.int32().positive() }),
@@ -77,6 +76,7 @@ export const OrderLineSchema = z.object({
   serviceTime: z.iso.datetime().nullable(),
   postedBy: z.uuid(),
   postedAt: z.iso.datetime(),
+  terminalId: z.uuid().nullable().default(null),
   bundle: z
     .object({ id: z.uuid(), skuId: z.uuid(), allOrNothing: z.boolean(), pricing: BundlePricingSchema })
     .nullable(),
@@ -109,6 +109,8 @@ export const OrderSchema = z.object({
   orderGroupId: z.uuid().nullable(),
   channelId: z.uuid(),
   linkedOrderId: z.uuid().nullable(),
+  externalId: z.string().nullable().default(null),
+  type: z.string().nullable().default(null),
   openedBy: z.uuid(),
   openedAt: z.iso.datetime(),
   total: z.int(),

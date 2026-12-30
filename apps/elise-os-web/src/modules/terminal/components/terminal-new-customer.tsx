@@ -1,0 +1,86 @@
+import { useForm } from "@tanstack/react-form";
+import { Plus } from "lucide-react";
+import { useState } from "react";
+
+import { Button } from "#/components/ui/button";
+import { Input } from "#/components/ui/input";
+
+import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
+import { CustomerFormSchema, type CustomerForm } from "../schemas/terminal-customer-form.ts";
+import { newId } from "../utils/terminal-actions.ts";
+
+export type TerminalNewCustomerProps = {
+  readonly queue: TerminalQueue;
+  readonly onAdded: (partyId: string) => void;
+};
+
+const EMPTY: CustomerForm = { name: "" };
+
+type NameFormProps = TerminalNewCustomerProps & { readonly onClose: () => void };
+
+function NameForm({ queue, onAdded, onClose }: NameFormProps) {
+  const form = useForm({
+    defaultValues: EMPTY,
+    validators: { onSubmit: CustomerFormSchema },
+    onSubmit: ({ value }) => {
+      const partyId = newId();
+      const action = { type: "customer.add" as const, partyId, name: value.name.trim() };
+      queue.mutate(action, {
+        onSuccess: () => {
+          onAdded(partyId);
+          onClose();
+        },
+      });
+    },
+  });
+  return (
+    <form
+      noValidate
+      className="space-y-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.Field name="name">
+        {(field) => {
+          const message = field.state.meta.errors[0]?.message;
+          return (
+            <label className="block space-y-1">
+              <span className="block text-sm font-medium">Customer name</span>
+              <Input
+                className="min-h-12"
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                aria-invalid={message !== undefined}
+                autoCapitalize="words"
+                autoComplete="off"
+              />
+              {message === undefined ? null : <span className="block text-destructive">{message}</span>}
+            </label>
+          );
+        }}
+      </form.Field>
+      <div className="grid grid-cols-2 gap-2">
+        <Button type="submit" disabled={queue.isPending}>
+          Add customer
+        </Button>
+        <Button variant="ghost" onClick={onClose}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function TerminalNewCustomer({ queue, onAdded }: TerminalNewCustomerProps) {
+  const [adding, setAdding] = useState(false);
+  if (adding) return <NameForm queue={queue} onAdded={onAdded} onClose={() => setAdding(false)} />;
+  return (
+    <Button variant="secondary" className="w-full" onClick={() => setAdding(true)}>
+      <Plus aria-hidden className="size-4" />
+      New customer
+    </Button>
+  );
+}

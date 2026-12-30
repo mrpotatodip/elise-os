@@ -7,9 +7,12 @@ import {
   OpenOrderBodySchema,
   SellBundleBodySchema,
   AddOrderLineBodySchema,
+  VoidReasonSchema,
 } from "../order/index.ts";
+import { GOLF_SYNC_COMMANDS } from "../passport/commands.ts";
 import { CreatePaymentBodySchema } from "../payment/index.ts";
 import { OpenShiftBodySchema } from "../shift/index.ts";
+import { syncEnvelope } from "./envelope.ts";
 
 export const RESOLVED_SYNC_ACTIONS_LIMIT = 50;
 
@@ -42,37 +45,37 @@ const SyncBundleBodySchema = SellBundleBodySchema.omit({ lineIds: true }).extend
     .min(1),
 });
 
-// -----
-// `staffId` signed the action on the device at `at`.
-// -----
-const envelope = { commandId: z.uuidv7(), staffId: z.uuidv7(), at: z.iso.datetime({ offset: true }) };
 const version = z.int().positive();
-const onOrder = { ...envelope, orderId: z.uuidv7() };
+const onOrder = { ...syncEnvelope, orderId: z.uuidv7() };
 const onLine = { ...onOrder, lineId: z.uuidv7() };
 const splitFields = { version, newLineId: z.uuidv7() };
 
 export const SyncCommandSchema = z.discriminatedUnion("type", [
-  z.strictObject({ ...envelope, type: z.literal("shift.open"), body: OpenShiftBodySchema }),
+  z.strictObject({ ...syncEnvelope, type: z.literal("shift.open"), body: OpenShiftBodySchema }),
   z.strictObject({
-    ...envelope,
+    ...syncEnvelope,
     type: z.literal("shift.close"),
     shiftId: z.uuidv7(),
     body: z.strictObject({ countedCash: amount(), reason: z.string().trim().min(1).max(500) }),
   }),
   z.strictObject({
-    ...envelope,
+    ...syncEnvelope,
     type: z.literal("customer.add"),
     body: QuickAddCustomerBodySchema.omit({ commandId: true }),
   }),
-  z.strictObject({ ...envelope, type: z.literal("order_group.create"), body: CreateOrderGroupBodySchema }),
-  z.strictObject({ ...envelope, type: z.literal("order.open"), body: OpenOrderBodySchema }),
+  z.strictObject({ ...syncEnvelope, type: z.literal("order_group.create"), body: CreateOrderGroupBodySchema }),
+  z.strictObject({ ...syncEnvelope, type: z.literal("order.open"), body: OpenOrderBodySchema }),
   z.strictObject({ ...onOrder, type: z.literal("order.add_line"), body: SyncLineBodySchema }),
   z.strictObject({ ...onOrder, type: z.literal("order.sell_bundle"), body: SyncBundleBodySchema }),
-  z.strictObject({ ...onOrder, type: z.literal("order.void"), body: z.strictObject({ version }) }),
+  z.strictObject({
+    ...onOrder,
+    type: z.literal("order.void"),
+    body: z.strictObject({ version, reason: VoidReasonSchema }),
+  }),
   z.strictObject({
     ...onLine,
     type: z.literal("order.void_line"),
-    body: z.strictObject({ version, reason: z.string().trim().min(1).max(500) }),
+    body: z.strictObject({ version, reason: VoidReasonSchema }),
   }),
   z.strictObject({
     ...onLine,
@@ -88,11 +91,12 @@ export const SyncCommandSchema = z.discriminatedUnion("type", [
     body: z.strictObject({ version, toOrderId: z.uuidv7() }),
   }),
   z.strictObject({
-    ...envelope,
+    ...syncEnvelope,
     type: z.literal("payment.record"),
     shiftId: z.uuidv7(),
     body: CreatePaymentBodySchema,
   }),
+  ...GOLF_SYNC_COMMANDS,
 ]);
 
 // -----

@@ -40,6 +40,10 @@ const NEVER_UPDATED = new Set([
   "pos_store_credits",
   "pos_store_credit_movements",
   "pos_sync_actions",
+  "golf_passports",
+  "golf_rounds",
+  "golf_outlets",
+  "golf_outlet_terminals",
   "audit_log",
   "tenant_commands",
 ]);

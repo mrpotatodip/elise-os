@@ -45,6 +45,9 @@ importers:
       '@repo/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@repo/golf':
+        specifier: workspace:*
+        version: link:../../packages/golf
       '@repo/pos':
         specifier: workspace:*
         version: link:../../packages/pos
@@ -142,6 +145,9 @@ importers:
       '@repo/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@repo/golf':
+        specifier: workspace:*
+        version: link:../../packages/golf
       '@repo/pos':
         specifier: workspace:*
         version: link:../../packages/pos
@@ -205,6 +211,9 @@ importers:
       '@repo/core':
         specifier: workspace:*
         version: link:../core
+      '@repo/golf':
+        specifier: workspace:*
+        version: link:../golf
       '@repo/pos':
         specifier: workspace:*
         version: link:../pos
@@ -233,6 +242,15 @@ importers:
       kysely:
         specifier: 0.29.10
         version: 0.29.10
+
+  packages/golf:
+    dependencies:
+      '@repo/core':
+        specifier: workspace:*
+        version: link:../core
+      '@repo/pos':
+        specifier: workspace:*
+        version: link:../pos
 
   packages/oxlint-anti-slop:
     dependencies:

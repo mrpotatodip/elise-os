@@ -137,8 +137,8 @@ export const voidOrderSvc = (
 ): Effect.Effect<Order, WriteError> =>
   changeOrder(tx, terminal, orderId, body, ORDER_ANSWER, (order) =>
     Effect.gen(function* () {
-      const at = new Date(deps.now());
-      yield* dbQuery(() => setOrderVoid(tx, terminal.tenantId, order.id, staff.staffId, at));
+      const voided = { voidReason: body.reason, voidedBy: staff.staffId, voidedAt: new Date(deps.now()) };
+      yield* dbQuery(() => setOrderVoid(tx, terminal.tenantId, order.id, voided));
       return yield* getOrderSvc(tx, terminal, order.id);
     }),
   );

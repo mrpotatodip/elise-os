@@ -358,6 +358,77 @@ describe("order numbers", () => {
   });
 });
 
+const addCustomer = async (name: string) => {
+  await press("New customer");
+  await type("Customer name", name);
+  await press("Add customer");
+};
+
+const chosenCustomer = async (name: string) =>
+  waitFor(() => expect(screen.getByRole<HTMLSelectElement>("combobox").selectedOptions[0]?.text).toBe(name));
+
+describe("a customer added at the counter", () => {
+  it("is chosen for the new order, and sent before it", async () => {
+    const { api } = await atTheTill();
+    await openShift("0");
+    await addCustomer("  Dan Uy ");
+    await chosenCustomer("Dan Uy");
+    await press("New order");
+    expect(await screen.findByRole("button", { name: /FD1-00001 ·/u })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /FD1-00001 ·/u }).textContent).toContain("Dan Uy");
+
+    await waitFor(() => expect(api.received).toHaveLength(3));
+    const [, added, opened] = api.received;
+    expect(added).toMatchObject({ type: "customer.add", body: { name: "Dan Uy" } });
+    expect(opened).toMatchObject({
+      type: "order.open",
+      body: { customerId: added?.type === "customer.add" ? added.body.partyId : "no customer" },
+    });
+  });
+
+  it("is sold to at once with no connection, at the default customer group's price", async () => {
+    const api = fakeApi();
+    const group = { id: "01900000-0000-7000-8000-000000000040", key: "member", name: "Member", isDefault: true };
+    const { prices } = api.data.copy;
+    const rows = prices.rows.flatMap((row) => [
+      row,
+      { ...row, id: "01900000-0000-7000-8000-000000000041", price: 20000, customerGroupId: group.id },
+    ]);
+    api.data.copy = { ...api.data.copy, customerGroups: [group], prices: { ...prices, rows } };
+    await atTheTill(api);
+    connection(api.network, true);
+    await openShift("0");
+    await addCustomer("Dan Uy");
+    await chosenCustomer("Dan Uy");
+    await press("New order");
+    await press("Ball 200.00");
+    expect(await screen.findByText("Total 200.00")).toBeTruthy();
+    expect(api.received).toEqual([]);
+
+    connection(api.network, false);
+    await waitFor(() => expect(api.received).toHaveLength(4));
+    expect(api.received.map((command) => command.type)).toEqual([
+      "shift.open",
+      "customer.add",
+      "order.open",
+      "order.add_line",
+    ]);
+  });
+
+  it("shows why it was refused, and is not put on a later order", async () => {
+    const { api } = await atTheTill();
+    await openShift("0");
+    api.refusals.set("customer.add", "COMMAND_FAILED");
+    await addCustomer("Dan Uy");
+    await waitFor(() => expect(actions()[0]).toBe("Add customer Dan Uy · refused: the server could not record it"));
+    await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
+
+    await press("New order");
+    await waitFor(() => expect(api.received.at(-1)?.type).toBe("order.open"));
+    expect(api.received.at(-1)).toMatchObject({ body: { customerId: null } });
+  });
+});
+
 describe("what cannot be paid at the till", () => {
   it("says there is no cash tender type until a manager adds one", async () => {
     const api = fakeApi();

@@ -51,7 +51,9 @@ const signerOf = (tx: Tx, { tenantId, storeId }: TerminalRef, command: SyncComma
   });
 
 const staleData = (command: SyncCommand, synced: number | null) =>
-  (command.type === "order.add_line" || command.type === "order.sell_bundle") &&
+  (command.type === "order.add_line" ||
+    command.type === "order.sell_bundle" ||
+    command.type === "golf.lose_locker_key") &&
   synced !== null &&
   command.body.priceDataVersion < synced;
 

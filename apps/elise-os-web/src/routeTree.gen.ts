@@ -16,6 +16,7 @@ import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardDailySummaryRouteImport } from './routes/dashboard/daily-summary'
 import { Route as DashboardHolidaysRouteImport } from './routes/dashboard/holidays'
 import { Route as DashboardImportRouteImport } from './routes/dashboard/import'
+import { Route as DashboardOutletsRouteImport } from './routes/dashboard/outlets'
 import { Route as DashboardRefusedActionsRouteImport } from './routes/dashboard/refused-actions'
 import { Route as DashboardRolesRouteImport } from './routes/dashboard/roles'
 import { Route as DashboardStaffRouteImport } from './routes/dashboard/staff'
@@ -69,6 +70,11 @@ const DashboardHolidaysRoute = DashboardHolidaysRouteImport.update({
 const DashboardImportRoute = DashboardImportRouteImport.update({
   id: '/import',
   path: '/import',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardOutletsRoute = DashboardOutletsRouteImport.update({
+  id: '/outlets',
+  path: '/outlets',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardRefusedActionsRoute = DashboardRefusedActionsRouteImport.update({
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/daily-summary': typeof DashboardDailySummaryRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
+  '/dashboard/outlets': typeof DashboardOutletsRoute
   '/dashboard/refused-actions': typeof DashboardRefusedActionsRoute
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/dashboard/daily-summary': typeof DashboardDailySummaryRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
+  '/dashboard/outlets': typeof DashboardOutletsRoute
   '/dashboard/refused-actions': typeof DashboardRefusedActionsRoute
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
@@ -238,6 +246,7 @@ export interface FileRoutesById {
   '/dashboard/daily-summary': typeof DashboardDailySummaryRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
+  '/dashboard/outlets': typeof DashboardOutletsRoute
   '/dashboard/refused-actions': typeof DashboardRefusedActionsRoute
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/staff': typeof DashboardStaffRoute
@@ -268,6 +277,7 @@ export interface FileRouteTypes {
     | '/dashboard/daily-summary'
     | '/dashboard/holidays'
     | '/dashboard/import'
+    | '/dashboard/outlets'
     | '/dashboard/refused-actions'
     | '/dashboard/roles'
     | '/dashboard/staff'
@@ -295,6 +305,7 @@ export interface FileRouteTypes {
     | '/dashboard/daily-summary'
     | '/dashboard/holidays'
     | '/dashboard/import'
+    | '/dashboard/outlets'
     | '/dashboard/refused-actions'
     | '/dashboard/roles'
     | '/dashboard/staff'
@@ -323,6 +334,7 @@ export interface FileRouteTypes {
     | '/dashboard/daily-summary'
     | '/dashboard/holidays'
     | '/dashboard/import'
+    | '/dashboard/outlets'
     | '/dashboard/refused-actions'
     | '/dashboard/roles'
     | '/dashboard/staff'
@@ -401,6 +413,13 @@ declare module '@tanstack/react-router' {
       path: '/import'
       fullPath: '/dashboard/import'
       preLoaderRoute: typeof DashboardImportRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/outlets': {
+      id: '/dashboard/outlets'
+      path: '/outlets'
+      fullPath: '/dashboard/outlets'
+      preLoaderRoute: typeof DashboardOutletsRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/refused-actions': {
@@ -543,6 +562,7 @@ interface DashboardRouteChildren {
   DashboardDailySummaryRoute: typeof DashboardDailySummaryRoute
   DashboardHolidaysRoute: typeof DashboardHolidaysRoute
   DashboardImportRoute: typeof DashboardImportRoute
+  DashboardOutletsRoute: typeof DashboardOutletsRoute
   DashboardRefusedActionsRoute: typeof DashboardRefusedActionsRoute
   DashboardRolesRoute: typeof DashboardRolesRoute
   DashboardStaffRoute: typeof DashboardStaffRoute
@@ -568,6 +588,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardDailySummaryRoute: DashboardDailySummaryRoute,
   DashboardHolidaysRoute: DashboardHolidaysRoute,
   DashboardImportRoute: DashboardImportRoute,
+  DashboardOutletsRoute: DashboardOutletsRoute,
   DashboardRefusedActionsRoute: DashboardRefusedActionsRoute,
   DashboardRolesRoute: DashboardRolesRoute,
   DashboardStaffRoute: DashboardStaffRoute,

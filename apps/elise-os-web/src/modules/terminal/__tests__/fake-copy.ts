@@ -34,6 +34,7 @@ export const partPaidShare = (): TerminalCopy["openOrders"][number] => {
     serviceTime: null,
     postedBy: id("0a"),
     postedAt: "2026-12-30T01:00:00.000Z",
+    terminalId: null,
     bundle: null,
   };
   return {
@@ -45,6 +46,8 @@ export const partPaidShare = (): TerminalCopy["openOrders"][number] => {
     orderGroupId: null,
     channelId: IDS.channel,
     linkedOrderId: null,
+    externalId: null,
+    type: null,
     openedBy: id("0a"),
     openedAt: "2026-12-30T01:00:00.000Z",
     total: 15000,
@@ -54,6 +57,26 @@ export const partPaidShare = (): TerminalCopy["openOrders"][number] => {
       { ...line, id: id("22"), splitFromLineId: id("21"), quantity: 0, net: 5000 },
     ],
   };
+};
+
+// -----
+// A paid passport with locker key 12 out, and its unpaid linked order.
+// -----
+export const withPaidPassport = (copy: TerminalCopy): TerminalCopy => {
+  const share = partPaidShare();
+  const linked = { ...share, number: "FD2-00004-L1", paid: 0, linkedOrderId: id("40") };
+  const paid = { ...share, id: id("40"), status: "paid" as const, paid: share.total, type: "golf.passport", lines: [] };
+  const round = { holes: null, cartNumber: null, teeTime: null, caddieId: null, holesPlayed: null, rating: null };
+  const passport = {
+    orderId: paid.id,
+    number: "270115-FD2-001",
+    paperSerial: "A-0009",
+    playerId: id("41"),
+    round: { ...round, state: "checked_in" as const },
+    lockerKey: { id: id("42"), number: "12", status: "out" as const },
+  };
+  const golf = { caddies: [], passports: [passport], closedOrders: [paid], lostKeySkuId: null };
+  return { ...copy, golf, openOrders: [...copy.openOrders, linked] };
 };
 
 // -----
@@ -102,6 +125,22 @@ export const withPersonRule = (copy: TerminalCopy, needs: "item" | "choice" | "b
   };
 };
 
+type LockerKey = NonNullable<NonNullable<TerminalCopy["golf"]>["passports"][number]["lockerKey"]>;
+
+const withLockerKey = (
+  copy: TerminalCopy,
+  orderId: string,
+  change: (key: LockerKey | null) => LockerKey | null,
+): TerminalCopy => {
+  if (copy.golf === null) return copy;
+  const passports = copy.golf.passports.map((passport) =>
+    passport.orderId === orderId ? { ...passport, lockerKey: change(passport.lockerKey) } : passport,
+  );
+  return { ...copy, golf: { ...copy.golf, passports } };
+};
+
+const closedAs = (status: "returned" | "lost") => (key: LockerKey | null) => (key === null ? null : { ...key, status });
+
 // -----
 // The next terminal copy holds what the server accepted, as far as these tests
 // read it back.
@@ -109,6 +148,89 @@ export const withPersonRule = (copy: TerminalCopy, needs: "item" | "choice" | "b
 export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy => {
   const { staffId, at } = command;
   switch (command.type) {
+    case "customer.add": {
+      const { partyId, name } = command.body;
+      const customerGroupId = copy.customerGroups.find((group) => group.isDefault)?.id ?? null;
+      const customer = { id: partyId, name, kind: "person" as const, customerGroupId };
+      return { ...copy, customers: [...copy.customers, customer] };
+    }
+    case "golf.open_passport": {
+      const { id: orderId, number, playerId, passportNumber, paperSerial, ...chosen } = command.body;
+      const { holes, cartNumber, teeTime, caddieId } = chosen;
+      const order = {
+        id: orderId,
+        number,
+        status: "open" as const,
+        version: 1,
+        customerId: playerId,
+        orderGroupId: null,
+        channelId: IDS.channel,
+        linkedOrderId: null,
+        externalId: null,
+        type: "golf.passport",
+        openedBy: staffId,
+        openedAt: at,
+        total: 0,
+        paid: 0,
+        lines: [],
+      };
+      const round = {
+        state: "checked_in" as const,
+        holes,
+        cartNumber,
+        teeTime,
+        caddieId,
+        holesPlayed: null,
+        rating: null,
+      };
+      const passport = { orderId, number: passportNumber, paperSerial, playerId, round, lockerKey: null };
+      const golf = {
+        caddies: copy.golf?.caddies ?? [],
+        passports: [...(copy.golf?.passports ?? []), passport],
+        closedOrders: [],
+        lostKeySkuId: copy.golf?.lostKeySkuId ?? null,
+      };
+      return { ...copy, golf, openOrders: [...copy.openOrders, order] };
+    }
+    case "golf.set_caddie": {
+      const { orderId, body } = command;
+      if (copy.golf === null) return copy;
+      const passports = copy.golf.passports.map((passport) =>
+        passport.orderId === orderId ? { ...passport, round: { ...passport.round, ...body } } : passport,
+      );
+      return { ...copy, golf: { ...copy.golf, passports } };
+    }
+    case "golf.set_round":
+    case "golf.set_rating": {
+      if (copy.golf === null) return copy;
+      const marked = command.body;
+      const passports = copy.golf.passports.map((passport) =>
+        passport.orderId === command.orderId ? { ...passport, round: { ...passport.round, ...marked } } : passport,
+      );
+      return { ...copy, golf: { ...copy.golf, passports } };
+    }
+    case "golf.set_bag_tag": {
+      const openOrders = copy.openOrders.map((order) =>
+        order.id === command.orderId ? { ...order, externalId: command.body.bagTag } : order,
+      );
+      return { ...copy, openOrders };
+    }
+    case "golf.lend_locker_key": {
+      const { id: loanId, keyNumber: number } = command.body;
+      return withLockerKey(copy, command.orderId, () => ({ id: loanId, number, status: "out" }));
+    }
+    case "golf.return_locker_key":
+      return withLockerKey(copy, command.orderId, closedAs("returned"));
+    case "golf.lose_locker_key": {
+      const { id: lineId, skuId, unitPrice, standardPrice, priceRowId, priceDataVersion } = command.body;
+      const line = { id: lineId, skuId, unitPrice, standardPrice, priceRowId, priceDataVersion };
+      const body = { ...line, quantity: 1, modifiers: [] };
+      return accepted(withLockerKey(copy, command.orderId, closedAs("lost")), {
+        ...command,
+        type: "order.add_line",
+        body,
+      });
+    }
     case "shift.open": {
       const { id: shiftId, openingFloat } = command.body;
       const openShift = { id: shiftId, status: "open" as const, openingFloat, openedBy: staffId, openedAt: at };
@@ -141,6 +263,7 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         status: "open" as const,
         version: 1,
         linkedOrderId: null,
+        type: null,
         openedBy: staffId,
         openedAt: at,
         total: 0,
@@ -170,6 +293,7 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         serviceTime: null,
         postedBy: staffId,
         postedAt: at,
+        terminalId: null,
         bundle: null,
       };
       const openOrders = copy.openOrders.map((order) =>
@@ -177,6 +301,27 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
           ? { ...order, version: order.version + 1, total: order.total + line.net, lines: [...order.lines, line] }
           : order,
       );
+      return { ...copy, openOrders };
+    }
+    case "order.void": {
+      const openOrders = copy.openOrders.filter((order) => order.id !== command.orderId);
+      const passport = copy.golf?.passports.find((each) => each.orderId === command.orderId);
+      if (copy.golf === null || passport === undefined) return { ...copy, openOrders };
+      const voided = copy.openOrders
+        .filter((order) => order.id === command.orderId)
+        .map((order) => ({ ...order, status: "void" as const, paid: 0 }));
+      return { ...copy, openOrders, golf: { ...copy.golf, closedOrders: [...copy.golf.closedOrders, ...voided] } };
+    }
+    case "order.void_line": {
+      const { orderId, lineId, body } = command;
+      const openOrders = copy.openOrders.map((order) => {
+        if (order.id !== orderId) return order;
+        const lines = order.lines.map((line) =>
+          line.id === lineId ? { ...line, status: "void" as const, voidReason: body.reason } : line,
+        );
+        const total = lines.reduce((sum, line) => (line.status === "void" ? sum : sum + line.net), 0);
+        return { ...order, version: order.version + 1, total, lines };
+      });
       return { ...copy, openOrders };
     }
     default:

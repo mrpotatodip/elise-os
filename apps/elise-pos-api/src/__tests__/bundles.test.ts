@@ -153,6 +153,7 @@ const newTill = async () => {
   const headers = deviceHeaders(terminal, await sessionAt(test, terminal, cashier));
   return {
     headers,
+    terminalId: terminal.id,
     number: (counterValue: number) => `${code}-${String(counterValue).padStart(5, "0")}`,
     get: (path: string) => send(test, "GET", path, undefined, headers),
     post: (path: string, body: Body) => send(test, "POST", path, body, headers),
@@ -216,6 +217,7 @@ describe("selling a bundle", () => {
       serviceTime: null,
       postedBy: cashier,
       postedAt: "2027-01-15T02:00:00.000Z",
+      terminalId: till.terminalId,
       bundle: { ...bundle, pricing },
     });
     const lines = [
@@ -346,7 +348,7 @@ describe("changing a bundle's lines", () => {
     const till = await newTill();
     const { pack } = await newPackage();
     const order = await openOrder(till);
-    const voided = { status: "void", ...command(1) };
+    const voided = { status: "void", reason: "Guest left", ...command(1) };
     expect(await send(test, "PATCH", `/terminal/orders/${order}`, voided, till.headers)).toMatchObject({ status: 200 });
     const sent = saleOf(pack, 3);
     const sold = await sell(till, order, sent);

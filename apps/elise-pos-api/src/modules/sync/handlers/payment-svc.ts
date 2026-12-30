@@ -20,6 +20,7 @@ import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { lockOrderCharges, orderIdsInLockOrder } from "#/lib/order-charges";
 import { newPairingCode } from "#/lib/secret-token";
 import { type WriteError, writeQuery } from "#/lib/write-query";
+import { paymentRefusalSvc } from "#/modules/payments/handlers/payment-checks";
 import { recordCashMovement } from "#/modules/payments/handlers/payments-svc";
 import { checkTender, type SaleBody, type TenderRow } from "#/modules/payments/handlers/sale-checks";
 
@@ -45,19 +46,23 @@ const shiftFor = (tx: Tx, terminal: TerminalRef, shiftId: string) =>
 
 // -----
 // A device's order version is not checked: the money is already taken, so it
-// goes as far as the order still takes it.
+// goes as far as the order still takes it. An order a module refuses payment of
+// takes none, and `blocked` names why.
 // -----
 const ordersDue = (tx: Tx, terminal: TerminalRef, { allocations }: SaleBody) =>
   Effect.gen(function* () {
     const orders = new Map<string, Due>();
+    const blocked = new Set<string>();
     for (const orderId of orderIdsInLockOrder(allocations)) {
       const locked = yield* lockOrderCharges(tx, terminal, orderId);
       if (locked === null) continue;
       const { order, total, paid } = locked;
-      const due = order.status === "open" ? total - paid : null;
+      const refusal = order.status === "open" ? yield* paymentRefusalSvc(tx, terminal, orderId) : null;
+      if (refusal !== null) blocked.add(refusal.code);
+      const due = order.status === "open" && refusal === null ? total - paid : null;
       orders.set(orderId, { total, paid, due, holderId: order.customerId });
     }
-    return orders;
+    return { orders, blocked: [...blocked] };
   });
 
 const advanceAllocated = (
@@ -116,7 +121,7 @@ const recordSale = (
   Effect.gen(function* () {
     const { tenantId } = terminal;
     const { tendered, change } = yield* checkTender(tender, body);
-    const orders = yield* ordersDue(tx, terminal, body);
+    const { orders, blocked } = yield* ordersDue(tx, terminal, body);
     const { kept, credits } = splitUnallocatable(body.allocations, orders);
     const excess = credits.reduce((sum, credit) => sum + credit.amount, 0);
     const amount = body.amount - excess;
@@ -139,7 +144,7 @@ const recordSale = (
     };
     yield* writeQuery(() => insertPayment(tx, tenantId, deposit, []));
     yield* issueCredits(deps, tx, terminal, deposit.id, credits);
-    return ["PAYMENT_UNALLOCATED"];
+    return [...blocked, "PAYMENT_UNALLOCATED"];
   });
 
 export const recordQueuedPaymentSvc = (

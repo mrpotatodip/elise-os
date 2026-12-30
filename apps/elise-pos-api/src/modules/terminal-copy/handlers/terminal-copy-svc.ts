@@ -22,6 +22,7 @@ import type { PriceData } from "@repo/pos";
 import { type DbError, dbQuery, NotFound } from "#/lib/effect-runner";
 import { toOrder } from "#/lib/order-reads";
 import { toClosedShift, toOpenShift } from "#/lib/shift-reads";
+import { golfCopySvc } from "#/modules/golf/handlers";
 
 // -----
 // Only the lists that can ever price a sale at this store, and their rows.
@@ -74,7 +75,9 @@ export const getTerminalCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect
     const defaultGroupId = customerGroups.find((group) => group.isDefault)?.id ?? null;
     const customers = yield* dbQuery(() => listCopyCustomers(tx, tenantId));
     const staff = yield* dbQuery(() => listStoreVerifiers(tx, tenantId, storeId));
+    const golf = yield* golfCopySvc(tx, terminal);
     return {
+      golf,
       customerGroups,
       customers: customers.map((customer) => ({
         ...customer,

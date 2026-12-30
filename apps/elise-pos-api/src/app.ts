@@ -12,6 +12,7 @@ import catalogue from "#/modules/catalogue";
 import customerGroups from "#/modules/customer-groups";
 import customers, { tillCustomers } from "#/modules/customers";
 import dailySummary from "#/modules/daily-summary";
+import golf, { golfDashboard } from "#/modules/golf";
 import imports from "#/modules/imports";
 import invites from "#/modules/invites";
 import me from "#/modules/me";
@@ -81,6 +82,8 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/terminal/customers", tillCustomers);
   app.use("/terminal/tender-types/*", terminalStaff, requireModule("pos"));
   app.route("/terminal", tillTenderTypes);
+  app.use("/terminal/golf/*", terminalStaff, requireModule("pos"), requireModule("golf"));
+  app.route("/terminal", golf);
   app.use("/terminal/copy", requireTerminalModule("pos"));
   app.route("/terminal", terminalCopy);
   app.use("/terminal/sync", requireTerminalModule("pos"));
@@ -93,6 +96,10 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/pos", syncActions);
   app.route("/pos", shiftReports);
   app.route("/pos", dailySummary);
+  app.use("/golf/*", requireSession, tenantSession, requireModule("golf"));
+  app.use("/golf/outlets/*", requirePermission("terminal.manage"));
+  app.use("/golf/skus/*", requirePermission("catalogue.manage"));
+  app.route("/golf", golfDashboard);
 
   app.notFound(() => {
     throw new NotFoundError();

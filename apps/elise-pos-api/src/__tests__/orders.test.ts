@@ -123,6 +123,7 @@ describe("adding a line", () => {
       serviceTime: null,
       postedBy: cashier,
       postedAt: "2027-01-15T02:00:00.000Z",
+      terminalId: till.terminal.id,
       bundle: null,
     };
     expect(await addLine(till, order, sent)).toEqual({ status: 201, body: { data: line, error: null } });
@@ -634,6 +635,8 @@ describe("opening an order", () => {
       orderGroupId: null,
       channelId: counter,
       linkedOrderId: null,
+      externalId: null,
+      type: null,
       openedBy: cashier,
       openedAt: "2027-01-15T02:00:00.000Z",
       total: 0,

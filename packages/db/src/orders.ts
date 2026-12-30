@@ -19,7 +19,10 @@ import {
 
 type Owned<Table extends { $inferInsert: object }> = Omit<Table["$inferInsert"], "tenantId">;
 
-export type NewOrder = Omit<Owned<typeof posOrders>, "status" | "version" | "voidedBy" | "voidedAt">;
+export type NewOrder = Omit<
+  Owned<typeof posOrders>,
+  "status" | "version" | "voidReason" | "voidedBy" | "voidedAt" | "externalIdHeld"
+>;
 
 export async function findCounterChannel(tx: Tx, tenantId: Id<"Tenant">) {
   const [channel] = await tx
@@ -70,6 +73,30 @@ export async function addOrderVersion(tx: Tx, tenantId: Id<"Tenant">, orderId: s
     .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
 }
 
+// -----
+// `held` keeps the value taken after the order closes, until the module that set
+// it releases it (ADR 0031).
+// -----
+export async function setExternalId(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  orderId: string,
+  externalId: string,
+  held: boolean,
+): Promise<void> {
+  await tx
+    .update(posOrders)
+    .set({ externalId, externalIdHeld: held })
+    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
+}
+
+export async function releaseExternalId(tx: Tx, tenantId: Id<"Tenant">, orderId: string): Promise<void> {
+  await tx
+    .update(posOrders)
+    .set({ externalIdHeld: false })
+    .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
+}
+
 export async function advanceOrder(
   tx: Tx,
   tenantId: Id<"Tenant">,
@@ -104,12 +131,11 @@ export async function setOrderVoid(
   tx: Tx,
   tenantId: Id<"Tenant">,
   orderId: string,
-  voidedBy: Id<"Staff">,
-  voidedAt: Date,
+  voided: { readonly voidReason: string; readonly voidedBy: Id<"Staff">; readonly voidedAt: Date },
 ): Promise<void> {
   await tx
     .update(posOrders)
-    .set({ status: "void", voidedBy, voidedAt })
+    .set({ status: "void", ...voided })
     .where(and(eq(posOrders.tenantId, tenantId), eq(posOrders.id, orderId)));
 }
 

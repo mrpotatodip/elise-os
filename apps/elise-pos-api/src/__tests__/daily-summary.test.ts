@@ -124,7 +124,7 @@ describe("what was sold on a business date", () => {
       till.command("order.void_line", { orderId: open, lineId: wrong, body: { version: 4, reason: "Wrong" } }),
       till.openOrder(voided),
       till.line(voided, { quantity: 5 }),
-      till.command("order.void", { orderId: voided, body: { version: 2 } }),
+      till.command("order.void", { orderId: voided, body: { version: 2, reason: "Wrong" } }),
     ]);
 
     expect((await summary(acme)).body).toMatchObject({

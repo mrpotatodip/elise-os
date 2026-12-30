@@ -1,4 +1,5 @@
 export * from "./bundle/index.ts";
+export * from "./caddie/index.ts";
 export * from "./category/index.ts";
 export * from "./channel/index.ts";
 export * from "./customer/index.ts";
@@ -9,7 +10,9 @@ export * from "./invite/index.ts";
 export * from "./me/index.ts";
 export * from "./modifier-group/index.ts";
 export * from "./order/index.ts";
+export * from "./outlet/index.ts";
 export * from "./party/index.ts";
+export * from "./passport/index.ts";
 export * from "./permission-role/index.ts";
 export * from "./payment/index.ts";
 export * from "./price-list/index.ts";

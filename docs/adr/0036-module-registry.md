@@ -9,7 +9,7 @@ A module ships with the platform and is on or off for a whole tenant. There are 
 - **Flat, with dependencies:** each module lists the modules it needs, with no cycles. It has no parent. A module can need several others, as golf will need the POS and may later need bookings.
 - **Registry:** `@repo/core` defines the shape of a module's manifest: name, dependencies and permissions. Each module exports its manifest. A new package, `@repo/modules`, imports every module and exports the full list. It holds no routes, screens or tables.
 - **Wiring:** each app, `@repo/contracts` and `@repo/db` connect modules in one wiring file each. Other shared code and lower modules never name a higher module. Lint enforces it.
-- **Terminal and dashboard:** the terminal offers named slots that modules fill: start an order, order details and order search. A module that needs a full screen registers one. Each module above the POS gets its own group in the dashboard menu.
+- **Terminal and dashboard:** on the terminal, a module registers a full screen of its own, and adds to the selling screen only an order's search and summary line (ADR 0039). Each module above the POS gets its own group in the dashboard menu.
 - **Switching:** only we switch a module, by a developer command or as a superuser on the dashboard (ADR 0038), and the audit log records it.
   - On: refused while a module it needs is off. The command requires the permission role that receives the module's permissions, then runs the module's setup.
   - Off: refused while another module that is on needs it, or while it has unfinished work, which the command lists. Data is kept and hidden. An action still queued on an offline terminal becomes a refused action, each by itself, and the rest of the queue applies. The dashboard's list of refused actions belongs to the POS, so it is hidden while the POS is off.
@@ -30,6 +30,8 @@ A module's entry in the API's wiring file, `apps/elise-pos-api/src/wiring.ts`, c
 
 A module's entry in the web app's wiring file, `apps/elise-os-web/src/wiring.ts`, connects these. Their shape is `TerminalModule`, in `apps/elise-os-web/src/modules/shared/utils/shared-terminal-module.ts`. The terminal is built with a set of entries, so a test adds a module of its own.
 
+- **Screen** (ADR 0039): a tab beside selling, shown while the module is on. It is given the order it was opened on and can send the cashier back to sell on one. Every form of the module's is here.
+- **Summary and search:** one read-only line on the order, with a button that opens the screen, and what an order is also listed and found by.
 - **Actions:** the module's screens ask for them; it turns one into a queued action of its own type, offline, and may refuse it. It says how a queued action changes the order view.
 - **Order view:** what it keeps about an order, under its name, read from its part of the terminal copy. It may keep a paid or void order on the register.
 - **Payment check** (ADR 0024): the same answer and message as the server's. The first refusal in list order answers, and a module whose copy part is null is not asked.

@@ -48,7 +48,7 @@ const fromCopy = (modules: Modules, copy: TerminalCopy): TillView => ({
     paid: order.paid,
     linkedOrderId: order.linkedOrderId,
     parts: partsOf(modules, copy, order.id),
-    lines: order.lines.map(({ id, skuId, quantity, net, status, note, modifiers }) => ({
+    lines: order.lines.map(({ id, skuId, quantity, net, status, note, modifiers, bundle }) => ({
       id,
       skuId,
       quantity,
@@ -56,6 +56,7 @@ const fromCopy = (modules: Modules, copy: TerminalCopy): TillView => ({
       status,
       note,
       modifierSkuIds: modifiers.map((modifier) => modifier.skuId),
+      bundle: bundle === null ? null : { id: bundle.id, skuId: bundle.skuId },
     })),
   })),
 });
@@ -132,6 +133,7 @@ const applyPos = (replay: Replay, view: TillView, command: PosSyncCommand): Till
         note,
         status: "active" as const,
         modifierSkuIds: [],
+        bundle: { id: command.body.id, skuId: command.body.skuId },
       }));
       return sell(replay, view, command.orderId, lines);
     }

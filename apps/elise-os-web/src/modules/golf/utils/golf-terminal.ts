@@ -93,8 +93,16 @@ const openPassport = (context: DraftContext, action: Extract<PassportAction, { t
   const { type: _type, orderId, ...details } = action;
   const body = { ...details, id: orderId, number: orderNumber, passportNumber: next.number };
   const command = { type: "golf.open_passport" as const, body };
-  return { label: `Open passport ${next.number}`, command, opensOrder: true, kept: next.count };
+  const player = view.customers.find((customer) => customer.id === action.playerId)?.name;
+  const label = `Open passport ${player === undefined ? next.number : `for ${player}`}`;
+  return { label, command, opensOrder: true, kept: next.count };
 };
+
+// -----
+// What the activity list calls a passport: its player, or its number.
+// -----
+const whoOf = ({ view }: DraftContext, order: TillOrder, passport: TillPassport) =>
+  view.customers.find((customer) => customer.id === order.customerId)?.name ?? `passport ${passport.number}`;
 
 const lockerKey = (context: DraftContext, action: LockerKeyAction) => {
   const order = context.orderIn(action.orderId);
@@ -106,22 +114,24 @@ const lockerKey = (context: DraftContext, action: LockerKeyAction) => {
   };
   try {
     const { label, ...command } = lockerKeyDraft(passport.lockerKey, action, lost, context.newId);
-    return { label: `${label} on ${order.number}`, command };
+    return { label: `${label} for ${whoOf(context, order, passport)}`, command };
   } catch (error) {
     throw error instanceof LockerKeyRefusal ? new TillRefusal(error.message) : error;
   }
 };
 
 const setBagTag = (context: DraftContext, action: BagTagAction) => {
-  const passport = onPassportOf(context.orderIn(action.orderId), "That order is not a passport");
+  const order = context.orderIn(action.orderId);
+  const passport = onPassportOf(order, "That order is not a passport");
   const bagTag = context.externalId(action.bagTag, action.orderId) ?? "";
-  return drafted(bagTagCommand(passport.number, { ...action, bagTag }));
+  return drafted(bagTagCommand(whoOf(context, order, passport), { ...action, bagTag }));
 };
 
-const setCaddie = (order: TillOrder, caddieId: string) => {
+const setCaddie = (context: DraftContext, orderId: string, caddieId: string) => {
+  const order = context.orderIn(orderId);
   const passport = onPassportOf(order, "That order is not a passport");
   const command = { type: "golf.set_caddie" as const, orderId: order.id, body: { caddieId } };
-  return { label: `Set the caddie of passport ${passport.number}`, command };
+  return { label: `Set the caddie of ${whoOf(context, order, passport)}`, command };
 };
 
 const markRound = (context: DraftContext, action: RoundAction) => {
@@ -129,10 +139,11 @@ const markRound = (context: DraftContext, action: RoundAction) => {
   if (marking && !mayMarkRounds(context.copy, context.staffId)) {
     throw new TillRefusal("Your permission role does not allow this");
   }
-  const passport = onPassportOf(context.orderIn(action.orderId), "That order is not a passport");
+  const order = context.orderIn(action.orderId);
+  const passport = onPassportOf(order, "That order is not a passport");
   const refusal = roundRefusal(passport, action);
   if (refusal !== null) throw new TillRefusal(refusal);
-  return drafted(roundCommand(passport, action));
+  return drafted(roundCommand(whoOf(context, order, passport), action));
 };
 
 const draft = (context: DraftContext, action: ModuleAction): Drafted | null => {
@@ -141,7 +152,7 @@ const draft = (context: DraftContext, action: ModuleAction): Drafted | null => {
     case "passport.open":
       return openPassport(context, action);
     case "passport.set_caddie":
-      return setCaddie(context.orderIn(action.orderId), action.caddieId);
+      return setCaddie(context, action.orderId, action.caddieId);
     case "passport.tag":
       return setBagTag(context, action);
     case "passport.set_round":

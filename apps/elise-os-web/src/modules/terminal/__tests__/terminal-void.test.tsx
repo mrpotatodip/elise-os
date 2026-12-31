@@ -33,7 +33,7 @@ const sellTwoBalls = async () => {
 };
 
 const voidFirstLine = async (reason: string) => {
-  fireEvent.click(screen.getAllByRole("button", { name: "Void 1 × Ball" })[0] ?? document.body);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Void \d+ × Ball$/u })[0] ?? document.body);
   await type("Reason", reason);
   await press("Void line");
 };
@@ -74,6 +74,7 @@ describe("voiding at the register with no connection", () => {
     expect(await screen.findByText("Enter a reason")).toBeTruthy();
     await type(/^Reason/u, "Guest left");
     await press("Void order");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(screen.queryByRole("button", { name: /FD1-00001 ·/u })).toBeNull());
     expect(screen.getByText("No order selected.")).toBeTruthy();
     expect(actions()[0]).toBe("Void order FD1-00001 · waiting");

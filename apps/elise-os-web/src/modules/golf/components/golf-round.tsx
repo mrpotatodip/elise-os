@@ -8,10 +8,12 @@ import {
 } from "@repo/contracts";
 import { isRoundOver, mayMoveRound, mayRateCaddie } from "@repo/golf";
 import { useForm } from "@tanstack/react-form";
+import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Select } from "#/components/ui/select";
+import { TouchDialog } from "#/components/ui/touch-dialog";
 
 import { HolesPlayedFormSchema } from "../schemas/golf-passport-form.ts";
 
@@ -26,23 +28,17 @@ export type GolfRoundProps = {
   readonly onRate: (rating: RoundRating) => void;
 };
 
-const STATES = {
-  checked_in: "Checked in",
-  started: "Started",
-  finished: "Finished",
-  partial: "Partial",
-  cancelled: "Cancelled",
-} satisfies Record<RoundState, string>;
-
 const RATINGS = { poor: "Poor", fair: "Fair", good: "Good", excellent: "Excellent" } satisfies Record<
   RoundRating,
   string
 >;
 
+// -----
+// The step a round takes next, its one filled button. Cancelling is apart.
+// -----
 const MOVES = [
   { state: "started", label: "Start round" },
   { state: "finished", label: "Finish round" },
-  { state: "cancelled", label: "Cancel round" },
 ] as const;
 
 function GolfPartialForm({ pending, onMark }: Pick<GolfRoundProps, "pending" | "onMark">) {
@@ -95,6 +91,7 @@ function GolfPartialForm({ pending, onMark }: Pick<GolfRoundProps, "pending" | "
 
 export function GolfRound(props: GolfRoundProps) {
   const { state, holes, holesPlayed, rating, pending, onExtend, onMark, onRate } = props;
+  const [cancelling, setCancelling] = useState(false);
   // -----
   // A round with no holes recorded was booked for at least nine.
   // -----
@@ -102,24 +99,32 @@ export function GolfRound(props: GolfRoundProps) {
     ? []
     : HolesSchema.options.map((option) => option.value).filter((each) => each > (holes ?? 9));
   return (
-    <div className="space-y-2 py-2">
-      <p className="text-sm font-medium">
-        Round: {STATES[state]}
-        {holes === null ? "" : `, ${holes} holes`}
-        {holesPlayed === null ? "" : `, ${holesPlayed} holes played`}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {MOVES.filter((move) => mayMoveRound(state, move.state)).map((move) => (
-          <Button key={move.state} variant="secondary" disabled={pending} onClick={() => onMark({ state: move.state })}>
-            {move.label}
-          </Button>
-        ))}
-      </div>
+    <div className="space-y-3">
+      {holes === null && holesPlayed === null ? null : (
+        <p className="font-medium">
+          {[holes === null ? "" : `${holes} holes`, holesPlayed === null ? "" : `${holesPlayed} holes played`]
+            .filter(Boolean)
+            .join(", ")}
+        </p>
+      )}
+      {MOVES.filter((move) => mayMoveRound(state, move.state)).map((move) => (
+        <Button key={move.state} className="w-full" disabled={pending} onClick={() => onMark({ state: move.state })}>
+          {move.label}
+        </Button>
+      ))}
       {extensions.length === 0 ? null : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium whitespace-nowrap">Extend to</span>
           {extensions.map((each) => (
-            <Button key={each} variant="secondary" disabled={pending} onClick={() => onExtend(each)}>
-              Extend to {each} holes
+            <Button
+              key={each}
+              variant="secondary"
+              className="flex-1 px-1"
+              aria-label={`Extend to ${each} holes`}
+              disabled={pending}
+              onClick={() => onExtend(each)}
+            >
+              {each}
             </Button>
           ))}
         </div>
@@ -144,6 +149,30 @@ export function GolfRound(props: GolfRoundProps) {
             ))}
           </Select>
         </label>
+      ) : null}
+      {mayMoveRound(state, "cancelled") ? (
+        <Button variant="ghost" className="w-full text-sm" disabled={pending} onClick={() => setCancelling(true)}>
+          Cancel round
+        </Button>
+      ) : null}
+      {cancelling ? (
+        <TouchDialog title="Cancel this round?" onClose={() => setCancelling(false)}>
+          <p>Its fees that are not yet paid are voided. A cancelled round cannot be started again.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={() => setCancelling(false)}>
+              Keep round
+            </Button>
+            <Button
+              disabled={pending}
+              onClick={() => {
+                setCancelling(false);
+                onMark({ state: "cancelled" });
+              }}
+            >
+              Yes, cancel round
+            </Button>
+          </div>
+        </TouchDialog>
       ) : null}
     </div>
   );

@@ -6,7 +6,18 @@ import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { IDS } from "./fake-copy.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { cleanup, connection, press, signIn, type } from "./till.ts";
+import {
+  cancelRound,
+  cleanup,
+  connection,
+  newPassport,
+  press,
+  roundIs,
+  signIn,
+  toOrder,
+  toPassport,
+  type,
+} from "./till.ts";
 
 // -----
 // 10:00 at the store on 15 January 2027.
@@ -45,21 +56,19 @@ const offline = async (permissions = ["round.mark"], feeSkuIds: string[] = []) =
 };
 
 const openPassport = async (caddieId = CADDIE, holes = "") => {
-  await press("New passport");
+  await newPassport();
   await press("New customer");
   await type("Customer name", "Pat Cruz");
   await press("Add customer");
   await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
   await type("Paper serial", "A-0001");
   await type("Caddie", caddieId);
-  if (holes !== "") await type("Holes", holes);
+  if (holes !== "") await press(`${holes} holes`);
   await press("Open passport");
-  await screen.findByRole("heading", { name: "Order FD1-00001" });
+  await screen.findByRole("region", { name: "Passport" });
 };
 
-const panel = () => screen.getByRole("heading", { name: "Order FD1-00001" }).closest("aside")?.textContent;
-
-const shows = (text: string) => waitFor(() => expect(panel()).toContain(text));
+const shows = (text: string) => waitFor(() => expect(document.body.textContent).toContain(text));
 
 const listed = () =>
   within(screen.getByRole("region", { name: "Open orders" })).queryAllByRole("button", { name: / · / });
@@ -68,14 +77,14 @@ describe("the round of a passport at the register", () => {
   it("is started, rated and finished offline, and sent in that order", async () => {
     const api = await offline();
     await openPassport();
-    await shows("Round: Checked in");
+    await roundIs("Checked in");
     expect(screen.queryByLabelText("Caddie rating")).toBeNull();
     await press("Start round");
-    await shows("Round: Started");
+    await roundIs("Started");
     await type("Caddie rating", "good");
     await waitFor(() => expect(screen.getByDisplayValue("Good")).toBeDefined());
     await press("Finish round");
-    await shows("Round: Finished");
+    await roundIs("Finished");
     expect(screen.queryByRole("button", { name: "Cancel round" })).toBeNull();
 
     connection(api.network, false);
@@ -86,19 +95,20 @@ describe("the round of a passport at the register", () => {
       { rating: "good" },
       { state: "finished" },
     ]);
-    await shows("Round: Finished");
+    await roundIs("Finished");
   });
 
   it("records the holes played when partial", async () => {
     const api = await offline();
     await openPassport();
     await press("Start round");
-    await shows("Round: Started");
+    await roundIs("Started");
     await press("Mark partial");
     expect((await screen.findByRole("alert")).textContent).toBe("Type the holes played, 1 to 35");
     await type("Holes played", "7");
     await press("Mark partial");
-    await shows("Round: Partial, 7 holes played");
+    await roundIs("Partial");
+    await shows("7 holes played");
     connection(api.network, false);
     await waitFor(() => expect(api.received.at(-1)).toMatchObject({ body: { state: "partial", holesPlayed: 7 } }));
   });
@@ -108,17 +118,20 @@ describe("the round of a passport at the register", () => {
     await openPassport("");
     await press("Start round");
     expect((await screen.findByRole("alert")).textContent).toBe("A round needs a caddie before it starts");
-    await press("Cancel round");
-    await shows("Round: Cancelled");
+    await cancelRound();
+    await roundIs("Cancelled");
   });
 
   it("voids the fees sold on it when cancelled offline", async () => {
     await offline(["round.mark"], [IDS.ball]);
     await openPassport();
+    await toOrder();
     await press(/^Ball/u);
     await shows("Total 250.50");
-    await press("Cancel round");
-    await shows("Round: Cancelled");
+    await toPassport();
+    await cancelRound();
+    await roundIs("Cancelled");
+    await toOrder();
     await shows("Total 0.00");
     expect(listed()).toHaveLength(1);
   });
@@ -127,20 +140,24 @@ describe("the round of a passport at the register", () => {
     await offline();
     await openPassport();
     await press("Start round");
-    await shows("Round: Started");
+    await roundIs("Started");
+    await toOrder();
     await press(/^Ball/u);
     await shows("Total 250.50");
     await type("Cash received", "250.50");
     await press("Pay");
     await waitFor(() => expect(listed()).toHaveLength(1));
     await press("FD1-00001 · 0.00");
+    await toPassport();
     await press("Finish round");
+    await press("Sell");
     await waitFor(() => expect(listed()).toHaveLength(0));
   });
 
   it("voids a fee added after payment, and keeps the paid one, when cancelled offline", async () => {
     await offline(["round.mark"], [IDS.ball]);
     await openPassport();
+    await toOrder();
     await press(/^Ball/u);
     await shows("Total 250.50");
     await type("Cash received", "250.50");
@@ -150,21 +167,26 @@ describe("the round of a passport at the register", () => {
     // -----
     // A key out keeps the passport at the register once its round ends.
     // -----
+    await toPassport();
     await type("Locker key", "12");
     await press("Give key");
     await screen.findByText("Key 12 is out");
+    await toOrder();
     await press(/^Ball/u);
     await shows("Total 501.00");
-    await press("Cancel round");
-    await shows("Round: Cancelled");
+    await toPassport();
+    await cancelRound();
+    await roundIs("Cancelled");
+    await toOrder();
     await shows("Total 250.50");
   });
 
   it("voids a fee added after the round was cancelled", async () => {
     await offline(["round.mark"], [IDS.ball]);
     await openPassport();
-    await press("Cancel round");
-    await shows("Round: Cancelled");
+    await cancelRound();
+    await roundIs("Cancelled");
+    await toOrder();
     await press(/^Ball/u);
     await screen.findByText(/^Add Ball.* to FD1-00001/u);
     await shows("Total 0.00");
@@ -174,22 +196,25 @@ describe("the round of a passport at the register", () => {
   it("is extended from 9 to 18 holes offline, and the holes are sent", async () => {
     const api = await offline([]);
     await openPassport(CADDIE, "9");
-    await shows("Round: Checked in, 9 holes");
+    await roundIs("Checked in");
+    await shows("9 holes");
     expect(screen.queryByRole("button", { name: "Extend to 9 holes" })).toBeNull();
     await press("Extend to 18 holes");
-    await shows("Round: Checked in, 18 holes");
+    await roundIs("Checked in");
+    await shows("18 holes");
     expect(screen.queryByRole("button", { name: "Extend to 18 holes" })).toBeNull();
 
     connection(api.network, false);
     await waitFor(() => expect(api.received.at(-1)).toMatchObject({ type: "golf.extend_round", body: { holes: 18 } }));
-    await shows("Round: Checked in, 18 holes");
+    await roundIs("Checked in");
+    await shows("18 holes");
   });
 
   it("is not extended once it ends", async () => {
     await offline();
     await openPassport(CADDIE, "9");
-    await press("Cancel round");
-    await shows("Round: Cancelled");
+    await cancelRound();
+    await roundIs("Cancelled");
     expect(screen.queryByRole("button", { name: /^Extend/u })).toBeNull();
   });
 
@@ -203,6 +228,7 @@ describe("the round of a passport at the register", () => {
   it("stays when voided until its round is cancelled, and keeps its paper serial", async () => {
     await offline();
     await openPassport();
+    await toOrder();
     await press("Void order");
     await type("Reason", "Guest left");
     await press("Void order");
@@ -210,10 +236,11 @@ describe("the round of a passport at the register", () => {
     // The voided order closes once the void is queued. A form opened before that
     // would close with it.
     // -----
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(screen.queryByRole("heading", { name: /^Order / })).toBeNull());
     expect(listed()).toHaveLength(1);
 
-    await press("New passport");
+    await newPassport();
     await press("New customer");
     await type("Customer name", "Lee Tan");
     await press("Add customer");
@@ -222,12 +249,14 @@ describe("the round of a passport at the register", () => {
     await press("Open passport");
     expect((await screen.findByRole("alert")).textContent).toContain("already has this paper serial");
 
+    await press("Sell");
     await press("FD1-00001 · 0.00");
     await shows("This passport is void");
     expect(screen.queryByRole("button", { name: /^Void/u })).toBeNull();
-    await press(/^Ball/u);
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("This order is void"));
-    await press("Cancel round");
+    expect(screen.queryByRole("button", { name: /^Ball/u })).toBeNull();
+    await toPassport();
+    await cancelRound();
+    await press("Sell");
     await waitFor(() => expect(listed()).toHaveLength(0));
   });
 });

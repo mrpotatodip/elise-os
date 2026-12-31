@@ -1,18 +1,32 @@
-import type { StartProps } from "#/modules/shared";
+import { Problem } from "#/components/ui/problem";
+import type { ScreenProps } from "#/modules/shared";
 
 import type { PassportDetails } from "../utils/golf-passport-actions.ts";
-import type { GolfAction } from "../utils/golf-terminal.ts";
+import { type GolfAction, passportOf } from "../utils/golf-terminal.ts";
 import { GolfPassportForm } from "./golf-passport-form.tsx";
 
+export type GolfNewPassportProps = Pick<ScreenProps, "copy" | "orders" | "queue" | "newId" | "newCustomer"> & {
+  readonly onStarted: (orderId: string) => void;
+  readonly onClose: () => void;
+};
+
 // -----
-// Golf's way to start an order: a passport, then its bag tag as an action of its
-// own.
+// Opens a passport, then its bag tag as an action of its own.
 // -----
-export function GolfNewPassport({ copy, queue, newId, newCustomer, onStart, onStarted, onClose }: StartProps) {
+export function GolfNewPassport(props: GolfNewPassportProps) {
+  const { copy, orders, queue, newId, newCustomer, onStarted, onClose } = props;
   const act = (action: GolfAction, onSuccess?: () => void) => queue.mutate(action, onSuccess);
+  const tagHeld = (bagTag: string) => {
+    const wanted = bagTag.toLowerCase();
+    const holder = orders.find((order) => wanted !== "" && order.externalId?.toLowerCase() === wanted);
+    if (holder === undefined) return null;
+    const passport = passportOf(holder);
+    return passport === null
+      ? `Order ${holder.number} already has this external ID`
+      : `Passport ${passport.number} already has this bag tag`;
+  };
   const openPassport = (details: PassportDetails, bagTag: string) => {
     const orderId = newId();
-    onStart();
     act({ type: "passport.open", orderId, ...details }, () => {
       onStarted(orderId);
       if (bagTag !== "") act({ type: "passport.tag", orderId, bagTag });
@@ -23,7 +37,10 @@ export function GolfNewPassport({ copy, queue, newId, newCustomer, onStart, onSt
       customers={copy.customers}
       caddies={copy.golf?.caddies ?? []}
       pending={queue.isPending}
+      problem={<Problem problem={queue.problem} actions={["passport.open"]} />}
+      tagHeld={tagHeld}
       newPlayer={newCustomer}
+      onEdit={queue.clearProblem}
       onOpen={openPassport}
       onClose={onClose}
     />

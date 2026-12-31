@@ -27,7 +27,7 @@ export function TerminalSyncStatus({ queue, offline, onSeen }: TerminalSyncStatu
     <details className="relative">
       <summary
         className={cn(
-          "flex h-11 cursor-pointer items-center gap-2 text-sm font-medium text-warning",
+          "flex h-12 cursor-pointer items-center gap-2 text-sm font-medium text-warning",
           summary === "Synced" && "text-muted-foreground",
         )}
       >

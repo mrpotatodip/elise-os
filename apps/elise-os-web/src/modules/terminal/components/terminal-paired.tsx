@@ -24,7 +24,7 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
   const problem =
     sync.error === null || offline ? null : (
       <p role="alert" className="px-5 py-2 text-destructive">
-        The queue could not be sent: {sync.error.message}
+        Not sent yet. Your sales are kept on this terminal. If this stays, tell a manager.
       </p>
     );
 
@@ -50,7 +50,14 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
       ) : (
         <TerminalSignIn pairing={pairing} unsent={unsent} onSignedIn={setStaff} />
       )}
-      {queue.length === 0 ? null : <TerminalActions queue={queue} onSeen={null} />}
+      {queue.length === 0 ? null : (
+        <details>
+          <summary className="flex min-h-12 cursor-pointer items-center text-sm text-muted-foreground">
+            {unsent === 0 ? "Activity on this terminal" : `Activity on this terminal, ${unsent} not sent`}
+          </summary>
+          <TerminalActions queue={queue} onSeen={null} />
+        </details>
+      )}
     </section>
   );
 }

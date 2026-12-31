@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { cleanup, connection, press, signIn, type } from "./till.ts";
+import { cleanup, connection, newPassport, press, signIn, toOrder, type } from "./till.ts";
 
 // -----
 // 10:00 at the store on 15 January 2027.
@@ -40,15 +40,20 @@ const offline = async () => {
 };
 
 const openPassport = async (player: string, paperSerial: string, orderNumber: string) => {
-  await press("New passport");
+  await newPassport();
   await press("New customer");
   await type("Customer name", player);
   await press("Add customer");
   await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
   await type("Paper serial", paperSerial);
   await press("Open passport");
-  await screen.findByRole("heading", { name: `Order ${orderNumber}` });
+  await screen.findByText(new RegExp(`Order ${orderNumber}$`, "u"));
 };
+
+// -----
+// The tag as saved: the passport's entry in the list shows it.
+// -----
+const passports = () => within(screen.getByRole("region", { name: "Passports" })).getByRole("list").textContent;
 
 const panel = (orderNumber: string) =>
   screen.getByRole("heading", { name: `Order ${orderNumber}` }).closest("aside")?.textContent;
@@ -68,12 +73,15 @@ describe("the bag tag at the register", () => {
     const api = await offline();
     await openPassport("Pat Cruz", "A-0001", "FD1-00001");
     await tagIt(" BT-12 ");
-    await waitFor(() => expect(panel("FD1-00001")).toContain("Bag tag BT-12"));
+    await waitFor(() => expect(passports()).toContain("BT-12"));
 
     await openPassport("Sam Reyes", "A-0002", "FD1-00002");
     await tagIt("bt-12");
     expect((await screen.findByRole("alert")).textContent).toBe("Passport 270115-FD1-001 already has this bag tag");
 
+    await type("Find passport", "bt-12");
+    expect(within(screen.getByRole("region", { name: "Passports" })).getAllByRole("listitem")).toHaveLength(1);
+    await press("Sell");
     await type("Find order", "bt-12");
     expect(listed()).toEqual(["FD1-00001"]);
     await type("Find order", "270115-fd1-002");
@@ -87,7 +95,7 @@ describe("the bag tag at the register", () => {
 
   it("is typed on the new passport form and sent after the passport opens", async () => {
     const api = await offline();
-    await press("New passport");
+    await newPassport();
     await press("New customer");
     await type("Customer name", "Pat Cruz");
     await press("Add customer");
@@ -95,7 +103,7 @@ describe("the bag tag at the register", () => {
     await type("Bag tag", " BT-12 ");
     await type("Paper serial", "A-0001");
     await press("Open passport");
-    await waitFor(() => expect(panel("FD1-00001")).toContain("Bag tag BT-12"));
+    await waitFor(() => expect(passports()).toContain("BT-12"));
 
     connection(api.network, false);
     await waitFor(() => expect(api.received.map((command) => command.type)).toContain("golf.set_bag_tag"));
@@ -107,7 +115,8 @@ describe("the bag tag at the register", () => {
     const api = await offline();
     await openPassport("Pat Cruz", "A-0001", "FD1-00001");
     await tagIt("BT-12");
-    await waitFor(() => expect(panel("FD1-00001")).toContain("Bag tag BT-12"));
+    await waitFor(() => expect(passports()).toContain("BT-12"));
+    await toOrder();
     await press(/^Ball/u);
     await waitFor(() => expect(panel("FD1-00001")).toContain("Total 250.50"));
     await type("Cash received", "250.50");

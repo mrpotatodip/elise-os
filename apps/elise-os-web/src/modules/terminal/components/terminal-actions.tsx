@@ -12,10 +12,8 @@ export type TerminalActionsProps = {
 
 export function TerminalActions({ queue, onSeen }: TerminalActionsProps) {
   const { modules } = useTerminalDevice();
-  const unsent = queue.filter((entry) => entry.status === "waiting").length;
   return (
-    <section aria-label="Actions" className="space-y-2 border-t border-border pt-4">
-      <h2 className="text-xl font-bold">{unsent === 0 ? "Actions" : `Actions, ${unsent} not sent`}</h2>
+    <section aria-label="Actions">
       <ul className="space-y-1">
         {queue.toReversed().map((entry) => (
           <li

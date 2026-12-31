@@ -67,8 +67,8 @@ export const queuedPassport = ({ body }: Extract<SyncCommand, { type: "golf.open
   roundLineIds: [],
 });
 
-export const bagTagCommand = (number: string, { orderId, bagTag }: BagTagAction) => ({
-  label: `Bag tag ${bagTag} for passport ${number}`,
+export const bagTagCommand = (who: string, { orderId, bagTag }: BagTagAction) => ({
+  label: `Bag tag ${bagTag} for ${who}`,
   type: "golf.set_bag_tag" as const,
   orderId,
   body: { bagTag },

@@ -1,21 +1,25 @@
 import type { LockerKey } from "@repo/contracts";
 import { useForm } from "@tanstack/react-form";
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
+import { TouchDialog } from "#/components/ui/touch-dialog";
 
 import { LockerKeyFormSchema } from "../schemas/golf-locker-key-form.ts";
+import { LOCKER_KEY_STATUS_WORDS } from "../utils/golf-words.ts";
 
 export type GolfLockerKeyProps = {
   readonly lockerKey: LockerKey | null;
   readonly pending: boolean;
+  // -----
+  // What losing the key adds and where, or null when the till cannot say.
+  // -----
+  readonly lostCharge: string | null;
   readonly onLend: (keyNumber: string) => void;
   readonly onReturn: () => void;
   readonly onLose: () => void;
 };
-
-const STATUS_WORDS = { out: "is out", returned: "was returned", lost: "was lost" };
 
 function LendForm({ pending, onLend }: Pick<GolfLockerKeyProps, "pending" | "onLend">) {
   const id = useId();
@@ -43,14 +47,13 @@ function LendForm({ pending, onLend }: Pick<GolfLockerKeyProps, "pending" | "onL
               <span className="flex gap-2">
                 <Input
                   id={id}
-                  className="min-h-12"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(event) => field.handleChange(event.target.value)}
                   aria-invalid={message !== undefined}
                   autoComplete="off"
                 />
-                <Button type="submit" variant="secondary" disabled={pending}>
+                <Button type="submit" variant="secondary" className="whitespace-nowrap" disabled={pending}>
                   Give key
                 </Button>
               </span>
@@ -63,26 +66,46 @@ function LendForm({ pending, onLend }: Pick<GolfLockerKeyProps, "pending" | "onL
   );
 }
 
-export function GolfLockerKey({ lockerKey, pending, onLend, onReturn, onLose }: GolfLockerKeyProps) {
+export function GolfLockerKey({ lockerKey, pending, lostCharge, onLend, onReturn, onLose }: GolfLockerKeyProps) {
+  const [losing, setLosing] = useState(false);
   return (
-    <div className="mt-3 space-y-2">
+    <div className="space-y-2">
       {lockerKey === null ? null : (
-        <p className="break-all text-sm">
-          Key {lockerKey.number} {STATUS_WORDS[lockerKey.status]}
+        <p className="font-medium break-all">
+          Key {lockerKey.number} {LOCKER_KEY_STATUS_WORDS[lockerKey.status]}
         </p>
       )}
       {lockerKey?.status === "out" ? (
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" disabled={pending} onClick={onReturn}>
+          <Button disabled={pending} onClick={onReturn}>
             Key returned
           </Button>
-          <Button variant="secondary" disabled={pending} onClick={onLose}>
+          <Button variant="ghost" disabled={pending} onClick={() => setLosing(true)}>
             Key lost
           </Button>
         </div>
       ) : (
         <LendForm key={lockerKey?.id ?? "none"} pending={pending} onLend={onLend} />
       )}
+      {losing && lockerKey?.status === "out" ? (
+        <TouchDialog title={`Mark key ${lockerKey.number} as lost?`} onClose={() => setLosing(false)}>
+          <p>{lostCharge === null ? "This adds the lost-key charge to the order." : `This adds ${lostCharge}.`}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={() => setLosing(false)}>
+              Keep
+            </Button>
+            <Button
+              disabled={pending}
+              onClick={() => {
+                setLosing(false);
+                onLose();
+              }}
+            >
+              Add charge
+            </Button>
+          </div>
+        </TouchDialog>
+      ) : null}
     </div>
   );
 }

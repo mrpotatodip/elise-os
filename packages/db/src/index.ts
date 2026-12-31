@@ -32,6 +32,7 @@ export * from "./staff.ts";
 export * from "./staff-tenants.ts";
 export * from "./store-credits.ts";
 export * from "./stores.ts";
+export * from "./superusers.ts";
 export * from "./switch-module.ts";
 export * from "./sync.ts";
 export * from "./tender-types.ts";

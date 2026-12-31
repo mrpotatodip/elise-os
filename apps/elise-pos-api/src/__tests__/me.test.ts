@@ -32,6 +32,7 @@ describe("GET /me", () => {
           permissions: [],
           modules: [],
           allStores: false,
+          superuser: false,
         },
         error: null,
       },

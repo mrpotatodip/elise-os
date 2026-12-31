@@ -10,6 +10,7 @@ import { newId } from "#/lib/new-id";
 export type Bindings = {
   HYPERDRIVE: Hyperdrive;
   HYPERDRIVE_AUTH: Hyperdrive;
+  HYPERDRIVE_PLATFORM?: Hyperdrive;
   AUTH_SECRET: string;
   API_URL: string;
   WEB_URL: string;
@@ -20,6 +21,7 @@ export type OnDb = <Result>(run: (db: Db) => Promise<Result>) => Promise<Result>
 export type AppDeps = {
   readonly tenantDb: OnDb;
   readonly authDb: OnDb;
+  readonly platformDb: OnDb | null;
   readonly authSecret: string;
   readonly apiUrl: string;
   readonly webUrl: string;
@@ -33,14 +35,21 @@ export type AppDeps = {
 // -----
 export type EnvDeps = Omit<AppDeps, "modules">;
 
+const platformDbOf = (platform: Hyperdrive | undefined): OnDb | null =>
+  platform === undefined ? null : (run) => onConnection(platform.connectionString, run);
+
 // -----
-// Two connections, two database users: HYPERDRIVE signs in as elise_app, and
-// HYPERDRIVE_AUTH as a member of elise_auth. Both Hyperdrive configs keep
-// query caching off (tenancy 2.5).
+// One connection for each database user: HYPERDRIVE signs in as elise_app,
+// HYPERDRIVE_AUTH as a member of elise_auth, and the optional
+// HYPERDRIVE_PLATFORM as a member of elise_platform. Every Hyperdrive config
+// keeps query caching off (tenancy 2.5).
 // -----
 export const depsFromEnv = (env: Bindings): EnvDeps => ({
   tenantDb: (run) => onConnection(env.HYPERDRIVE.connectionString, run),
   authDb: (run) => onConnection(env.HYPERDRIVE_AUTH.connectionString, run),
+  get platformDb() {
+    return platformDbOf(env.HYPERDRIVE_PLATFORM);
+  },
   get authSecret() {
     return env.AUTH_SECRET;
   },

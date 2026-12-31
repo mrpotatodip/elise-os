@@ -10,9 +10,26 @@ The migrations make the roles `elise_app`, `elise_auth`, `elise_owner` and `elis
 |---|---|---|
 | Tenant requests | `elise_app` | The `HYPERDRIVE` binding |
 | Sign-in and sessions | `elise_auth` | The `HYPERDRIVE_AUTH` binding |
-| `create-tenant`, `switch-module`, `reset-password` | `elise_platform` | `PLATFORM_DATABASE_URL` |
+| A superuser's `/platform` routes (optional) | `elise_platform` | The `HYPERDRIVE_PLATFORM` binding |
+| `create-tenant`, `switch-module`, `superuser`, `reset-password` | `elise_platform` | `PLATFORM_DATABASE_URL` |
 
-Keep query caching off on both Hyperdrive configs.
+Keep query caching off on every Hyperdrive config.
+
+## The dashboard's Modules screen
+
+A superuser switches any tenant's modules there, under the same rules as `switch-module` (ADR 0038). To set it up:
+
+1. Apply the migrations.
+2. Make a database user that is a member of `elise_platform`, and a Hyperdrive config for it with query caching off.
+3. Add the `HYPERDRIVE_PLATFORM` binding to `wrangler.jsonc` with that config's id, and deploy. Without the binding the `/platform` routes answer `NOT_FOUND` and nobody sees the screen.
+4. Grant the right.
+
+```bash
+pnpm --filter elise-pos-api superuser grant --email ana@example.com
+pnpm --filter elise-pos-api superuser revoke --email ana@example.com
+```
+
+`PLATFORM_DATABASE_URL` comes from the environment. An email no login has is refused. A revoke applies on the next request. The login must be active staff of a tenant to get into the dashboard. Its password is the only check, so make it a strong one.
 
 ## Local development
 
@@ -81,6 +98,8 @@ It sets the password, ends every session of that login and clears its sign-in co
 | `POST /auth/sign-out` | A session | Ends it |
 | `GET /me` | A session | The login, its tenants and the picked one, with the staff role's permissions and the modules that are on |
 | `PUT /me/tenant` | A session | Picks a tenant where the login is active staff |
+| `GET /platform/tenants` | A superuser's session | Every tenant, with its modules that are on and its permission role names |
+| `PUT /platform/tenants/:tenantId/modules/:module` | A superuser's session | Switches the module on (with `role`) or off; `SWITCH_REFUSED` with the command's words |
 | `GET /stores`, `GET /stores/:storeId` | A picked tenant | The stores the staff role reaches |
 | `PUT /stores/:storeId/holidays/:date` | `store.manage` | Adds or renames a holiday |
 | `GET /pos/price-lists`, `GET /pos/channels` | A picked tenant, POS on | The tenant's price lists and channels |

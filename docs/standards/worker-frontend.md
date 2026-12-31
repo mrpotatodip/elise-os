@@ -30,7 +30,7 @@ Ported from ts-elise-lab (ADR 0004) and fitted to `apps/elise-os-web`.
 
 **2.2 `[House]` A staff session token is kept in memory only.** Signing out, or closing the app, drops it (ADR 0012).
 
-**2.3 `[House]` Take the tenant, store and staff from the credential and the session, never from input** (Tenancy). The API reads them; the web app sends nothing that names them.
+**2.3 `[House]` Take the tenant, store and staff from the credential and the session, never from input** (Tenancy). The API reads them; the web app sends nothing that names them. The one exception is the dashboard's Modules screen, where a superuser's switch names the tenant in its path (ADR 0038).
 
 **2.4 `[House]` A server function or route that touches a dashboard user's data checks the session first.** A route guard alone is not enough, because it is a public endpoint. The dashboard has no server function of its own: its calls go through `/api` with the session cookie, and the POS API checks the session on every route.
 

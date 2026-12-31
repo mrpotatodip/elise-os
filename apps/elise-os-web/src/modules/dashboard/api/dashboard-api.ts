@@ -24,6 +24,7 @@ import { dashboardRoleApi } from "./dashboard-role-api.ts";
 import { dashboardStaffApi } from "./dashboard-staff-api.ts";
 import { dashboardStoreSettingsApi } from "./dashboard-store-settings-api.ts";
 import { dashboardSyncApi } from "./dashboard-sync-api.ts";
+import { dashboardTenantModuleApi } from "./dashboard-tenant-module-api.ts";
 import { dashboardTerminalApi } from "./dashboard-terminal-api.ts";
 
 export type DashboardApi = ReturnType<typeof dashboardApi>;
@@ -48,6 +49,7 @@ export const dashboardApi = (send: typeof fetch) => {
     syncActions: dashboardSyncApi(send),
     invites: dashboardInviteApi(send),
     terminals: dashboardTerminalApi(send),
+    tenantModules: dashboardTenantModuleApi(send),
     selectTenant,
     signIn: (body: SignInBody) =>
       api(AcknowledgedSchema, "/auth/sign-in/email", json("POST", JSON.stringify(SignInBodySchema.parse(body)))),

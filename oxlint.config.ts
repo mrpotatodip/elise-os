@@ -147,6 +147,10 @@ const WEB_APP_OVERRIDES: OxlintOverride[] = [
     rules: {
       "react/react-in-jsx-scope": "off",
       "import/no-default-export": "error",
+      // -----
+      // Colors come from the theme's tokens (React 7.3).
+      // -----
+      "anti-slop/no-raw-colors": "error",
       "no-restricted-imports": [
         "error",
         {
@@ -163,6 +167,11 @@ const WEB_APP_OVERRIDES: OxlintOverride[] = [
       ],
     },
   },
+  // -----
+  // The browser's own chrome takes `theme-color` from a meta tag, which no CSS
+  // token reaches.
+  // -----
+  { files: ["apps/*/src/routes/__root.tsx"], rules: { "anti-slop/no-raw-colors": "off" } },
   // -----
   // Syncs with React Query's `onlineManager`: the network returning (React 6.2).
   // -----
@@ -263,6 +272,7 @@ export default defineConfig({
     {
       files: ["**/__tests__/**"],
       rules: {
+        "anti-slop/no-raw-colors": "off",
         "domain/module-boundary": "off",
         "domain/no-float-money": "off",
         "domain/no-ambient-time-or-randomness": "off",

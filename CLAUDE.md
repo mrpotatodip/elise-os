@@ -14,7 +14,7 @@ elise-os: a pnpm workspace for a multi-tenant business platform that grows by mo
 - `apps/elise-os-api`: the API for every module, a Hono Worker with Effect 4: dashboard sign-in (better-auth), the tenant request pipeline (ADR 0010) and the envelope for every answer. Setup and `create-tenant` are in its `README.md`. The stack is ts-elise-lab's: `docs/adr/0004-stack-from-elise-lab.md`
 - `apps/elise-os-web`: the dashboard, TanStack Start on Workers, under `/dashboard`. Setup is in its `README.md`
 - `apps/elise-pos-web`: the terminal, TanStack Start on Workers: installed, offline-first, with staff PIN sign-in (ADR 0040). Setup is in its `README.md`
-- `packages/web` (`@repo/web`): what the two web apps share. Each calls the API through its own `/api` over a service binding (React 3)
+- `packages/web` (`@repo/web`): what the two web apps share (no components, ADR 0041). Each calls the API through its own `/api` over a service binding (React 3)
 - `docs/standards/`: the coding standards, one file per scope (`CODING_STANDARDS.md`)
 - `GLOSSARY.md`: the domain terms, one word per thing; use them in code, docs and UI
 - `docs/design/platform.md`: the layers, what the core holds, the module list; decision in `docs/adr/0003-platform-core-and-modules.md`

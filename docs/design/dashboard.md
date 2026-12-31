@@ -36,6 +36,8 @@ The design and style are the ts-elise-lab dashboard's (`apps/elise-frontend-web`
 - Only its Default theme is used, with no theme switcher.
 - The terminal keeps its own look.
 
+The dashboard is a shadcn project on Base UI, style `base-vega` (ADR 0041). Its components are in `apps/elise-os-web/src/components/ui`, and tables use TanStack Table. The React standard (§7.6) says how to add a component. Button sizes are `default`, `sm`, `lg`, `icon` and `icon-sm`.
+
 ## 3. Permissions
 
 The API enforces every permission. The dashboard only hides what the staff member cannot use.

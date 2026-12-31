@@ -1,3 +1,4 @@
+export * from "./api/dashboard-proxy.ts";
 export * from "./components/dashboard-catalogue-setup.tsx";
 export * from "./components/dashboard-channels.tsx";
 export * from "./components/dashboard-customer-detail.tsx";

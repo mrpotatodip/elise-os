@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 
-import { forwardToApi } from "#/modules/terminal";
+import { forwardToApi } from "#/modules/dashboard";
 
 const proxy = ({ request }: { request: Request }) => forwardToApi(env.API, request);
 

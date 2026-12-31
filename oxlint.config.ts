@@ -15,9 +15,10 @@ const FORBID_DEEP_IMPORT = {
 // plugins. Each may import only the @repo packages its package.json lists, so the
 // dependency direction lives in one place: the core lists none, the POS lists the
 // core, and golf lists the core and the POS (core-and-modules 2.1).
+// `packages/web` is the web apps' own shared code, and takes their rules.
 // -----
 const DOMAIN_PACKAGES = readdirSync(new URL("packages", import.meta.url), { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && !entry.name.startsWith("oxlint-"))
+  .filter((entry) => entry.isDirectory() && !entry.name.startsWith("oxlint-") && entry.name !== "web")
   .map((entry) => entry.name);
 
 const domainOverride = (folder: string): OxlintOverride => {
@@ -141,7 +142,7 @@ const MODULE_BOUNDARY_OVERRIDES: OxlintOverride[] = [
 // -----
 const WEB_APP_OVERRIDES: OxlintOverride[] = [
   {
-    files: ["apps/elise-os-web/src/**"],
+    files: ["apps/elise-os-web/src/**", "apps/elise-pos-web/src/**", "packages/web/src/**"],
     plugins: ["typescript", "unicorn", "oxc", "vitest", "promise", "node", "import", "react", "jsx-a11y"],
     rules: {
       "react/react-in-jsx-scope": "off",
@@ -166,13 +167,13 @@ const WEB_APP_OVERRIDES: OxlintOverride[] = [
   // Syncs with React Query's `onlineManager`: the network returning (React 6.2).
   // -----
   {
-    files: ["apps/elise-os-web/src/modules/terminal/hooks/use-send-on-reconnect.ts"],
+    files: ["apps/elise-pos-web/src/modules/terminal/hooks/use-send-on-reconnect.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: [FORBID_DEEP_IMPORT] }] },
   },
   // -----
   // `interface Register` is how TanStack Router's types are extended.
   // -----
-  { files: ["apps/elise-os-web/src/router.tsx"], rules: { "typescript/consistent-type-definitions": "off" } },
+  { files: ["apps/*/src/router.tsx"], rules: { "typescript/consistent-type-definitions": "off" } },
 ];
 
 export default defineConfig({

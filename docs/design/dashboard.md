@@ -20,9 +20,9 @@ Not in the first release: sales and discount reports, business days, tender batc
 
 ## 2. The app
 
-- It lives in `apps/elise-os-web` under `/dashboard`. The terminal stays at `/`.
+- It lives in `apps/elise-os-web` under `/dashboard`, and `/` redirects there. The terminal is its own app, `apps/elise-pos-web` (ADR 0040).
 - It is online only. The service worker caches no dashboard page or answer.
-- It calls the API through the app's own `/api`, with the session cookie (ADR 0010). That proxy forwards only the terminal's routes and methods today, so slice 1 adds the dashboard's.
+- It calls the API through the app's own `/api`, with the session cookie (ADR 0010). That proxy forwards only the dashboard's routes.
 - It is made for a laptop. On a phone, the daily summary, shifts and refused actions must be readable.
 - The tenant comes from the session (`PUT /me/tenant`). No page or request names it.
 - A store picker shows the stores the staff role reaches. Catalogue, prices, customers, staff and roles are tenant-wide.

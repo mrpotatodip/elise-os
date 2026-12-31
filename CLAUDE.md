@@ -7,13 +7,15 @@ elise-os: a pnpm workspace for a multi-tenant business platform that grows by mo
 - `packages/core` (`@repo/core`): the platform core: tenants, stores, parties (customers, staff; ADR 0007), audit, money, the module registry. It never names a business concept and imports no other package
 - `packages/db` (`@repo/db`): every table (ADR 0008), the migrations, `withTenant`, `createTenant` and the queries that map rows to core and module types. Tests run on pglite as `elise_app`, including the tenant isolation tests
 - `packages/contracts` (`@repo/contracts`): the Zod 4.4.3 shapes of the API's routes
-- `packages/pos` (`@repo/pos`): the POS module, built on the core. Today: the catalogue and price types, `resolvePrice`, `resolveBundle` and the setup checks (ADR 0009). Later modules go in `packages/<module>` (`@repo/golf`, `@repo/bookings`); apps go in `apps/elise-os-<thing>`, unscoped, like elise-lab
+- `packages/pos` (`@repo/pos`): the POS module, built on the core. Today: the catalogue and price types, `resolvePrice`, `resolveBundle` and the setup checks (ADR 0009). Later modules go in `packages/<module>` (`@repo/golf`, `@repo/bookings`); apps go in `apps/elise-<area>-<thing>`, unscoped, like elise-lab (`os` for the platform, `pos` for the till)
 - `packages/modules` (`@repo/modules`): the list of every module with its dependencies and permissions (ADR 0036). No routes, screens or tables
 - `packages/oxlint-anti-slop`, `packages/oxlint-effect`: generic lint rules, ported from ts-elise-lab
 - `packages/oxlint-domain`: rules for the core and every module (integer money, no clock or random source)
 - `apps/elise-pos-api`: the POS API, a Hono Worker with Effect 4: dashboard sign-in (better-auth), the tenant request pipeline (ADR 0010) and the envelope for every answer. Setup and `create-tenant` are in its `README.md`. The stack is ts-elise-lab's: `docs/adr/0004-stack-from-elise-lab.md`
-- `apps/elise-os-web`: the web app, TanStack Start on Workers. Today the terminal: install, pair and staff PIN sign-in; the dashboard comes later. It calls the API through its own `/api` over a service binding (React 3). Setup is in its `README.md`
-- `docs/standards/`: General, Core and modules, Tenancy, Database, Hono JS, React, Worker frontend, Effect, Contracts and Env are this repo's own. Shared packages is ported from ts-elise-lab and still names its files; fit it when the first code in its scope lands
+- `apps/elise-os-web`: the dashboard, TanStack Start on Workers, under `/dashboard`. Setup is in its `README.md`
+- `apps/elise-pos-web`: the terminal, TanStack Start on Workers: installed, offline-first, with staff PIN sign-in (ADR 0040). Setup is in its `README.md`
+- `packages/web` (`@repo/web`): what the two web apps share. Each calls the API through its own `/api` over a service binding (React 3)
+- `docs/standards/`: the coding standards, one file per scope (`CODING_STANDARDS.md`)
 - `GLOSSARY.md`: the domain terms, one word per thing; use them in code, docs and UI
 - `docs/design/platform.md`: the layers, what the core holds, the module list; decision in `docs/adr/0003-platform-core-and-modules.md`
 - `docs/design/pos-design.md`: the POS module design, its extension points and how golf maps onto them

@@ -28,7 +28,7 @@ A module's entry in the API's wiring file, `apps/elise-pos-api/src/wiring.ts`, c
 
 ## Terminal extension points
 
-A module's entry in the web app's wiring file, `apps/elise-os-web/src/wiring.ts`, connects these. Their shape is `TerminalModule`, in `apps/elise-os-web/src/modules/shared/utils/shared-terminal-module.ts`. The terminal is built with a set of entries, so a test adds a module of its own.
+A module's entry in the terminal's wiring file, `apps/elise-pos-web/src/wiring.ts`, connects these. Their shape is `TerminalModule`, in `apps/elise-pos-web/src/modules/shared/utils/shared-terminal-module.ts`. The terminal is built with a set of entries, so a test adds a module of its own.
 
 - **Screen** (ADR 0039): a tab beside selling, shown while the module is on. It is given the order it was opened on and can send the cashier back to sell on one. Every form of the module's is here.
 - **Summary and search:** one read-only line on the order, with a button that opens the screen, and what an order is also listed and found by.
@@ -41,7 +41,7 @@ A module's entry in the web app's wiring file, `apps/elise-os-web/src/wiring.ts`
 
 ## Dashboard extension point
 
-A module's entry in the web app's wiring file also takes its dashboard part. Its shape is `DashboardModule`, in `apps/elise-os-web/src/lib/dashboard-module.ts`.
+A module's entry in the dashboard's wiring file, `apps/elise-os-web/src/wiring.ts`, takes its dashboard part. Its shape is `DashboardModule`, in `apps/elise-os-web/src/lib/dashboard-module.ts`.
 
 - **Menu group:** the group's title, and its screens with the permissions each needs. The group is shown while the module is on and the staff member may open one of its screens. A screen that is not shown answers "Page not found" at its address.
 - **Routes:** a screen's route file is still in `apps/elise-os-web/src/routes/dashboard`, as the router builds its routes from files.

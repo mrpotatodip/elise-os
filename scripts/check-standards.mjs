@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // Rules for code that does not exist yet (the file says so at the top).
-const SKIPPED_DOCS = new Set(["docs/standards/shared-packages.md"]);
+const SKIPPED_DOCS = new Set([]);
 
 const EXAMPLES = new Set();
 

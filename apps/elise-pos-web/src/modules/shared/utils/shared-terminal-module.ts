@@ -3,8 +3,6 @@ import type { PaymentCheck } from "@repo/pos";
 import type { ComponentType, ReactNode } from "react";
 import { z } from "zod";
 
-import type { DashboardModule } from "#/lib/dashboard-module";
-
 export type TillLine = {
   readonly id: string;
   readonly skuId: string;
@@ -251,6 +249,6 @@ export type TerminalModule = {
   readonly kept?: { readonly key: string; readonly schema: z.ZodType<ModuleRecord>; readonly initial: ModuleRecord };
 };
 
-export type WebModule = { readonly terminal?: TerminalModule; readonly dashboard?: DashboardModule };
+export type WebModule = { readonly terminal?: TerminalModule };
 
 export type WebModules = Readonly<Record<string, WebModule>>;

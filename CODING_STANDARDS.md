@@ -10,8 +10,8 @@ Reviewers read [General](docs/standards/general.md) and the scope files that mat
 | [Core and modules](docs/standards/core-and-modules.md) | `packages/core` and every module (`packages/pos` and later ones): the import boundary, money, records that are never edited, time and IDs |
 | [Tenancy](docs/standards/tenancy.md) | Every table, query, migration and database connection: `tenant_id`, row-level security, database roles, isolation tests |
 | [Hono JS](docs/standards/hono.md) | Route code in the APIs (`apps/elise-pos-api`) |
-| [React](docs/standards/react.md) | The web app (`apps/elise-os-web`) on TanStack Start, Router, Query and Form |
-| [Worker frontend](docs/standards/worker-frontend.md) | The web app on Workers and installed: bindings, credentials and sessions, the service worker |
+| [React](docs/standards/react.md) | The web apps (`apps/elise-os-web`, `apps/elise-pos-web`) on TanStack Start, Router, Query and Form |
+| [Worker frontend](docs/standards/worker-frontend.md) | The web apps on Workers, and the terminal installed: bindings, credentials and sessions, the service worker |
 | [Contracts](docs/standards/contracts.md) | `packages/contracts`: Zod schemas shared by the API and the web app |
 | [Shared packages](docs/standards/shared-packages.md) | Other `packages/*` libraries with runtime code that apps import |
 | [Effect](docs/standards/effect.md) | Code written with Effect 4: effects, typed errors, the runner |

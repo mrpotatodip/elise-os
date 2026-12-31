@@ -14,16 +14,32 @@ export type PosSetup = {
   readonly counterChannelId: Id<"Channel">;
 };
 
+// -----
+// Makes only what the tenant lacks, so that a module switched on again keeps
+// its old standard list and counter channel.
+// -----
 export async function insertPosSetup(tx: Tx, tenantId: Id<"Tenant">, setup: PosSetup): Promise<void> {
-  await tx.insert(posPriceLists).values({
-    tenantId,
-    id: setup.standardPriceListId,
-    name: "Standard",
-    standard: true,
-    priority: 0,
-    days: [...PRICE_DAYS],
-  });
-  await tx.insert(posChannels).values({ tenantId, id: setup.counterChannelId, key: "counter", name: "Counter" });
+  const standard = await tx
+    .select({ standard: posPriceLists.standard })
+    .from(posPriceLists)
+    .where(and(eq(posPriceLists.tenantId, tenantId), eq(posPriceLists.standard, true)));
+  if (standard.length === 0) {
+    await tx.insert(posPriceLists).values({
+      tenantId,
+      id: setup.standardPriceListId,
+      name: "Standard",
+      standard: true,
+      priority: 0,
+      days: [...PRICE_DAYS],
+    });
+  }
+  const counter = await tx
+    .select({ key: posChannels.key })
+    .from(posChannels)
+    .where(and(eq(posChannels.tenantId, tenantId), eq(posChannels.key, "counter")));
+  if (counter.length === 0) {
+    await tx.insert(posChannels).values({ tenantId, id: setup.counterChannelId, key: "counter", name: "Counter" });
+  }
 }
 
 const toPriceListView = (row: typeof posPriceLists.$inferSelect) => {

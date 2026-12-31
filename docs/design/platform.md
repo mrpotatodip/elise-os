@@ -61,9 +61,9 @@ golf       needs pos, and may later need bookings
 
 A tenant can run with no modules, or with bookings and no POS.
 
-### Wiring (ADR 0036; built for the API's routes, sync actions and order line hooks)
+### Wiring (ADR 0036)
 
-Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them:
+Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them. Built so far: each module's setup, in `packages/db/src/module-wiring.ts`, which tenant creation and the switch-on command run for the modules they turn on; and the API's routes, sync actions and order line hooks, in `apps/elise-pos-api/src/wiring.ts` with their shapes in `packages/contracts/src/wiring/index.ts`.
 
 | Where | What a module connects |
 |---|---|
@@ -73,9 +73,9 @@ Shared code and lower modules never name a higher module. Each app, `@repo/contr
 | Dashboard | Its screens, in its own menu group. The platform core and the POS keep the task groups (Selling, Trading, People, Store) |
 | Terminal | Its parts of the slots (start an order, order details, order search) or a full screen, and its payment check |
 
-### Switching a module on or off (ADR 0036, not built)
+### Switching a module on or off (ADR 0036, off not built)
 
-Only we do this, by a developer command. The audit log records it.
+Only we do this, by a developer command (`switch-module`, in `apps/elise-pos-api/README.md`). The audit log records it.
 
 | | Refused when | Then |
 |---|---|---|

@@ -84,14 +84,21 @@ describe("the database roles", () => {
       "elise_platform INSERT tenant_modules",
       "elise_platform INSERT tenant_stores",
       "elise_platform INSERT tenants",
+      "elise_platform SELECT access_roles(id, name, permissions, tenant_id)",
       "elise_platform SELECT platform_accounts(provider_id, user_id)",
       "elise_platform SELECT platform_logins(email, id)",
       "elise_platform SELECT platform_sessions(user_id)",
       "elise_platform SELECT platform_sign_in_tries(email)",
+      "elise_platform SELECT pos_channels(key, tenant_id)",
+      "elise_platform SELECT pos_price_lists(standard, tenant_id)",
       "elise_platform SELECT pos_settings",
+      "elise_platform SELECT tenant_modules(enabled, module, tenant_id)",
       "elise_platform SELECT tenant_stores(id, tenant_id)",
+      "elise_platform SELECT tenants(id)",
+      "elise_platform UPDATE access_roles(permissions)",
       "elise_platform UPDATE platform_accounts(password, updated_at)",
       "elise_platform UPDATE pos_settings",
+      "elise_platform UPDATE tenant_modules(enabled)",
     ]);
   });
 });

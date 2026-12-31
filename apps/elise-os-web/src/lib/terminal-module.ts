@@ -2,6 +2,7 @@ import type { ModuleSyncCommandSchema, QueuedCommand, TerminalCopy } from "@repo
 import type { PaymentCheck } from "@repo/pos";
 import { z } from "zod";
 
+import type { DashboardModule } from "#/lib/dashboard-module";
 import type { WiredOrderParts } from "#/wiring";
 
 export type TillLine = {
@@ -172,6 +173,6 @@ export type TerminalModule = {
   readonly kept?: { readonly key: string; readonly schema: z.ZodType<ModuleRecord>; readonly initial: ModuleRecord };
 };
 
-export type WebModule = { readonly terminal?: TerminalModule };
+export type WebModule = { readonly terminal?: TerminalModule; readonly dashboard?: DashboardModule };
 
 export type WebModules = Readonly<Record<string, WebModule>>;

@@ -1,6 +1,6 @@
 # 0036: One module registry, and shared code that names no module
 
-**Status:** accepted, 2026-12-31. The manifest, the list (`@repo/modules`), the database package's wiring of setup and unfinished work, the server's routes, sync actions, line hooks, terminal copy parts and payment checks, the terminal's actions, order view and payment check, and switching a module on and off are built; the other wiring is not.
+**Status:** accepted, 2026-12-31. The manifest, the list (`@repo/modules`), the database package's wiring of setup and unfinished work, the server's routes, sync actions, line hooks, terminal copy parts and payment checks, the terminal's actions, order view and payment check, the dashboard's menu groups, and switching a module on and off are built; the other wiring is not.
 
 ## Decision
 
@@ -36,6 +36,13 @@ A module's entry in the web app's wiring file, `apps/elise-os-web/src/wiring.ts`
 - **Order line hook** (ADR 0037): told of added lines while the module is on. The register splits no lines, so it has no split hook.
 - **Words** for its refusal and flag codes, and the message for an external ID another order holds.
 - **A value kept on the device** between actions, such as golf's passport count.
+
+## Dashboard extension point
+
+A module's entry in the web app's wiring file also takes its dashboard part. Its shape is `DashboardModule`, in `apps/elise-os-web/src/lib/dashboard-module.ts`.
+
+- **Menu group:** the group's title, and its screens with the permissions each needs. The group is shown while the module is on and the staff member may open one of its screens. A screen that is not shown answers "Page not found" at its address.
+- **Routes:** a screen's route file is still in `apps/elise-os-web/src/routes/dashboard`, as the router builds its routes from files.
 
 ## Why
 

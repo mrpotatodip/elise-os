@@ -1,63 +1,19 @@
 import { Link } from "@tanstack/react-router";
-import {
-  BadgeDollarSign,
-  CalendarDays,
-  ChartColumn,
-  ClipboardList,
-  Clock,
-  CreditCard,
-  FileUp,
-  Flag,
-  LayoutDashboard,
-  LogOut,
-  MonitorSmartphone,
-  Package,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Repeat,
-  ShieldCheck,
-  Tag,
-  TriangleAlert,
-  UserRound,
-  Users,
-  Utensils,
-  type LucideIcon,
-} from "lucide-react";
+import { LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Repeat, type LucideIcon } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Tooltip } from "#/components/ui/tooltip";
 import { cn } from "#/lib/cn";
 
-import type { DashboardScreen } from "../utils/dashboard-navigation.ts";
-
-const ICONS = {
-  catalogue: Package,
-  "price-lists": BadgeDollarSign,
-  import: FileUp,
-  "tender-types": CreditCard,
-  "daily-summary": ChartColumn,
-  shifts: Clock,
-  "refused-actions": TriangleAlert,
-  customers: UserRound,
-  staff: Users,
-  roles: ShieldCheck,
-  terminals: MonitorSmartphone,
-  outlets: Utensils,
-  caddies: Flag,
-  "charge-types": Tag,
-  "golf-report": ClipboardList,
-  holidays: CalendarDays,
-} satisfies Record<DashboardScreen["path"], LucideIcon>;
-
-const GROUPS = ["Selling", "Trading", "People", "Store"] as const;
+import type { DashboardGroup } from "../utils/dashboard-navigation.ts";
 
 const ROW =
   "relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const ACTIVE = { className: "bg-accent text-foreground" };
 
 export type DashboardSidebarProps = {
-  readonly screens: readonly DashboardScreen[];
+  readonly groups: readonly DashboardGroup[];
   readonly collapsed: boolean;
   readonly canToggle: boolean;
   readonly onToggle: () => void;
@@ -68,7 +24,7 @@ export type DashboardSidebarProps = {
 };
 
 export function DashboardSidebar({
-  screens,
+  groups,
   collapsed,
   canToggle,
   onToggle,
@@ -87,20 +43,19 @@ export function DashboardSidebar({
     ) : (
       item
     );
-  const item = (label: string, path: DashboardScreen["path"] | "", Icon: LucideIcon) =>
-    hinted(
+  const item = (label: string, path: string, Icon: LucideIcon) => {
+    // -----
+    // Widened, as a test's module has a screen with no route of its own.
+    // -----
+    const to: string = path === "" ? "/dashboard" : `/dashboard/${path}`;
+    return hinted(
       label,
-      <Link
-        to={path === "" ? "/dashboard" : `/dashboard/${path}`}
-        activeOptions={{ exact: path === "" }}
-        activeProps={ACTIVE}
-        aria-label={label}
-        className={row}
-      >
+      <Link to={to} activeOptions={{ exact: path === "" }} activeProps={ACTIVE} aria-label={label} className={row}>
         <Icon className="size-[18px] shrink-0" />
         {collapsed ? null : label}
       </Link>,
     );
+  };
 
   return (
     <aside
@@ -128,19 +83,16 @@ export function DashboardSidebar({
 
       <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden p-0.5">
         <div className="grid gap-1">{item("Home", "", LayoutDashboard)}</div>
-        {GROUPS.map((group) => {
-          const own = screens.filter((screen) => screen.group === group);
-          return own.length === 0 ? null : (
-            <div key={group} className="grid gap-1 border-t pt-3">
-              {collapsed ? null : <p className="px-3 text-xs text-muted-foreground">{group}</p>}
-              {own.map((screen) => (
-                <div key={screen.path} className="grid">
-                  {item(screen.title, screen.path, ICONS[screen.path])}
-                </div>
-              ))}
-            </div>
-          );
-        })}
+        {groups.map((group) => (
+          <div key={group.title} className="grid gap-1 border-t pt-3">
+            {collapsed ? null : <p className="px-3 text-xs text-muted-foreground">{group.title}</p>}
+            {group.screens.map((screen) => (
+              <div key={screen.path} className="grid">
+                {item(screen.title, screen.path, screen.icon)}
+              </div>
+            ))}
+          </div>
+        ))}
       </nav>
 
       <div className="grid gap-1 border-t pt-3">

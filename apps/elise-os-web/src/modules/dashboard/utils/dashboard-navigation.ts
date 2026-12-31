@@ -1,52 +1,118 @@
-import type { ModuleName } from "@repo/modules";
+import {
+  BadgeDollarSign,
+  CalendarDays,
+  ChartColumn,
+  Clock,
+  CreditCard,
+  FileUp,
+  MonitorSmartphone,
+  Package,
+  ShieldCheck,
+  TriangleAlert,
+  UserRound,
+  Users,
+} from "lucide-react";
 
-type Screen = {
-  readonly path: string;
-  readonly title: string;
+import type { DashboardModule, DashboardPath, DashboardScreen } from "#/lib/dashboard-module";
+
+type OwnScreen = DashboardScreen & {
+  readonly path: DashboardPath;
   readonly group: "Selling" | "Trading" | "People" | "Store";
-  readonly module?: ModuleName;
-  readonly needs: readonly string[];
+  readonly module?: "pos";
 };
 
 // -----
 // Who reads each screen is `docs/design/dashboard.md` section 3. The API
-// enforces it; hiding a screen only keeps a dead end out of the way. A screen
-// with no `module` is the platform core's, and every tenant has it.
+// enforces it; hiding a screen only keeps a dead end out of the way. These are
+// the platform core's and the POS's; a screen with no `module` is the core's,
+// and every tenant has it. A module above the POS brings its own.
 // -----
-const SCREENS = [
-  { path: "catalogue", title: "Catalogue", group: "Selling", module: "pos", needs: [] },
-  { path: "price-lists", title: "Price lists", group: "Selling", module: "pos", needs: [] },
-  { path: "import", title: "CSV import", group: "Selling", module: "pos", needs: ["catalogue.manage", "price.manage"] },
-  { path: "tender-types", title: "Tender types", group: "Selling", module: "pos", needs: [] },
-  { path: "charge-types", title: "Golf charges", group: "Selling", module: "golf", needs: ["catalogue.manage"] },
-  { path: "daily-summary", title: "Daily summary", group: "Trading", module: "pos", needs: ["report.view"] },
-  { path: "shifts", title: "Shifts", group: "Trading", module: "pos", needs: ["report.view"] },
-  { path: "golf-report", title: "Golf report", group: "Trading", module: "golf", needs: ["report.view"] },
-  { path: "refused-actions", title: "Refused actions", group: "Trading", module: "pos", needs: [] },
-  { path: "customers", title: "Customers", group: "People", needs: [] },
-  { path: "staff", title: "Staff", group: "People", needs: ["staff.manage"] },
-  { path: "roles", title: "Permission roles", group: "People", needs: ["staff.manage"] },
-  { path: "caddies", title: "Caddies", group: "People", module: "golf", needs: ["caddie.manage"] },
-  { path: "terminals", title: "Terminals", group: "Store", needs: ["terminal.manage"] },
-  { path: "outlets", title: "Outlets", group: "Store", module: "golf", needs: ["terminal.manage"] },
-  { path: "holidays", title: "Holidays", group: "Store", needs: [] },
-] as const satisfies readonly Screen[];
+const SCREENS: readonly OwnScreen[] = [
+  { path: "catalogue", title: "Catalogue", group: "Selling", module: "pos", needs: [], icon: Package },
+  { path: "price-lists", title: "Price lists", group: "Selling", module: "pos", needs: [], icon: BadgeDollarSign },
+  {
+    path: "import",
+    title: "CSV import",
+    group: "Selling",
+    module: "pos",
+    needs: ["catalogue.manage", "price.manage"],
+    icon: FileUp,
+  },
+  { path: "tender-types", title: "Tender types", group: "Selling", module: "pos", needs: [], icon: CreditCard },
+  {
+    path: "daily-summary",
+    title: "Daily summary",
+    group: "Trading",
+    module: "pos",
+    needs: ["report.view"],
+    icon: ChartColumn,
+  },
+  { path: "shifts", title: "Shifts", group: "Trading", module: "pos", needs: ["report.view"], icon: Clock },
+  {
+    path: "refused-actions",
+    title: "Refused actions",
+    group: "Trading",
+    module: "pos",
+    needs: [],
+    icon: TriangleAlert,
+  },
+  { path: "customers", title: "Customers", group: "People", needs: [], icon: UserRound },
+  { path: "staff", title: "Staff", group: "People", needs: ["staff.manage"], icon: Users },
+  { path: "roles", title: "Permission roles", group: "People", needs: ["staff.manage"], icon: ShieldCheck },
+  { path: "terminals", title: "Terminals", group: "Store", needs: ["terminal.manage"], icon: MonitorSmartphone },
+  { path: "holidays", title: "Holidays", group: "Store", needs: [], icon: CalendarDays },
+];
 
-export type DashboardScreen = (typeof SCREENS)[number];
+const GROUPS = ["Selling", "Trading", "People", "Store"] as const;
 
-export const visibleScreens = (permissions: readonly string[], modules: readonly string[]): DashboardScreen[] =>
-  SCREENS.filter(
-    (screen) =>
-      (!("module" in screen) || modules.includes(screen.module)) &&
-      screen.needs.every((permission) => permissions.includes(permission)),
-  );
+export type DashboardModules = Readonly<Record<string, { readonly dashboard?: DashboardModule }>>;
 
-export const screenAt = (pathname: string) => {
-  const path = pathname.split("/")[2];
-  return SCREENS.find((screen) => screen.path === path);
+export type DashboardGroup = { readonly title: string; readonly screens: readonly DashboardScreen[] };
+
+const moduleGroups = (wired: DashboardModules) =>
+  Object.entries(wired).flatMap(([name, { dashboard }]) => (dashboard === undefined ? [] : [{ name, ...dashboard }]));
+
+const mayOpen = (screen: DashboardScreen, permissions: readonly string[]) =>
+  screen.needs.every((permission) => permissions.includes(permission));
+
+// -----
+// The task groups of the core and the POS, then one group for each module that
+// is on. A group with nothing to open is left out.
+// -----
+export const dashboardMenu = (
+  permissions: readonly string[],
+  modules: readonly string[],
+  wired: DashboardModules,
+): readonly DashboardGroup[] => {
+  const own = GROUPS.map((title) => ({
+    title,
+    screens: SCREENS.filter(
+      (screen) =>
+        screen.group === title &&
+        (screen.module === undefined || modules.includes(screen.module)) &&
+        mayOpen(screen, permissions),
+    ),
+  }));
+  const added = moduleGroups(wired)
+    .filter((group) => modules.includes(group.name))
+    .map(({ title, screens }) => ({ title, screens: screens.filter((screen) => mayOpen(screen, permissions)) }));
+  return [...own, ...added].filter((group) => group.screens.length > 0);
 };
 
-export const mayOpenScreen = (pathname: string, permissions: readonly string[], modules: readonly string[]) => {
+export const screenAt = (pathname: string, wired: DashboardModules) => {
   const path = pathname.split("/")[2];
-  return !path || visibleScreens(permissions, modules).some((screen) => screen.path === path);
+  return [...SCREENS, ...moduleGroups(wired).flatMap((group) => group.screens)].find((screen) => screen.path === path);
+};
+
+export const mayOpenScreen = (
+  pathname: string,
+  permissions: readonly string[],
+  modules: readonly string[],
+  wired: DashboardModules,
+) => {
+  const path = pathname.split("/")[2];
+  return (
+    !path ||
+    dashboardMenu(permissions, modules, wired).some((group) => group.screens.some((screen) => screen.path === path))
+  );
 };

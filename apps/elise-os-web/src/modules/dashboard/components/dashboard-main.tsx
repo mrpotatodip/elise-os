@@ -4,6 +4,7 @@ import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 
 import { useDashboardMe } from "../hooks/use-dashboard.ts";
+import type { DashboardModules } from "../utils/dashboard-navigation.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardAuthPage } from "./dashboard-auth-page.tsx";
 import { DashboardFrame } from "./dashboard-frame.tsx";
@@ -13,18 +14,23 @@ import { DashboardTenantPick } from "./dashboard-tenant-pick.tsx";
 
 export type DashboardMainProps = {
   readonly send: typeof fetch;
+  // -----
+  // The modules' screens. The route passes the web app's set: the dashboard does
+  // not import the wiring, which imports modules that import the dashboard.
+  // -----
+  readonly wired: DashboardModules;
   readonly children: ReactNode;
 };
 
-export function DashboardMain({ send, children }: DashboardMainProps) {
+export function DashboardMain({ send, wired, children }: DashboardMainProps) {
   return (
     <DashboardProvider send={send}>
-      <DashboardGate>{children}</DashboardGate>
+      <DashboardGate wired={wired}>{children}</DashboardGate>
     </DashboardProvider>
   );
 }
 
-function DashboardGate({ children }: { readonly children: ReactNode }) {
+function DashboardGate({ wired, children }: { readonly wired: DashboardModules; readonly children: ReactNode }) {
   const me = useDashboardMe();
   const [switching, setSwitching] = useState(false);
 
@@ -48,7 +54,13 @@ function DashboardGate({ children }: { readonly children: ReactNode }) {
     return <DashboardTenantPick me={me.data} onPicked={() => setSwitching(false)} />;
   }
   return (
-    <DashboardFrame key={tenantId} me={me.data} tenantId={tenantId} onSwitchTenant={() => setSwitching(true)}>
+    <DashboardFrame
+      key={tenantId}
+      me={me.data}
+      tenantId={tenantId}
+      onSwitchTenant={() => setSwitching(true)}
+      wired={wired}
+    >
       {children}
     </DashboardFrame>
   );

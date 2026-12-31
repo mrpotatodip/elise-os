@@ -64,6 +64,40 @@ export async function switchModuleOn<Database extends Db>(
   });
 }
 
+export type SwitchOff = {
+  readonly tenantId: Id<"Tenant">;
+  readonly module: string;
+};
+
+export async function switchModuleOff<Database extends Db>(
+  db: Database,
+  { tenantId, module }: SwitchOff,
+  modules: DbModules = DB_MODULES,
+): Promise<void> {
+  const target = modules[module];
+  if (target === undefined) throw new Error(`there is no module ${module}`);
+  // SAFETY: the name is a key of the set, and the tenant_modules_module check refuses any other.
+  const name = module as ModuleName;
+  await withPlatform(db, async (tx) => {
+    const refused = `Cannot switch ${module} off`;
+    const [tenant] = await tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, tenantId));
+    if (tenant === undefined) throw new Error(`${refused}: there is no tenant ${tenantId}`);
+    const on: readonly string[] = await listOnModules(tx, tenantId);
+    if (!on.includes(module)) return;
+    const stayingOn = Object.values(modules)
+      .map((each) => each.manifest)
+      .filter((manifest) => manifest.name !== module && on.includes(manifest.name));
+    const problems = moduleListProblems(stayingOn);
+    if (problems.length > 0) throw new Error(`${refused}: ${problems.join("; ")}`);
+    const work = await target.unfinished(tx, tenantId);
+    if (work.length > 0) throw new Error(`${refused}: finish this first: ${work.join("; ")}`);
+    await tx
+      .update(tenantModules)
+      .set({ enabled: false })
+      .where(and(eq(tenantModules.tenantId, tenantId), eq(tenantModules.module, name)));
+  });
+}
+
 function needsProblems(on: readonly string[], module: string, modules: DbModules): string[] {
   const after = Object.values(modules)
     .map((each) => each.manifest)

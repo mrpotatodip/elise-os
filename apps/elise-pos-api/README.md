@@ -49,6 +49,19 @@ pnpm --filter elise-pos-api switch-module on \
 
 The module's setup runs in the same transaction and makes only what the tenant lacks, so a module that was off before finds its old data. Repeating the command changes nothing. The switch is in the tenant's audit log.
 
+## Switching a module off
+
+```bash
+pnpm --filter elise-pos-api switch-module off \
+  --tenant 0190f3a2-7c4e-7b1a-9c2d-000100000000 --module golf
+```
+
+It is refused while a module that is on needs this one, such as `pos` while `golf` is on. It is also refused while the module has unfinished work, which the refusal lists: for `pos`, an open order or an open shift; for `golf`, an open passport, a round that has not ended or a locker key that is out. There is no way to force it. A refusal writes nothing.
+
+The module's routes then answer `MODULE_OFF`. Its data is kept, and its permissions stay in the roles with no effect until it is on again. Repeating the command changes nothing. The switch is in the tenant's audit log.
+
+Run it while the tenant is not trading: work started during the command is not seen by the check. An action still queued on an offline terminal becomes a refused action when the terminal syncs.
+
 ## Resetting a password
 
 `PLATFORM_DATABASE_URL` and `NEW_PASSWORD` (12 characters or more) come from the environment.

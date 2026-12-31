@@ -5,10 +5,21 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTenant } from "../create-tenant.ts";
 import { DB_MODULES, type DbModule } from "../module-wiring.ts";
 import { staffAccess } from "../modules.ts";
-import { accessRoles, auditLog, posChannels, posPriceLists, tenantModules } from "../schema/index.ts";
-import { switchModuleOn } from "../switch-module.ts";
+import {
+  accessRoles,
+  auditLog,
+  golfLockerKeys,
+  golfPassports,
+  golfRounds,
+  posChannels,
+  posOrders,
+  posPriceLists,
+  posShifts,
+  tenantModules,
+} from "../schema/index.ts";
+import { switchModuleOff, switchModuleOn } from "../switch-module.ts";
 import { newTenant } from "./new-tenant.ts";
-import { idFor } from "./seed.ts";
+import { idFor, seedTenant } from "./seed.ts";
 import { openTestDb, type TestDb } from "./test-db.ts";
 
 let test: TestDb;
@@ -43,6 +54,7 @@ const fakeWith = (setup: DbModule["setup"]) => ({
   fake: {
     manifest: { name: "fake", needs: ["pos"], permissions: ["tee.book"], labels: { "tee.book": "Book a tee time" } },
     setup,
+    unfinished: () => Promise.resolve([]),
   },
 });
 
@@ -150,5 +162,110 @@ describe("switchModuleOn", () => {
     await expect(
       switchModuleOn(test.db, { tenantId: newTenant(12).tenantId, module: "pos", role: "Manager", pos }),
     ).rejects.toThrow(`Cannot switch pos on: there is no tenant ${newTenant(12).tenantId}`);
+  });
+});
+
+describe("switchModuleOff", () => {
+  it("turns the module off and leaves its permissions in the roles", async () => {
+    const tenant = await tenantWith(20, ["pos", "golf"]);
+    const before = await accessOf(tenant);
+    await switchModuleOff(test.db, { tenantId: tenant.tenantId, module: "golf" });
+    expect(await accessOf(tenant)).toEqual({ ...before, modules: ["pos"] });
+  });
+
+  it("refuses while a module that is on needs it, names that module and writes nothing", async () => {
+    const tenant = await tenantWith(21, ["pos", "golf"]);
+    const written = await auditOf(tenant.tenantId);
+    await expect(switchModuleOff(test.db, { tenantId: tenant.tenantId, module: "pos" })).rejects.toThrow(
+      "Cannot switch pos off: golf needs pos, which is not listed",
+    );
+    expect((await accessOf(tenant)).modules).toEqual(["golf", "pos"]);
+    expect(await auditOf(tenant.tenantId)).toEqual(written);
+  });
+
+  it("changes nothing when it is repeated", async () => {
+    const tenant = await tenantWith(22, ["pos", "golf"]);
+    await switchModuleOff(test.db, { tenantId: tenant.tenantId, module: "golf" });
+    const written = await auditOf(tenant.tenantId);
+    await switchModuleOff(test.db, { tenantId: tenant.tenantId, module: "golf" });
+    expect(await auditOf(tenant.tenantId)).toEqual(written);
+  });
+
+  it("records the switch in the tenant's audit log and leaves another tenant as it was", async () => {
+    const other = await tenantWith(23, ["pos", "golf"]);
+    const tenant = await tenantWith(24, ["pos", "golf"]);
+    const access = await accessOf(other);
+    const written = await auditOf(other.tenantId);
+    await switchModuleOff(test.db, { tenantId: tenant.tenantId, module: "golf" });
+    expect(await auditOf(tenant.tenantId)).toContainEqual(
+      expect.objectContaining({
+        tableName: "tenant_modules",
+        action: "update",
+        after: { tenant_id: tenant.tenantId, module: "golf", enabled: false },
+      }),
+    );
+    expect(await accessOf(other)).toEqual(access);
+    expect(await auditOf(other.tenantId)).toEqual(written);
+  });
+
+  it("refuses POS while an order or a shift is open, and lists both", async () => {
+    const { tenantId, storeId, staffId } = await seedTenant(test, 40);
+    await test.db.insert(posShifts).values({
+      tenantId,
+      id: idFor<"Shift">(40, 90),
+      storeId,
+      terminalId: idFor<"Terminal">(40, 24),
+      openedBy: staffId,
+      openingFloat: 0,
+      openedAt: new Date("2027-01-15T00:00:00Z"),
+    });
+    await expect(switchModuleOff(test.db, { tenantId, module: "pos" })).rejects.toThrow(
+      "Cannot switch pos off: finish this first: open order FD1-00001; open shift on terminal FD1",
+    );
+    expect(await test.db.select().from(tenantModules).where(eq(tenantModules.tenantId, tenantId))).toEqual([
+      { tenantId, module: "pos", enabled: true },
+    ]);
+  });
+
+  it("refuses golf with its unfinished work listed, and switches it off once that is done", async () => {
+    const { tenantId, staffId } = await seedTenant(test, 41);
+    await test.db.insert(tenantModules).values({ tenantId, module: "golf" });
+    const off = () => switchModuleOff(test.db, { tenantId, module: "golf" });
+    const refused = "Cannot switch golf off: finish this first: ";
+    await expect(off()).rejects.toThrow(
+      new Error(
+        `${refused}open passport 270114-FD1-001; round of passport 270114-FD1-001 has not ended; locker key 12 is out`,
+      ),
+    );
+
+    await test.db.update(posOrders).set({ status: "paid" }).where(eq(posOrders.tenantId, tenantId));
+    await test.db.update(golfRounds).set({ state: "started" }).where(eq(golfRounds.tenantId, tenantId));
+    await expect(off()).rejects.toThrow(
+      new Error(`${refused}round of passport 270114-FD1-001 has not ended; locker key 12 is out`),
+    );
+
+    await test.db.update(golfRounds).set({ state: "finished" }).where(eq(golfRounds.tenantId, tenantId));
+    await expect(off()).rejects.toThrow(new Error(`${refused}locker key 12 is out`));
+
+    await test.db
+      .update(golfLockerKeys)
+      .set({ status: "returned", closedBy: staffId, closedAt: new Date("2027-01-14T05:00:00Z") })
+      .where(eq(golfLockerKeys.tenantId, tenantId));
+    await off();
+    expect(await test.db.select().from(golfPassports).where(eq(golfPassports.tenantId, tenantId))).toHaveLength(1);
+    expect(await test.db.select().from(golfRounds).where(eq(golfRounds.tenantId, tenantId))).toHaveLength(1);
+    expect(await test.db.select().from(tenantModules).where(eq(tenantModules.tenantId, tenantId))).toContainEqual({
+      tenantId,
+      module: "golf",
+      enabled: false,
+    });
+  });
+
+  it("refuses a tenant and a module it does not know", async () => {
+    const tenantId = newTenant(25).tenantId;
+    await expect(switchModuleOff(test.db, { tenantId, module: "pos" })).rejects.toThrow(
+      `Cannot switch pos off: there is no tenant ${tenantId}`,
+    );
+    await expect(switchModuleOff(test.db, { tenantId, module: "spa" })).rejects.toThrow("there is no module spa");
   });
 });

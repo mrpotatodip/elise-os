@@ -85,6 +85,35 @@ export function listActivePassports(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<
     .orderBy(asc(golfPassports.number));
 }
 
+// -----
+// What keeps golf from being switched off, at any store of the tenant. It runs
+// as elise_platform, so each query names the tenant.
+// -----
+export async function listUnfinishedGolfWork(tx: Tx, tenantId: Id<"Tenant">): Promise<string[]> {
+  const passports = await tx
+    .select({ number: golfPassports.number, order: posOrders.status, round: golfRounds.state })
+    .from(golfPassports)
+    .innerJoin(posOrders, and(eq(posOrders.tenantId, golfPassports.tenantId), eq(posOrders.id, golfPassports.orderId)))
+    .innerJoin(
+      golfRounds,
+      and(eq(golfRounds.tenantId, golfPassports.tenantId), eq(golfRounds.orderId, golfPassports.orderId)),
+    )
+    .where(and(eq(golfPassports.tenantId, tenantId), or(eq(posOrders.status, "open"), roundUnderway)))
+    .orderBy(asc(golfPassports.number));
+  const keys = await tx
+    .select({ keyNumber: golfLockerKeys.keyNumber })
+    .from(golfLockerKeys)
+    .where(and(eq(golfLockerKeys.tenantId, tenantId), eq(golfLockerKeys.status, "out")))
+    .orderBy(asc(golfLockerKeys.keyNumber));
+  const open = passports.filter((passport) => passport.order === "open");
+  const underway = passports.filter((passport) => passport.round === "checked_in" || passport.round === "started");
+  return [
+    ...open.map((passport) => `open passport ${passport.number}`),
+    ...underway.map((passport) => `round of passport ${passport.number} has not ended`),
+    ...keys.map((key) => `locker key ${key.keyNumber} is out`),
+  ];
+}
+
 export async function setRoundCaddie(tx: Tx, tenantId: Id<"Tenant">, orderId: string, caddieId: string) {
   await tx
     .update(golfRounds)

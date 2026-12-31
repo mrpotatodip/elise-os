@@ -13,6 +13,10 @@ describe("the arguments of switch-module", () => {
     });
   });
 
+  it("take a switch off with no role", () => {
+    expect(SwitchModuleArgsSchema.parse({ ...args, direction: "off" })).toEqual({ ...args, direction: "off" });
+  });
+
   it("refuse a module or a direction they do not know", () => {
     expect(SwitchModuleArgsSchema.safeParse({ ...args, direction: "on", module: "spa" }).success).toBe(false);
     expect(SwitchModuleArgsSchema.safeParse({ ...args, direction: "up" }).success).toBe(false);

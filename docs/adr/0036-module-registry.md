@@ -1,6 +1,6 @@
 # 0036: One module registry, and shared code that names no module
 
-**Status:** accepted, 2026-12-31. The manifest, the list (`@repo/modules`) the database package's wiring of setup and switching a module on are built; the other wiring and switching off are not.
+**Status:** accepted, 2026-12-31. The manifest, the list (`@repo/modules`) the database package's wiring of setup and unfinished work, and switching a module on and off, are built; the other wiring is not.
 
 ## Decision
 

@@ -112,6 +112,7 @@ describe("createTenant", () => {
         setup: async (_tx: Tx, tenantId: string) => {
           ran.push(tenantId);
         },
+        unfinished: () => Promise.resolve([]),
       },
     };
     const created = async (serial: number, on: string[]) => {

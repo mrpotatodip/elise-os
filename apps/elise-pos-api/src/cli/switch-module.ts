@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 
 import { parseId } from "@repo/core";
-import { onConnection, switchModuleOn } from "@repo/db";
+import { onConnection, switchModuleOff, switchModuleOn } from "@repo/db";
 import { z } from "zod";
 
 import { newId } from "../lib/new-id.ts";
@@ -22,13 +22,17 @@ const { values, positionals } = parseArgs({
 const args = SwitchModuleArgsSchema.parse({ ...values, direction: positionals[0] });
 const env = EnvSchema.parse(process.env);
 
+const tenantId = parseId<"Tenant">(args.tenant);
+
 await onConnection(env.PLATFORM_DATABASE_URL, (db) =>
-  switchModuleOn(db, {
-    tenantId: parseId<"Tenant">(args.tenant),
-    module: args.module,
-    role: args.role,
-    pos: { standardPriceListId: newId<"PriceList">(), counterChannelId: newId<"Channel">() },
-  }),
+  args.direction === "off"
+    ? switchModuleOff(db, { tenantId, module: args.module })
+    : switchModuleOn(db, {
+        tenantId,
+        module: args.module,
+        role: args.role,
+        pos: { standardPriceListId: newId<"PriceList">(), counterChannelId: newId<"Channel">() },
+      }),
 );
 
-process.stdout.write(`Switched ${args.module} on for tenant ${args.tenant}\n`);
+process.stdout.write(`Switched ${args.module} ${args.direction} for tenant ${args.tenant}\n`);

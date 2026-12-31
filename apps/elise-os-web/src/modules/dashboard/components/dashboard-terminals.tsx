@@ -10,13 +10,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
 import { useDashboardTerminals } from "../hooks/use-dashboard-terminals.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
+import { DashboardNoStore } from "./dashboard-no-store.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardTerminalDialog } from "./dashboard-terminal-dialog.tsx";
 import { DashboardTerminalRevokeDialog } from "./dashboard-terminal-revoke-dialog.tsx";
 
 export function DashboardTerminals() {
   const store = useDashboardStore();
-  if (store === null) return <DashboardPageHeader title="Terminals" description="No store to show yet." />;
+  if (store === null) return <DashboardNoStore title="Terminals" hint="No store to show yet." />;
   return <StoreTerminals key={store.id} store={store} />;
 }
 
@@ -74,7 +75,7 @@ function StoreTerminals({ store }: { readonly store: StoreListItem }) {
       </Card>
       {adding ? <DashboardTerminalDialog store={store} onClose={() => setAdding(false)} /> : null}
       {revoking === undefined ? null : (
-        <DashboardTerminalRevokeDialog storeId={store.id} terminal={revoking} onClose={() => setRevoking(undefined)} />
+        <DashboardTerminalRevokeDialog store={store} terminal={revoking} onClose={() => setRevoking(undefined)} />
       )}
     </>
   );

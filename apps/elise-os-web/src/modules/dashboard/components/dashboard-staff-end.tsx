@@ -1,7 +1,7 @@
 import type { StaffListItem } from "@repo/contracts";
 
 import { useDashboardStaffActions } from "../hooks/use-dashboard-staff-actions.ts";
-import { DashboardStaffDialog } from "./dashboard-staff-dialog.tsx";
+import { DashboardConfirmDialog } from "./dashboard-confirm-dialog.tsx";
 
 export type DashboardStaffEndProps = {
   readonly staff: StaffListItem;
@@ -11,13 +11,13 @@ export type DashboardStaffEndProps = {
 export function DashboardStaffEnd({ staff, onClose }: DashboardStaffEndProps) {
   const { endStaff } = useDashboardStaffActions();
   return (
-    <DashboardStaffDialog
+    <DashboardConfirmDialog
       title={`End ${staff.name}'s staff role?`}
       description="They lose access now and their staff PIN is removed. An ended role cannot be reopened."
       action="End staff role"
       pending={endStaff.isPending}
       error={endStaff.error}
-      onSubmit={() => endStaff.mutate(staff.id, { onSuccess: onClose })}
+      onConfirm={() => endStaff.mutate(staff.id, { onSuccess: onClose })}
       onClose={onClose}
     />
   );

@@ -8,7 +8,7 @@ import { Input } from "#/components/ui/input";
 import { useDashboardStaffActions } from "../hooks/use-dashboard-staff-actions.ts";
 import { useDashboardMe } from "../hooks/use-dashboard.ts";
 import { DashboardStaffAddFormSchema, type DashboardStaffAddForm } from "../schemas/dashboard-staff-form.ts";
-import { DashboardStaffDialog } from "./dashboard-staff-dialog.tsx";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardStaffPinField } from "./dashboard-staff-pin-field.tsx";
 import { DashboardStaffRoleField } from "./dashboard-staff-role-field.tsx";
 import { DashboardStaffStoresField } from "./dashboard-staff-stores-field.tsx";
@@ -29,7 +29,7 @@ export function DashboardStaffAdd({ stores, onClose }: DashboardStaffAddProps) {
     onSubmit: ({ value }) => addStaff.mutate({ ...value, name: value.name.trim() }, { onSuccess: onClose }),
   });
   return (
-    <DashboardStaffDialog
+    <DashboardFormDialog
       title="Add staff"
       description="A new person with a staff PIN for the terminals."
       action="Add staff"
@@ -85,6 +85,6 @@ export function DashboardStaffAdd({ stores, onClose }: DashboardStaffAddProps) {
           />
         )}
       </form.Field>
-    </DashboardStaffDialog>
+    </DashboardFormDialog>
   );
 }

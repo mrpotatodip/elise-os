@@ -7,7 +7,7 @@ import {
   DashboardCustomerDetailsFormSchema,
   type DashboardCustomerDetailsForm,
 } from "../schemas/dashboard-customer-forms.ts";
-import { DashboardStaffDialog } from "./dashboard-staff-dialog.tsx";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 export type DashboardCustomerDetailsProps = { readonly party: Party; readonly onClose: () => void };
@@ -54,7 +54,7 @@ export function DashboardCustomerDetails({ party, onClose }: DashboardCustomerDe
     },
   });
   return (
-    <DashboardStaffDialog
+    <DashboardFormDialog
       title="Edit details"
       description="The name shown in searches, and the names on record."
       action="Save"
@@ -77,6 +77,6 @@ export function DashboardCustomerDetails({ party, onClose }: DashboardCustomerDe
           )}
         </form.Field>
       ))}
-    </DashboardStaffDialog>
+    </DashboardFormDialog>
   );
 }

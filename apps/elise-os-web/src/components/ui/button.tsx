@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "#/lib/cn";
 
-const buttonVariants = cva(
+export const buttonVariants = cva(
   "inline-flex touch-manipulation select-none items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,transform] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:pointer-events-none disabled:opacity-40",
   {
     variants: {
@@ -11,6 +11,7 @@ const buttonVariants = cva(
         primary: "bg-primary text-primary-foreground hover:bg-primary/90",
         secondary: "border border-border bg-card text-foreground hover:bg-muted",
         ghost: "text-muted-foreground hover:bg-muted",
+        destructive: "bg-destructive text-primary-foreground hover:bg-destructive/90",
       },
       size: {
         default: "min-h-12 px-5 text-base",
@@ -21,6 +22,7 @@ const buttonVariants = cva(
         icon: "size-8 shrink-0",
       },
     },
+    compoundVariants: [{ variant: "secondary", size: ["compact", "large"], className: "border-input" }],
     defaultVariants: { variant: "primary", size: "default" },
   },
 );

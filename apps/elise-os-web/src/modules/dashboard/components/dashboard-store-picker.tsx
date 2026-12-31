@@ -32,18 +32,23 @@ export function DashboardStorePicker({ stores, error, selected, onSelect, onRetr
   }
   if (stores.length === 0) return <p className="text-sm text-muted-foreground">No store</p>;
   return (
-    <Select
-      aria-label="Store"
-      density="compact"
-      className="w-56"
-      value={selected}
-      onChange={(event) => onSelect(event.target.value)}
-    >
-      {stores.map((store) => (
-        <option key={store.id} value={store.id}>
-          {store.name}
-        </option>
-      ))}
-    </Select>
+    <div className="flex items-center gap-3">
+      <span aria-hidden className="text-sm text-muted-foreground">
+        Store
+      </span>
+      <Select
+        aria-label="Store"
+        density="compact"
+        className="w-56"
+        value={selected}
+        onChange={(event) => onSelect(event.target.value)}
+      >
+        {stores.map((store) => (
+          <option key={store.id} value={store.id}>
+            {store.name}
+          </option>
+        ))}
+      </Select>
+    </div>
   );
 }

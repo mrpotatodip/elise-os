@@ -3,6 +3,7 @@ export * from "./components/golf-caddie-select.tsx";
 export * from "./components/golf-caddies.tsx";
 export * from "./components/golf-charge-types.tsx";
 export * from "./components/golf-daily-report.tsx";
+export * from "./components/golf-today.tsx";
 export * from "./utils/golf-dashboard.ts";
 export * from "./components/golf-locker-key.tsx";
 export * from "./components/golf-outlets.tsx";

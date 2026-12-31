@@ -8,6 +8,14 @@ export const minutesOf = (time: string) => {
 export const timeOf = (minutes: number) => `${pad((minutes - (minutes % 60)) / 60)}:${pad(minutes % 60)}`;
 
 // -----
+// An instant as a `datetime-local` value on the store's clock.
+// -----
+export const storeLocal = (instant: number, timeZone: string) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone, dateStyle: "short", timeStyle: "short" })
+    .format(instant)
+    .replace(" ", "T");
+
+// -----
 // `local` is a `datetime-local` value, read on the store's clock, not on the
 // browser's: it gets the offset that time zone has then.
 // -----

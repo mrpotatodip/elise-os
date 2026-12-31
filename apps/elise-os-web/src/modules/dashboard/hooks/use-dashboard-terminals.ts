@@ -25,11 +25,13 @@ export function useDashboardTerminalActions(storeId: string) {
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: dashboardTerminalKeys.list(tenantId, storeId) });
 
   const addTerminal = useMutation({
+    meta: { silent: true },
     mutationFn: (body: CreateTerminalBody) => api.terminals.add(body),
     gcTime: 0,
     onSuccess,
   });
   const revokeTerminal = useMutation({
+    meta: { silent: true },
     mutationFn: (terminalId: string) => api.terminals.revoke(terminalId),
     onSuccess,
   });

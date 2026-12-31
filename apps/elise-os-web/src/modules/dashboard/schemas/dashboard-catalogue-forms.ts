@@ -2,10 +2,12 @@ import { z } from "zod";
 
 import { BundlePricingSchema, CustomerRuleSchema } from "@repo/contracts";
 
+import { parseAmount } from "#/lib/money";
+
 export const DashboardCategoryFormSchema = z.object({ name: z.string().trim().min(1, "Enter a name") });
 
 export const DashboardTaxClassFormSchema = z.object({
-  key: z.string().trim().min(1, "Enter a key"),
+  key: z.string(),
   name: z.string().trim().min(1, "Enter a name"),
 });
 
@@ -23,6 +25,12 @@ export const DashboardSkuFormSchema = z.object({
   soldAlone: z.boolean(),
   openPrice: z.boolean(),
   customerRule: CustomerRuleSchema,
+  // -----
+  // The Standard list's price of a new SKU, if it is typed here.
+  // -----
+  price: z
+    .string()
+    .refine((text) => text.trim() === "" || parseAmount(text) !== null, "Enter an amount such as 150.00"),
 });
 
 const count = (min: number, message: string) =>

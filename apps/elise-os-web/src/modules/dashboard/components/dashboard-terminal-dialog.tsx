@@ -1,14 +1,11 @@
 import { useForm } from "@tanstack/react-form";
 
-import type { CreatedTerminal, StoreListItem } from "@repo/contracts";
-
-import { Alert } from "#/components/ui/alert";
-import { Button } from "#/components/ui/button";
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "#/components/ui/dialog";
+import type { StoreListItem } from "@repo/contracts";
 
 import { useDashboardTerminalActions } from "../hooks/use-dashboard-terminals.ts";
 import { DashboardTerminalFormSchema } from "../schemas/dashboard-terminal-form.ts";
-import { dashboardProblem } from "../utils/dashboard-problems.ts";
+import { formatMoment } from "../utils/dashboard-moments.ts";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 export type DashboardTerminalDialogProps = {
@@ -27,66 +24,43 @@ export function DashboardTerminalDialog({ store, onClose }: DashboardTerminalDia
     validators: { onSubmit: DashboardTerminalFormSchema },
     onSubmit: ({ value }) => addTerminal.mutate({ storeId: store.id, code: value.code }),
   });
+  const made = addTerminal.data;
+  if (made !== undefined) {
+    return (
+      <DashboardFormDialog
+        title="Pairing code"
+        description={`Enter this code on the tablet for terminal ${made.code} at ${store.name} before ${formatMoment(made.pairingExpiresAt, store.timezone)}. It is shown only now.`}
+        action="Done"
+        cancel={null}
+        keepOpen
+        onSubmit={onClose}
+        onClose={onClose}
+      >
+        <p className="text-center font-mono text-3xl font-semibold tracking-widest">{made.pairingCode}</p>
+      </DashboardFormDialog>
+    );
+  }
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{addTerminal.data === undefined ? "Add terminal" : "Pairing code"}</DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          {addTerminal.data === undefined ? (
-            <form
-              noValidate
-              className="grid gap-5"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void form.handleSubmit();
-              }}
-            >
-              <form.Field name="code">
-                {(field) => (
-                  <DashboardTextField
-                    id="terminal-code"
-                    label="Terminal code, such as FD1. It starts every order number."
-                    value={field.state.value}
-                    message={field.state.meta.errors[0]?.message}
-                    onChange={field.handleChange}
-                  />
-                )}
-              </form.Field>
-              {addTerminal.error === null ? null : <Alert>{dashboardProblem(addTerminal.error)}</Alert>}
-              <Button type="submit" size="large" disabled={addTerminal.isPending}>
-                {addTerminal.isPending ? "Please wait…" : "Add terminal"}
-              </Button>
-            </form>
-          ) : (
-            <PairingCode terminal={addTerminal.data} timeZone={store.timezone} onDone={onClose} />
-          )}
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-type PairingCodeProps = {
-  readonly terminal: CreatedTerminal;
-  readonly timeZone: string;
-  readonly onDone: () => void;
-};
-
-function PairingCode({ terminal, timeZone, onDone }: PairingCodeProps) {
-  const expires = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone }).format(
-    new Date(terminal.pairingExpiresAt),
-  );
-  return (
-    <div className="grid gap-4">
-      <p className="text-center font-mono text-3xl font-semibold tracking-widest">{terminal.pairingCode}</p>
-      <p className="text-sm text-muted-foreground">
-        Enter this code on the tablet for terminal {terminal.code} before {expires}. It is shown only now.
-      </p>
-      <Button size="large" onClick={onDone}>
-        Done
-      </Button>
-    </div>
+    <DashboardFormDialog
+      title="Add terminal"
+      description={`A tablet that sells at ${store.name}.`}
+      action="Add terminal"
+      pending={addTerminal.isPending}
+      error={addTerminal.error}
+      onSubmit={() => void form.handleSubmit()}
+      onClose={onClose}
+    >
+      <form.Field name="code">
+        {(field) => (
+          <DashboardTextField
+            id="terminal-code"
+            label="Terminal code, such as FD1. It starts every order number."
+            value={field.state.value}
+            message={field.state.meta.errors[0]?.message}
+            onChange={field.handleChange}
+          />
+        )}
+      </form.Field>
+    </DashboardFormDialog>
   );
 }

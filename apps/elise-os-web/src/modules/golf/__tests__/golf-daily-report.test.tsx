@@ -54,9 +54,9 @@ describe("the golf daily report", () => {
     const passports = await section("Passports");
     expect(passports.getByRole("row", { name: /270115-FD1-001 A-77 Pat Player Paid Cora Dina/u })).toBeTruthy();
     expect((await section("Rounds not ended")).getByRole("row", { name: /A-77 Pat Player Started/u })).toBeTruthy();
-    expect(await (await section("Caddie fees")).findByRole("row", { name: /No caddie PHP 1500\.00/u })).toBeTruthy();
+    expect(await (await section("Caddie fees")).findByRole("row", { name: /No caddie PHP 1,500\.00/u })).toBeTruthy();
     expect(
-      await (await section("Sales by outlet")).findByRole("row", { name: /No outlet PHP 2000\.00/u }),
+      await (await section("Sales by outlet")).findByRole("row", { name: /No outlet PHP 2,000\.00/u }),
     ).toBeTruthy();
   });
 });

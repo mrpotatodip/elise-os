@@ -42,12 +42,21 @@
    too, and the terminal keeps its own.
    ----- */
 :root:has([data-app="dashboard"]) {
+  /* A control's border and the focus ring stay at least 3:1 on every surface. */
+  --input: oklch(0.62 0.012 258);
+  --ring: oklch(0.45 0.05 258);
   --radius-md: 0.625rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
   --raised: inset 0 1px 0 oklch(1 0 0 / 0.9), 0 1px 2px oklch(0 0 0 / 0.08), 0 18px 38px -16px oklch(0 0 0 / 0.28);
+  /* The elise-lab dashboard's font stacks: system fonts only, no web fonts. */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
   & body {
+    font-feature-settings: "cv11", "ss01";
     background-image: radial-gradient(70rem 26rem at 78% -12%, oklch(1 0 0 / 0.6), transparent 70%);
     background-repeat: no-repeat;
     min-height: 100svh;

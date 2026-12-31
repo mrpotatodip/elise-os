@@ -1,5 +1,4 @@
 import { useForm } from "@tanstack/react-form";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import type { QuoteQuery } from "@repo/contracts";
@@ -17,7 +16,9 @@ import { useDashboardStores, useDashboardTenantId } from "../hooks/use-dashboard
 import { DashboardPriceCheckFormSchema, type DashboardPriceCheckForm } from "../schemas/dashboard-price-forms.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { dashboardSkuOptions } from "../utils/dashboard-sku-options.ts";
-import { storeMoment } from "../utils/dashboard-time.ts";
+import { storeLocal, storeMoment } from "../utils/dashboard-time.ts";
+import { DashboardBreadcrumb } from "./dashboard-breadcrumb.tsx";
+import { DashboardSkuField } from "./dashboard-sku-field.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
@@ -38,10 +39,11 @@ export function DashboardPriceCheck() {
   const money = useDashboardMoney();
   const [query, setQuery] = useState<QuoteQuery>();
   const quote = useDashboardQuote(query);
+  const [openedAt] = useState(() => Date.now());
   const defaults: DashboardPriceCheckForm = {
     skuId: "",
     storeId: picked?.id ?? "",
-    soldAt: "",
+    soldAt: picked === null ? "" : storeLocal(openedAt, picked.timezone),
     customerGroupId: "",
     channelId: "",
   };
@@ -61,7 +63,6 @@ export function DashboardPriceCheck() {
     },
   });
   const selects = [
-    { name: "skuId", label: "SKU", options: dashboardSkuOptions(products.data) },
     {
       name: "storeId",
       label: "Store",
@@ -76,9 +77,7 @@ export function DashboardPriceCheck() {
 
   return (
     <>
-      <Link to="/dashboard/price-lists" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-        Back to price lists
-      </Link>
+      <DashboardBreadcrumb parent="Price lists" to="/dashboard/price-lists" current="Price check" />
       <DashboardPageHeader title="Price check" description="What a SKU costs at a store and time." />
       <Card>
         <form
@@ -94,6 +93,18 @@ export function DashboardPriceCheck() {
               <DashboardLoadState error={products.error} onRetry={() => void products.refetch()} />
             </div>
           ) : null}
+          <form.Field name="skuId">
+            {(field) => (
+              <DashboardSkuField
+                id="check-skuId"
+                label="SKU"
+                value={field.state.value}
+                options={dashboardSkuOptions(products.data)}
+                message={field.state.meta.errors[0]?.message}
+                onChange={field.handleChange}
+              />
+            )}
+          </form.Field>
           {selects.map((select) => (
             <form.Field key={select.name} name={select.name}>
               {(field) => (

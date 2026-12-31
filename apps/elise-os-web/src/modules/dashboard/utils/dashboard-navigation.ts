@@ -8,16 +8,18 @@ import {
   MonitorSmartphone,
   Package,
   ShieldCheck,
+  ShoppingCart,
   TriangleAlert,
   UserRound,
   Users,
+  type LucideIcon,
 } from "lucide-react";
 
 import type { DashboardModule, DashboardPath, DashboardScreen } from "#/lib/dashboard-module";
 
 type OwnScreen = DashboardScreen & {
   readonly path: DashboardPath;
-  readonly group: "Selling" | "Trading" | "People" | "Store";
+  readonly group: "POS" | "People" | "Store";
   readonly module?: "pos";
 };
 
@@ -28,34 +30,27 @@ type OwnScreen = DashboardScreen & {
 // and every tenant has it. A module above the POS brings its own.
 // -----
 const SCREENS: readonly OwnScreen[] = [
-  { path: "catalogue", title: "Catalogue", group: "Selling", module: "pos", needs: [], icon: Package },
-  { path: "price-lists", title: "Price lists", group: "Selling", module: "pos", needs: [], icon: BadgeDollarSign },
+  { path: "catalogue", title: "Catalogue", group: "POS", module: "pos", needs: [], icon: Package },
+  { path: "price-lists", title: "Price lists", group: "POS", module: "pos", needs: [], icon: BadgeDollarSign },
   {
     path: "import",
     title: "CSV import",
-    group: "Selling",
+    group: "POS",
     module: "pos",
     needs: ["catalogue.manage", "price.manage"],
     icon: FileUp,
   },
-  { path: "tender-types", title: "Tender types", group: "Selling", module: "pos", needs: [], icon: CreditCard },
+  { path: "tender-types", title: "Tender types", group: "POS", module: "pos", needs: [], icon: CreditCard },
   {
     path: "daily-summary",
     title: "Daily summary",
-    group: "Trading",
+    group: "POS",
     module: "pos",
     needs: ["report.view"],
     icon: ChartColumn,
   },
-  { path: "shifts", title: "Shifts", group: "Trading", module: "pos", needs: ["report.view"], icon: Clock },
-  {
-    path: "refused-actions",
-    title: "Refused actions",
-    group: "Trading",
-    module: "pos",
-    needs: [],
-    icon: TriangleAlert,
-  },
+  { path: "shifts", title: "Shifts", group: "POS", module: "pos", needs: ["report.view"], icon: Clock },
+  { path: "refused-actions", title: "Refused actions", group: "POS", module: "pos", needs: [], icon: TriangleAlert },
   { path: "customers", title: "Customers", group: "People", needs: [], icon: UserRound },
   { path: "staff", title: "Staff", group: "People", needs: ["staff.manage"], icon: Users },
   { path: "roles", title: "Permission roles", group: "People", needs: ["staff.manage"], icon: ShieldCheck },
@@ -63,11 +58,16 @@ const SCREENS: readonly OwnScreen[] = [
   { path: "holidays", title: "Holidays", group: "Store", needs: [], icon: CalendarDays },
 ];
 
-const GROUPS = ["Selling", "Trading", "People", "Store"] as const;
+const CORE_GROUPS = ["People", "Store"] as const;
 
 export type DashboardModules = Readonly<Record<string, { readonly dashboard?: DashboardModule }>>;
 
-export type DashboardGroup = { readonly title: string; readonly screens: readonly DashboardScreen[] };
+export type DashboardGroup = {
+  readonly title: string;
+  readonly section: string;
+  readonly icon?: LucideIcon | undefined;
+  readonly screens: readonly DashboardScreen[];
+};
 
 const moduleGroups = (wired: DashboardModules) =>
   Object.entries(wired).flatMap(([name, { dashboard }]) => (dashboard === undefined ? [] : [{ name, ...dashboard }]));
@@ -76,27 +76,33 @@ const mayOpen = (screen: DashboardScreen, permissions: readonly string[]) =>
   screen.needs.every((permission) => permissions.includes(permission));
 
 // -----
-// The task groups of the core and the POS, then one group for each module that
-// is on. A group with nothing to open is left out.
+// The core's groups under the Core section, then the Plugins section: the POS,
+// then one group for each module that is on. A group with nothing to open is
+// left out.
 // -----
 export const dashboardMenu = (
   permissions: readonly string[],
   modules: readonly string[],
   wired: DashboardModules,
 ): readonly DashboardGroup[] => {
-  const own = GROUPS.map((title) => ({
-    title,
-    screens: SCREENS.filter(
+  const screensOf = (title: OwnScreen["group"]) =>
+    SCREENS.filter(
       (screen) =>
         screen.group === title &&
         (screen.module === undefined || modules.includes(screen.module)) &&
         mayOpen(screen, permissions),
-    ),
-  }));
+    );
+  const core = CORE_GROUPS.map((title) => ({ title, section: "Core", screens: screensOf(title) }));
+  const pos = { title: "POS", section: "Plugins", icon: ShoppingCart, screens: screensOf("POS") };
   const added = moduleGroups(wired)
     .filter((group) => modules.includes(group.name))
-    .map(({ title, screens }) => ({ title, screens: screens.filter((screen) => mayOpen(screen, permissions)) }));
-  return [...own, ...added].filter((group) => group.screens.length > 0);
+    .map(({ title, icon, screens }) => ({
+      title,
+      icon,
+      section: "Plugins",
+      screens: screens.filter((screen) => mayOpen(screen, permissions)),
+    }));
+  return [...core, pos, ...added].filter((group) => group.screens.length > 0);
 };
 
 export const screenAt = (pathname: string, wired: DashboardModules) => {
@@ -115,4 +121,17 @@ export const mayOpenScreen = (
     !path ||
     dashboardMenu(permissions, modules, wired).some((group) => group.screens.some((screen) => screen.path === path))
   );
+};
+
+const SUBPAGES = new Map([
+  ["catalogue/setup", "Categories and tax classes"],
+  ["catalogue/modifiers", "Modifiers"],
+  ["price-lists/channels", "Channels"],
+  ["price-lists/check", "Price check"],
+  ["customers/groups", "Customer groups"],
+]);
+
+export const pageTitle = (pathname: string, wired: DashboardModules) => {
+  const title = SUBPAGES.get(pathname.split("/").slice(2, 4).join("/")) ?? screenAt(pathname, wired)?.title ?? "Home";
+  return `${title} · Elise OS`;
 };

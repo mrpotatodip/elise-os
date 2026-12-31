@@ -15,8 +15,10 @@ export function useDashboardActions() {
     });
   const readMe = () => queryClient.invalidateQueries({ queryKey: dashboardKeys.me() });
 
-  const signIn = useMutation({ mutationFn: (body: SignInBody) => api.signIn(body), onSuccess: readMe });
+  const meta = { silent: true };
+  const signIn = useMutation({ meta, mutationFn: (body: SignInBody) => api.signIn(body), onSuccess: readMe });
   const selectTenant = useMutation({
+    meta,
     mutationFn: (tenantId: string) => api.selectTenant(tenantId),
     onSuccess: () => {
       dropTenantData();
@@ -24,6 +26,7 @@ export function useDashboardActions() {
     },
   });
   const signOut = useMutation({
+    meta,
     mutationFn: api.signOut,
     onSuccess: () => {
       queryClient.setQueryData(dashboardKeys.me(), null);

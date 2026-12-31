@@ -3,14 +3,11 @@ import { Link } from "@tanstack/react-router";
 
 import type { CreatedParty, CreatePartyBody } from "@repo/contracts";
 
-import { Button } from "#/components/ui/button";
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "#/components/ui/dialog";
-
 import { useDashboardCustomerActions } from "../hooks/use-dashboard-customer-actions.ts";
 import { DashboardCustomerAddFormSchema, type DashboardCustomerAddForm } from "../schemas/dashboard-customer-forms.ts";
 import { ID_KINDS, readIdKind } from "../utils/dashboard-customer-labels.ts";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
-import { DashboardStaffDialog } from "./dashboard-staff-dialog.tsx";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 export type DashboardCustomerAddProps = {
@@ -54,7 +51,7 @@ export function DashboardCustomerAdd({ onClose, onOpen }: DashboardCustomerAddPr
     return <Duplicates made={addCustomer.data} onClose={onClose} onOpen={onOpen} />;
   }
   return (
-    <DashboardStaffDialog
+    <DashboardFormDialog
       title="Add customer"
       description="You are warned if the phone, email or ID number is already on record."
       action="Add customer"
@@ -112,7 +109,7 @@ export function DashboardCustomerAdd({ onClose, onOpen }: DashboardCustomerAddPr
           />
         )}
       </form.Field>
-    </DashboardStaffDialog>
+    </DashboardFormDialog>
   );
 }
 
@@ -120,35 +117,29 @@ type DuplicatesProps = DashboardCustomerAddProps & { readonly made: CreatedParty
 
 function Duplicates({ made, onClose, onOpen }: DuplicatesProps) {
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Possible duplicate</DialogTitle>
-        </DialogHeader>
-        <DialogBody className="grid gap-4 text-sm">
-          <p>
-            {made.name} was added, but these records share details with it. If it is the same one, archive the new
-            record.
-          </p>
-          <ul className="grid gap-2">
-            {made.duplicates.map((duplicate) => (
-              <li key={duplicate.partyId}>
-                <Link
-                  to="/dashboard/customers/$partyId"
-                  params={{ partyId: duplicate.partyId }}
-                  className="font-medium underline underline-offset-4"
-                >
-                  {duplicate.name}
-                </Link>
-                : same {duplicate.matched.map((match) => MATCHED[match]).join(", ")}
-              </li>
-            ))}
-          </ul>
-          <Button size="large" onClick={() => onOpen(made.id)}>
-            Open the new customer
-          </Button>
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
+    <DashboardFormDialog
+      title="Possible duplicate"
+      description={`${made.name} was added, but these records share details with it. If it is the same one, archive the new record.`}
+      action="Open the new customer"
+      cancel="Close"
+      keepOpen
+      onSubmit={() => onOpen(made.id)}
+      onClose={onClose}
+    >
+      <ul className="grid gap-2 text-sm">
+        {made.duplicates.map((duplicate) => (
+          <li key={duplicate.partyId}>
+            <Link
+              to="/dashboard/customers/$partyId"
+              params={{ partyId: duplicate.partyId }}
+              className="font-medium underline underline-offset-4"
+            >
+              {duplicate.name}
+            </Link>
+            : same {duplicate.matched.map((match) => MATCHED[match]).join(", ")}
+          </li>
+        ))}
+      </ul>
+    </DashboardFormDialog>
   );
 }

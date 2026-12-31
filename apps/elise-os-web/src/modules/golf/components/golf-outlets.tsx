@@ -1,88 +1,152 @@
+import { useState } from "react";
+
+import type { StoreOutlets } from "@repo/contracts";
+
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Select } from "#/components/ui/select";
-import { DashboardPageHeader, useDashboardStore } from "#/modules/dashboard";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import {
+  DashboardEmpty,
+  DashboardLoadState,
+  DashboardNoStore,
+  DashboardPageHeader,
+  useDashboardStore,
+} from "#/modules/dashboard";
 
 import { useGolfActions, useGolfOutlets } from "../hooks/use-golf-outlets.ts";
 import { GolfOutletForm } from "./golf-outlet-form.tsx";
 
 export type GolfOutletsProps = { readonly send: typeof fetch };
 
+const TITLE = "Outlets";
+
 export function GolfOutlets({ send }: GolfOutletsProps) {
   const store = useDashboardStore();
-  return (
-    <>
-      <DashboardPageHeader
-        title="Outlets"
-        description="The terminals that make up each place that sells, such as a tee house."
-      />
-      {store === null ? null : <GolfStoreOutlets key={store.id} send={send} storeId={store.id} />}
-    </>
-  );
+  if (store === null) return <DashboardNoStore title={TITLE} hint="Pick a store to see its outlets." />;
+  return <GolfStoreOutlets key={store.id} send={send} storeId={store.id} />;
 }
 
 function GolfStoreOutlets({ send, storeId }: GolfOutletsProps & { readonly storeId: string }) {
   const read = useGolfOutlets(send, storeId);
   const { addOutlet, assignTerminal } = useGolfActions(send, storeId);
-  const failure = addOutlet.error ?? assignTerminal.error;
-
-  if (read.data === undefined) {
-    return read.error === null ? (
-      <p className="text-sm text-muted-foreground">Loading…</p>
-    ) : (
-      <div className="grid justify-items-start gap-3">
-        <Alert>{read.error.message}</Alert>
-        <Button size="large" onClick={() => void read.refetch()}>
-          Try again
-        </Button>
-      </div>
-    );
-  }
-  const { outlets, terminals } = read.data;
+  const [adding, setAdding] = useState(false);
 
   return (
     <>
-      {failure === null ? null : <Alert>{failure.message}</Alert>}
-      <GolfOutletForm
-        pending={addOutlet.isPending}
-        onAdd={async (name) => {
-          await addOutlet.mutateAsync(name);
-        }}
-      />
-      <Card>
-        {terminals.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">This store has no terminal yet.</p>
-        ) : (
-          <ul>
-            {terminals.map((terminal) => (
-              <li key={terminal.id} className="flex items-center justify-between gap-4 border-b p-4 last:border-b-0">
-                <span className="text-sm font-medium">{terminal.code}</span>
-                <Select
-                  density="compact"
-                  className="w-56"
-                  aria-label={`Outlet of ${terminal.code}`}
-                  disabled={assignTerminal.isPending}
-                  value={terminal.outletId ?? ""}
-                  onChange={(event) =>
-                    assignTerminal.mutate({
-                      terminalId: terminal.id,
-                      outletId: event.target.value === "" ? null : event.target.value,
-                    })
-                  }
-                >
-                  <option value="">No outlet</option>
-                  {outlets.map((outlet) => (
-                    <option key={outlet.id} value={outlet.id}>
-                      {outlet.name}
-                    </option>
-                  ))}
-                </Select>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <DashboardPageHeader
+        title={TITLE}
+        description="The terminals that make up each place that sells, such as a tee house."
+      >
+        <Button size="compact" onClick={() => setAdding(true)}>
+          Add outlet
+        </Button>
+      </DashboardPageHeader>
+      {assignTerminal.error === null ? null : <Alert>{assignTerminal.error.message}</Alert>}
+      {read.data === undefined ? (
+        <DashboardLoadState error={read.error} onRetry={() => void read.refetch()} />
+      ) : (
+        <Sections
+          data={read.data}
+          assigning={assignTerminal.isPending}
+          onAssign={(terminalId, outletId) => assignTerminal.mutate({ terminalId, outletId })}
+        />
+      )}
+      {adding ? (
+        <GolfOutletForm
+          pending={addOutlet.isPending}
+          error={addOutlet.error}
+          onAdd={(name) => addOutlet.mutate(name, { onSuccess: () => setAdding(false) })}
+          onClose={() => setAdding(false)}
+        />
+      ) : null}
     </>
+  );
+}
+
+type SectionsProps = {
+  readonly data: StoreOutlets;
+  readonly assigning: boolean;
+  readonly onAssign: (terminalId: string, outletId: string | null) => void;
+};
+
+function Sections({ data: { outlets, terminals }, assigning, onAssign }: SectionsProps) {
+  const codesOf = (outletId: string) =>
+    terminals
+      .filter((terminal) => terminal.outletId === outletId)
+      .map((terminal) => terminal.code)
+      .join(", ");
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <section className="grid gap-2" aria-label="Outlets of this store">
+        <h2 className="text-sm font-medium">Outlets</h2>
+        <Card>
+          {outlets.length === 0 ? (
+            <DashboardEmpty title="No outlet yet." hint="Add one, then put terminals in it." />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Outlet</TableHead>
+                  <TableHead>Terminals</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {outlets.map((outlet) => (
+                  <TableRow key={outlet.id}>
+                    <TableCell className="font-medium">{outlet.name}</TableCell>
+                    <TableCell>{codesOf(outlet.id) || "None yet"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Card>
+      </section>
+      <section className="grid gap-2" aria-label="Terminal assignment">
+        <h2 className="text-sm font-medium">Terminal / Outlet</h2>
+        <Card>
+          {terminals.length === 0 ? (
+            <DashboardEmpty title="This store has no terminal yet." />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Terminal</TableHead>
+                  <TableHead>Outlet</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {terminals.map((terminal) => (
+                  <TableRow key={terminal.id}>
+                    <TableCell className="font-medium">{terminal.code}</TableCell>
+                    <TableCell>
+                      <Select
+                        density="compact"
+                        className="w-56"
+                        aria-label={`Outlet of ${terminal.code}`}
+                        disabled={assigning}
+                        value={terminal.outletId ?? ""}
+                        onChange={(event) =>
+                          onAssign(terminal.id, event.target.value === "" ? null : event.target.value)
+                        }
+                      >
+                        <option value="">No outlet</option>
+                        {outlets.map((outlet) => (
+                          <option key={outlet.id} value={outlet.id}>
+                            {outlet.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Card>
+      </section>
+    </div>
   );
 }

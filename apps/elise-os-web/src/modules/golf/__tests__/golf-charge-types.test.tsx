@@ -4,6 +4,7 @@ import {
   type ProductListItem,
   type SkuChargeType,
 } from "@repo/contracts";
+import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -62,21 +63,24 @@ const fakeChargeTypes = () => {
 describe("golf charge types in the dashboard", () => {
   it("marks a SKU as a golf fee and clears it again", async () => {
     const { data, send } = fakeChargeTypes();
+    const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() });
     render(
-      <DashboardProvider send={send}>
-        <GolfChargeTypes send={send} />
-      </DashboardProvider>,
+      <RouterContextProvider router={router}>
+        <DashboardProvider send={send}>
+          <GolfChargeTypes send={send} />
+        </DashboardProvider>
+      </RouterContextProvider>,
     );
+    fireEvent.click(await screen.findByRole("button", { name: "Set golf charge" }));
     await screen.findByRole("option", { name: "GF18: Green fee 18 holes" });
     fireEvent.change(screen.getByLabelText("SKU"), { target: { value: SKU } });
     fireEvent.change(screen.getByLabelText("Golf charge"), { target: { value: "green" } });
     fireEvent.click(screen.getByRole("button", { name: "Set charge" }));
-    await screen.findByRole("cell", { name: "GF18: Green fee 18 holes" });
-    expect(screen.getByRole("cell", { name: "Green fee" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Clear Green fee 18 holes" }));
     expect(data).toEqual([{ skuId: SKU, chargeType: "green" }]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    await waitFor(() => expect(screen.queryByRole("cell", { name: "Green fee" })).toBeNull());
+    fireEvent.click(await screen.findByRole("button", { name: "Clear golf charge" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Clear Green fee 18 holes" })).toBeNull());
     expect(data).toEqual([]);
   });
 });

@@ -12,6 +12,7 @@ import { useDashboardCustomers } from "../hooks/use-dashboard-customers.ts";
 import { DashboardCustomerAdd } from "./dashboard-customer-add.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
+import { DashboardPageLink } from "./dashboard-page-link.tsx";
 
 export function DashboardCustomers() {
   const [q, setQ] = useState("");
@@ -26,9 +27,7 @@ export function DashboardCustomers() {
   return (
     <>
       <DashboardPageHeader title="Customers" description="People and organisations that buy from you.">
-        <Link to="/dashboard/customers/groups" className="text-sm font-medium underline-offset-4 hover:underline">
-          Customer groups
-        </Link>
+        <DashboardPageLink to="/dashboard/customers/groups">Customer groups</DashboardPageLink>
         <Button size="compact" onClick={() => setAdding(true)}>
           Add customer
         </Button>
@@ -66,12 +65,12 @@ export function DashboardCustomers() {
               </TableHeader>
               <TableBody>
                 {customers.data.items.map((customer) => (
-                  <TableRow key={customer.id}>
+                  <TableRow key={customer.id} className="relative">
                     <TableCell>
                       <Link
                         to="/dashboard/customers/$partyId"
                         params={{ partyId: customer.id }}
-                        className="font-medium underline-offset-4 hover:underline"
+                        className="font-medium underline-offset-4 after:absolute after:inset-0 hover:underline"
                       >
                         {customer.name}
                       </Link>

@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { Alert } from "#/components/ui/alert";
@@ -12,6 +11,7 @@ import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { modifierPicks } from "../utils/dashboard-modifier-picks.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
+import { DashboardPageLink } from "./dashboard-page-link.tsx";
 
 export type DashboardProductModifiersProps = {
   readonly productId: string;
@@ -30,9 +30,7 @@ export function DashboardProductModifiers({ productId, offeredIds }: DashboardPr
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
         <h2 className="text-sm font-semibold">Modifiers</h2>
-        <Link to="/dashboard/catalogue/modifiers" className="text-sm font-medium underline-offset-4 hover:underline">
-          Modifier groups
-        </Link>
+        <DashboardPageLink to="/dashboard/catalogue/modifiers">Modifier groups</DashboardPageLink>
       </div>
       {groups.data === undefined ? (
         <DashboardLoadState error={groups.error} onRetry={() => void groups.refetch()} />

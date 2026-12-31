@@ -4,7 +4,7 @@ import type { StaffListItem } from "@repo/contracts";
 
 import { useDashboardStaffActions } from "../hooks/use-dashboard-staff-actions.ts";
 import { DashboardStaffPinFormSchema, type DashboardStaffPinForm } from "../schemas/dashboard-staff-form.ts";
-import { DashboardStaffDialog } from "./dashboard-staff-dialog.tsx";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardStaffPinField } from "./dashboard-staff-pin-field.tsx";
 
 export type DashboardStaffPinProps = {
@@ -22,7 +22,7 @@ export function DashboardStaffPin({ staff, onClose }: DashboardStaffPinProps) {
     onSubmit: ({ value }) => setStaffPin.mutate({ staffId: staff.id, pin: value.pin }, { onSuccess: onClose }),
   });
   return (
-    <DashboardStaffDialog
+    <DashboardFormDialog
       title="Set staff PIN"
       description={`${staff.name} signs in at terminals with it. Setting it also unlocks.`}
       action="Set PIN"
@@ -40,6 +40,6 @@ export function DashboardStaffPin({ staff, onClose }: DashboardStaffPinProps) {
           />
         )}
       </form.Field>
-    </DashboardStaffDialog>
+    </DashboardFormDialog>
   );
 }

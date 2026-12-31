@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { DashboardMain } from "#/modules/dashboard";
+import { DashboardMain, pageTitle } from "#/modules/dashboard";
 import { WEB_MODULES } from "#/wiring";
 
 // -----
@@ -9,7 +9,7 @@ import { WEB_MODULES } from "#/wiring";
 // -----
 export const Route = createFileRoute("/dashboard")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Elise OS" }] }),
+  head: ({ matches }) => ({ meta: [{ title: pageTitle(matches.at(-1)?.pathname ?? "", WEB_MODULES) }] }),
   component: RouteComponent,
 });
 

@@ -46,7 +46,7 @@ export const DashboardPriceRowFormSchema = z.object({
 
 export const DashboardChannelFormSchema = z.object({
   name: z.string().trim().min(1, "Enter a name"),
-  key: z.string().trim().min(1, "Enter a key"),
+  key: z.string(),
 });
 
 export const DashboardPriceCheckFormSchema = z.object({

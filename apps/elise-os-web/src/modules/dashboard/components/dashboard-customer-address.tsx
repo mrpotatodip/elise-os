@@ -5,7 +5,7 @@ import {
   DashboardCustomerAddressFormSchema,
   type DashboardCustomerAddressForm,
 } from "../schemas/dashboard-customer-forms.ts";
-import { DashboardStaffDialog } from "./dashboard-staff-dialog.tsx";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 export type DashboardCustomerAddressProps = { readonly partyId: string; readonly onClose: () => void };
@@ -48,7 +48,7 @@ export function DashboardCustomerAddress({ partyId, onClose }: DashboardCustomer
     },
   });
   return (
-    <DashboardStaffDialog
+    <DashboardFormDialog
       title="Add address"
       description="Only the street address is needed."
       action="Add address"
@@ -70,6 +70,6 @@ export function DashboardCustomerAddress({ partyId, onClose }: DashboardCustomer
           )}
         </form.Field>
       ))}
-    </DashboardStaffDialog>
+    </DashboardFormDialog>
   );
 }

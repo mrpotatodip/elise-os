@@ -1,5 +1,6 @@
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
+import { cn } from "#/lib/cn";
 
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 
@@ -9,7 +10,16 @@ export type DashboardLoadStateProps = {
 };
 
 export function DashboardLoadState({ error, onRetry }: DashboardLoadStateProps) {
-  if (error === null) return <p className="px-5 py-4 text-sm text-muted-foreground">Loading…</p>;
+  if (error === null) {
+    return (
+      <div role="status" className="grid gap-4 p-5">
+        <span className="sr-only">Loading…</span>
+        {["w-2/3", "w-full", "w-5/6", "w-1/2"].map((width) => (
+          <span key={width} aria-hidden className={cn("h-4 animate-pulse rounded-md bg-secondary", width)} />
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="grid justify-items-start gap-3 p-5">
       <Alert>{dashboardProblem(error)}</Alert>

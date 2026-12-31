@@ -6,7 +6,7 @@ import {
   type DashboardCustomerContactForm,
 } from "../schemas/dashboard-customer-forms.ts";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
-import { DashboardStaffDialog } from "./dashboard-staff-dialog.tsx";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 export type DashboardCustomerContactProps = { readonly partyId: string; readonly onClose: () => void };
@@ -21,7 +21,7 @@ export function DashboardCustomerContact({ partyId, onClose }: DashboardCustomer
     onSubmit: ({ value }) => addContact.mutate({ partyId, body: value }, { onSuccess: onClose }),
   });
   return (
-    <DashboardStaffDialog
+    <DashboardFormDialog
       title="Add contact"
       description="A phone number or an email address."
       action="Add contact"
@@ -55,6 +55,6 @@ export function DashboardCustomerContact({ partyId, onClose }: DashboardCustomer
           />
         )}
       </form.Field>
-    </DashboardStaffDialog>
+    </DashboardFormDialog>
   );
 }

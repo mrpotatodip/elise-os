@@ -2,13 +2,9 @@ import { useForm } from "@tanstack/react-form";
 
 import type { Category } from "@repo/contracts";
 
-import { Alert } from "#/components/ui/alert";
-import { Button } from "#/components/ui/button";
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "#/components/ui/dialog";
-
 import { useDashboardCatalogueActions } from "../hooks/use-dashboard-catalogue-actions.ts";
 import { DashboardProductFormSchema, type DashboardProductForm } from "../schemas/dashboard-catalogue-forms.ts";
-import { dashboardProblem } from "../utils/dashboard-problems.ts";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
@@ -37,53 +33,40 @@ export function DashboardProductDialog({ categories, product, onClose, onSaved }
     },
   });
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{product === undefined ? "Add product" : "Edit product"}</DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <form
-            noValidate
-            className="grid gap-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void form.handleSubmit();
-            }}
-          >
-            <form.Field name="name">
-              {(field) => (
-                <DashboardTextField
-                  id="product-name"
-                  label="Name"
-                  value={field.state.value}
-                  message={field.state.meta.errors[0]?.message}
-                  onChange={field.handleChange}
-                />
-              )}
-            </form.Field>
-            <form.Field name="categoryId">
-              {(field) => (
-                <DashboardSelectField
-                  id="product-category"
-                  label="Category"
-                  value={field.state.value}
-                  options={[
-                    { value: "", label: "Pick a category" },
-                    ...categories.map((category) => ({ value: category.id, label: category.name })),
-                  ]}
-                  message={field.state.meta.errors[0]?.message}
-                  onChange={field.handleChange}
-                />
-              )}
-            </form.Field>
-            {error === null ? null : <Alert>{dashboardProblem(error)}</Alert>}
-            <Button type="submit" size="large" disabled={saving}>
-              {saving ? "Please wait…" : "Save"}
-            </Button>
-          </form>
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
+    <DashboardFormDialog
+      title={product === undefined ? "Add product" : "Edit product"}
+      action={product === undefined ? "Add product" : "Save changes"}
+      pending={saving}
+      error={error}
+      onSubmit={() => void form.handleSubmit()}
+      onClose={onClose}
+    >
+      <form.Field name="name">
+        {(field) => (
+          <DashboardTextField
+            id="product-name"
+            label="Name"
+            value={field.state.value}
+            message={field.state.meta.errors[0]?.message}
+            onChange={field.handleChange}
+          />
+        )}
+      </form.Field>
+      <form.Field name="categoryId">
+        {(field) => (
+          <DashboardSelectField
+            id="product-category"
+            label="Category"
+            value={field.state.value}
+            options={[
+              { value: "", label: "Pick a category" },
+              ...categories.map((category) => ({ value: category.id, label: category.name })),
+            ]}
+            message={field.state.meta.errors[0]?.message}
+            onChange={field.handleChange}
+          />
+        )}
+      </form.Field>
+    </DashboardFormDialog>
   );
 }

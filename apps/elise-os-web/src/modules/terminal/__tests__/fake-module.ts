@@ -8,13 +8,19 @@ import { counterChannel, newOrder, type TerminalModule, type TillOrder, type Til
 // reaches the register through `TerminalModule` alone.
 // -----
 export const CopyPartSchema = z
-  .object({ stamped: z.array(z.string()) })
+  .object({
+    stamped: z.array(z.string()),
+    closedOrders: z.array(z.custom<TerminalCopy["openOrders"][number]>()).optional(),
+  })
   .nullable()
   .default(null);
 
 const StampsSchema = z.object({ count: z.int() });
 
-const PartSchema = z.object({ stamps: z.int(), lines: z.int() });
+// -----
+// `waiting` counts the paid or void cards at the register, beside an open order.
+// -----
+const PartSchema = z.object({ stamps: z.int(), lines: z.int(), waiting: z.int().optional() });
 
 const partOf = (order: TillOrder, name: string) => {
   const part = PartSchema.safeParse(order.parts[name]);
@@ -94,6 +100,19 @@ export const fakeModule = (name: string, refusal: string): TerminalModule => ({
     return stamp === null ? view : onPart(view, name, stamp.orderId, "stamps", 1);
   },
   lines: { added: (_, view, orderId, lines) => onPart(view, name, orderId, "lines", lines.length) },
+  keptOrders: (copy) => {
+    const part = CopyPartSchema.safeParse(Object.entries(copy).find(([key]) => key === name)?.[1]);
+    return part.success ? (part.data?.closedOrders ?? []) : [];
+  },
+  stays: (order) => partOf(order, name).stamps > 0,
+  settle: (orders) => {
+    const waiting = orders.filter((order) => order.closed && partOf(order, name).stamps > 0).length;
+    if (waiting === 0) return orders;
+    return orders.map((order) =>
+      order.closed ? order : { ...order, parts: { ...order.parts, [name]: { ...partOf(order, name), waiting } } },
+    );
+  },
+  externalIdTaken: (order) => (partOf(order, name).stamps > 0 ? `Card ${order.number} already has this number` : null),
   paymentCheck: (order) => (partOf(order, name).stamps > 0 ? null : { code: `${name}_UNSTAMPED`, message: refusal }),
   words: { FAKE_REFUSED: "the stamp was refused" },
 });

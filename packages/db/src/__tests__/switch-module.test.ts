@@ -227,6 +227,20 @@ describe("switchModuleOff", () => {
     ]);
   });
 
+  it("refuses a module of its own wiring while it has unfinished work", async () => {
+    await test.allowAnyModule();
+    const tenant = await tenantWith(26, ["pos"]);
+    const { fake } = fakeWith(() => Promise.resolve());
+    const modules = {
+      ...DB_MODULES,
+      fake: { ...fake, unfinished: () => Promise.resolve(["tee time 07:00 is not played"]) },
+    };
+    await switchModuleOn(test.db, { ...tenant, module: "fake", role: "Manager" }, modules);
+    await expect(switchModuleOff(test.db, { tenantId: tenant.tenantId, module: "fake" }, modules)).rejects.toThrow(
+      "Cannot switch fake off: finish this first: tee time 07:00 is not played",
+    );
+  });
+
   it("refuses golf with its unfinished work listed, and switches it off once that is done", async () => {
     const { tenantId, staffId } = await seedTenant(test, 41);
     await test.db.insert(tenantModules).values({ tenantId, module: "golf" });

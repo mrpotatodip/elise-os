@@ -119,6 +119,54 @@ describe("a module's order line hook on the register", () => {
   });
 });
 
+describe("a module's paid orders on the register", () => {
+  const second = "01900000-0000-7000-8000-0000000000f4";
+  const openSecond = { type: "order.open", orderId: second, customerId: null, externalId: "" } as const;
+
+  it("stay while the module keeps them, and are settled with the open ones", async () => {
+    const { act, store } = await till({ fake: { stamped: [] } });
+    await act(addBall);
+    await act({ type: "fake.stamp", orderId: ORDER });
+    await act(pay);
+    await act(openSecond);
+    const { copy, queue } = await store.readTill();
+    if (copy === null) throw new Error("No terminal copy");
+    expect(tillView(copy, queue, modules).orders).toMatchObject([
+      { id: ORDER, closed: true },
+      { id: second, closed: false, parts: { fake: { waiting: 1 } } },
+    ]);
+  });
+
+  it("come back from the module's part of the terminal copy", async () => {
+    const paid = {
+      id: second,
+      number: "FD1-00009",
+      status: "paid",
+      customerId: null,
+      externalId: "77",
+      channelId: null,
+      version: 3,
+      paid: 100,
+      linkedOrderId: null,
+      lines: [],
+    };
+    const { store } = await till({ fake: { stamped: [second], closedOrders: [paid] } });
+    const { copy, queue } = await store.readTill();
+    if (copy === null) throw new Error("No terminal copy");
+    expect(tillView(copy, queue, modules).orders).toContainEqual(
+      expect.objectContaining({ id: second, number: "FD1-00009", closed: true }),
+    );
+  });
+
+  it("answer with the module's words when another order takes their external ID", async () => {
+    const { act } = await till({ fake: { stamped: [] } });
+    await act({ ...openSecond, externalId: "77" });
+    await act({ type: "fake.stamp", orderId: second });
+    const third = { ...openSecond, orderId: "01900000-0000-7000-8000-0000000000f5", externalId: "77" };
+    await expect(act(third)).rejects.toThrow("Card FD1-00002 already has this number");
+  });
+});
+
 // -----
 // The records as the release before modules were wired wrote them.
 // -----

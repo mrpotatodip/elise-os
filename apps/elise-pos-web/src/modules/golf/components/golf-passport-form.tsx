@@ -85,7 +85,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
               const player = people.find((each) => each.id === field.state.value);
               if (player !== undefined) {
                 return (
-                  <div className="flex items-center gap-2 rounded-xl border bg-card p-2 pl-3">
+                  <div className="flex items-center gap-2 rounded-xl border bg-card p-2 pl-3 shadow-card">
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm text-muted-foreground">Player</span>
                       <span className="block font-semibold break-words">{player.name}</span>
@@ -105,7 +105,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
                     onValueChange={setSearch}
                   />
                   {message === undefined ? null : (
-                    <p role="alert" className="text-destructive">
+                    <p role="alert" className="text-sm text-status-danger">
                       {message}
                     </p>
                   )}
@@ -113,7 +113,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
                     {found.slice(0, OFFERED).map((customer) => (
                       <li key={customer.id}>
                         <Button
-                          variant="secondary"
+                          variant="outline"
                           className="w-full justify-start"
                           onClick={() => {
                             setSearch("");
@@ -171,7 +171,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
                         autoComplete="off"
                       />
                       {message === undefined ? null : (
-                        <span role="alert" className="block text-destructive">
+                        <span role="alert" className="block text-sm text-status-danger">
                           {message}
                         </span>
                       )}
@@ -191,7 +191,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
                     return (
                       <Button
                         key={value}
-                        variant={chosen ? "primary" : "secondary"}
+                        variant={chosen ? "default" : "outline"}
                         className="px-1"
                         aria-label={`${value} holes`}
                         aria-pressed={chosen}

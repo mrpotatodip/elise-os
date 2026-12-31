@@ -23,7 +23,7 @@ export function TerminalPinPad({ action = "Sign in", pending, onEdit, onSubmit }
     setPin((typed) => `${typed}${digit}`.slice(0, LONGEST_PIN));
   };
   const key = (digit: string) => (
-    <Button key={digit} variant="secondary" size="key" onClick={() => press(digit)}>
+    <Button key={digit} variant="outline" size="key" onClick={() => press(digit)}>
       {digit}
     </Button>
   );

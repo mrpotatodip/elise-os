@@ -44,7 +44,7 @@ export function TerminalVoidForm({ action, pending, problem, onSubmit, onCancel 
       </form.Field>
       {problem}
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" onClick={onCancel}>
+        <Button variant="outline" onClick={onCancel}>
           Keep
         </Button>
         <Button type="submit" disabled={pending}>

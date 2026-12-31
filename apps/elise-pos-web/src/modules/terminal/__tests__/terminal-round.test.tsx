@@ -8,6 +8,8 @@ import { IDS } from "./fake-copy.ts";
 import { fakeLocks } from "./fake-locks.ts";
 import {
   cancelRound,
+  choose,
+  chosenIn,
   cleanup,
   connection,
   newPassport,
@@ -55,14 +57,14 @@ const offline = async (permissions = ["round.mark"], feeSkuIds: string[] = []) =
   return api;
 };
 
-const openPassport = async (caddieId = CADDIE, holes = "") => {
+const openPassport = async (caddie = "12 · Cai Santos", holes = "") => {
   await newPassport();
   await press("New customer");
   await type("Customer name", "Pat Cruz");
   await press("Add customer");
   await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
   await type("Paper serial", "A-0001");
-  await type("Caddie", caddieId);
+  if (caddie !== "") await choose("Caddie", caddie);
   if (holes !== "") await press(`${holes} holes`);
   await press("Open passport");
   await screen.findByRole("region", { name: "Passport" });
@@ -81,8 +83,8 @@ describe("the round of a passport at the register", () => {
     expect(screen.queryByLabelText("Caddie rating")).toBeNull();
     await press("Start round");
     await roundIs("Started");
-    await type("Caddie rating", "good");
-    await waitFor(() => expect(screen.getByDisplayValue("Good")).toBeDefined());
+    await choose("Caddie rating", "Good");
+    await waitFor(() => expect(chosenIn("Caddie rating")).toBe("Good"));
     await press("Finish round");
     await roundIs("Finished");
     expect(screen.queryByRole("button", { name: "Cancel round" })).toBeNull();
@@ -195,7 +197,7 @@ describe("the round of a passport at the register", () => {
 
   it("is extended from 9 to 18 holes offline, and the holes are sent", async () => {
     const api = await offline([]);
-    await openPassport(CADDIE, "9");
+    await openPassport(undefined, "9");
     await roundIs("Checked in");
     await shows("9 holes");
     expect(screen.queryByRole("button", { name: "Extend to 9 holes" })).toBeNull();
@@ -212,7 +214,7 @@ describe("the round of a passport at the register", () => {
 
   it("is not extended once it ends", async () => {
     await offline();
-    await openPassport(CADDIE, "9");
+    await openPassport(undefined, "9");
     await cancelRound();
     await roundIs("Cancelled");
     expect(screen.queryByRole("button", { name: /^Extend/u })).toBeNull();

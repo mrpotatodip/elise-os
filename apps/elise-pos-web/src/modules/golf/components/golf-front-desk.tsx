@@ -1,7 +1,9 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
+import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
+import { Empty } from "#/components/ui/empty";
 import { SearchInput } from "#/components/ui/search-input";
 import { cn } from "#/lib/cn";
 import type { ScreenProps, TillOrder } from "#/modules/shared";
@@ -82,14 +84,12 @@ export function GolfFrontDesk(props: ScreenProps) {
           value={search}
           onValueChange={setSearch}
         />
-        <Button variant="secondary" className="shrink-0" onClick={() => open(true)}>
+        <Button variant="outline" className="shrink-0" onClick={() => open(true)}>
           <Plus aria-hidden className="size-4" />
           New passport
         </Button>
         {found.length === 0 ? (
-          <p className="text-muted-foreground">
-            {wanted === "" ? "No passports yet." : `No passport matches “${search.trim()}”.`}
-          </p>
+          <Empty>{wanted === "" ? "No passports yet." : `No passport matches “${search.trim()}”.`}</Empty>
         ) : (
           <ul className="min-h-0 space-y-2 overflow-y-auto p-1">
             {found.map(({ order, passport }) => (
@@ -98,7 +98,7 @@ export function GolfFrontDesk(props: ScreenProps) {
                   type="button"
                   aria-pressed={!opening && order.id === chosen}
                   className={cn(
-                    "grid min-h-12 w-full gap-0.5 rounded-xl border bg-muted/40 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-ring",
+                    "grid min-h-12 w-full gap-0.5 rounded-xl border bg-card px-3 py-2 text-left shadow-card focus-visible:outline-2 focus-visible:outline-ring",
                     !opening && order.id === chosen && "border-primary bg-card ring-1 ring-primary",
                   )}
                   onClick={() => {
@@ -138,16 +138,14 @@ export function GolfFrontDesk(props: ScreenProps) {
       ) : shown === undefined && left !== null && left.orderId === chosen ? (
         <GolfPassportClosed passport={left} />
       ) : shown === undefined ? (
-        <p className="text-muted-foreground">Choose a passport, or open a new one.</p>
+        <Empty>Choose a passport, or open a new one.</Empty>
       ) : (
         <section aria-label="Passport" key={shown.order.id} className="min-h-0 space-y-3 overflow-y-auto">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="text-2xl font-semibold break-words">{playerOf(shown.order)}</h2>
-                <span className="rounded-full bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground">
-                  {ROUND_STATE_WORDS[shown.passport.state]}
-                </span>
+                <Badge>{ROUND_STATE_WORDS[shown.passport.state]}</Badge>
               </div>
               <p className="text-sm break-words text-muted-foreground">
                 Passport {shown.passport.number} · Paper serial {shown.passport.paperSerial} · Order{" "}
@@ -155,7 +153,7 @@ export function GolfFrontDesk(props: ScreenProps) {
               </p>
               {shown.order.voided ? <p className="text-sm font-medium">{PASSPORT_WORDS.voided}</p> : null}
             </div>
-            <Button variant="secondary" onClick={() => onOpenOrder(shown.order.id)}>
+            <Button variant="outline" onClick={() => onOpenOrder(shown.order.id)}>
               Open order
             </Button>
           </div>

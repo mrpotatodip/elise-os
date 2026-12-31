@@ -53,7 +53,7 @@ export function GolfBagTagForm({ bagTag, pending, problem, onEdit, onSave }: Gol
                 />
                 <Button
                   type="submit"
-                  variant="secondary"
+                  variant="outline"
                   aria-label="Save bag tag"
                   className="whitespace-nowrap"
                   disabled={pending}
@@ -61,7 +61,7 @@ export function GolfBagTagForm({ bagTag, pending, problem, onEdit, onSave }: Gol
                   Save
                 </Button>
               </span>
-              {message === undefined ? null : <span className="block text-destructive">{message}</span>}
+              {message === undefined ? null : <span className="block text-sm text-status-danger">{message}</span>}
             </>
           );
         }}

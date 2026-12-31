@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 
 import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
@@ -27,11 +28,7 @@ export function TerminalUnpair({ unsent }: TerminalUnpairProps) {
         </Button>
       )}
       {unsent === 0 ? null : <p className="text-muted-foreground">Unpairing waits until every action is sent.</p>}
-      {forget.error === null ? null : (
-        <p role="alert" className="text-destructive">
-          {forget.error.message}
-        </p>
-      )}
+      {forget.error === null ? null : <Alert variant="destructive">{forget.error.message}</Alert>}
     </div>
   );
 }

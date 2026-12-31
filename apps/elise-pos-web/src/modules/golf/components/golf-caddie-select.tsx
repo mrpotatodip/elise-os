@@ -1,6 +1,9 @@
 import type { TerminalCopy } from "@repo/contracts";
 
-import { Select } from "#/components/ui/select";
+import { useId } from "react";
+
+import { Label } from "#/components/ui/label";
+import { OptionSelect } from "#/components/ui/select";
 
 export type GolfCaddieSelectProps = {
   readonly caddies: NonNullable<TerminalCopy["golf"]>["caddies"];
@@ -14,19 +17,21 @@ export type GolfCaddieSelectProps = {
 // already has them.
 // -----
 export function GolfCaddieSelect({ caddies, value, disabled, onChange }: GolfCaddieSelectProps) {
+  const fieldId = useId();
+  const offered = caddies.filter(({ id, status }) => status === "active" || id === value);
   return (
-    <label className="block space-y-1">
-      <span className="block text-sm font-medium">Caddie</span>
-      <Select value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
-        <option value="">Not set</option>
-        {caddies
-          .filter(({ id, status }) => status === "active" || id === value)
-          .map(({ id, number, name }) => (
-            <option key={id} value={id}>
-              {number} · {name}
-            </option>
-          ))}
-      </Select>
-    </label>
+    <div className="space-y-1">
+      <Label htmlFor={fieldId}>Caddie</Label>
+      <OptionSelect
+        id={fieldId}
+        options={[
+          { value: "", label: "Not set" },
+          ...offered.map(({ id, number, name }) => ({ value: id, label: `${number} · ${name}` })),
+        ]}
+        value={value}
+        disabled={disabled}
+        onValueChange={onChange}
+      />
+    </div>
   );
 }

@@ -1,6 +1,8 @@
 import type { TerminalCopy } from "@repo/contracts";
 import { useState } from "react";
 
+import { Alert } from "#/components/ui/alert";
+import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Problem } from "#/components/ui/problem";
 import { TouchDialog } from "#/components/ui/touch-dialog";
@@ -98,11 +100,7 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
       <div className="space-y-1 border-b border-dashed px-4 py-2">
         <div className="flex min-h-12 items-center gap-2">
           <h2 className="min-w-0 flex-1 text-lg font-semibold">Order {order.number}</h2>
-          {paidUp ? (
-            <span className="rounded-full bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground">
-              Paid
-            </span>
-          ) : null}
+          {paidUp ? <Badge variant="success">Paid</Badge> : null}
           {voidable ? (
             <Button
               variant="ghost"
@@ -123,7 +121,7 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
             <div key={name} className="space-y-1">
               <p className="text-xs break-words whitespace-pre-line text-muted-foreground">{line}</p>
               {screen === undefined || refused?.name === name ? null : (
-                <Button variant="secondary" className="w-full" onClick={() => onOpenScreen(name)}>
+                <Button variant="outline" className="w-full" onClick={() => onOpenScreen(name)}>
                   Open in {screen.label}
                 </Button>
               )}
@@ -185,11 +183,11 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
         )}
         {refused !== undefined ? (
           <>
-            <p role="alert" className="font-medium">
+            <Alert variant="warning" role="alert" className="font-medium">
               {refused.refusal.message}
-            </p>
+            </Alert>
             {refused.screen === undefined ? null : (
-              <Button variant="secondary" className="w-full" onClick={() => onOpenScreen(refused.name)}>
+              <Button variant="outline" className="w-full" onClick={() => onOpenScreen(refused.name)}>
                 Open in {refused.screen.label}
               </Button>
             )}
@@ -206,7 +204,9 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
             {words?.paid ?? "This order is paid. Added items go on a linked order, to pay once they are sent."}
           </p>
         ) : cashTender(copy) === null ? (
-          <p role="alert">No cash tender type yet, so no payment can be taken. Ask a manager to add one.</p>
+          <Alert variant="warning" role="alert">
+            No cash tender type yet, so no payment can be taken. Ask a manager to add one.
+          </Alert>
         ) : (
           <TerminalAmountForm
             key={`${order.id} ${order.version}`}

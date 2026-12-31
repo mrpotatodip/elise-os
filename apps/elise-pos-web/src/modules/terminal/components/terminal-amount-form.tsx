@@ -60,7 +60,7 @@ export function TerminalAmountForm(props: TerminalAmountFormProps) {
           {suggestions.map((amount) => (
             <Button
               key={amount}
-              variant="secondary"
+              variant="outline"
               className="px-1"
               onClick={() => {
                 onEdit();

@@ -23,6 +23,18 @@ export const press = async (name: string | RegExp) => {
 export const type = async (label: string | RegExp, value: string) =>
   fireEvent.change(await screen.findByLabelText(label), { target: { value } });
 
+// -----
+// A dropdown's list is drawn once it is opened.
+// -----
+export const choose = async (label: string, option: string) => {
+  fireEvent.click(await screen.findByRole("combobox", { name: label }));
+  const chosen = await screen.findByRole("option", { name: option });
+  fireEvent.pointerDown(chosen, { pointerType: "mouse" });
+  fireEvent.click(chosen);
+};
+
+export const chosenIn = (label: string) => screen.getByRole("combobox", { name: label }).textContent;
+
 export const enterPin = (pin: string, action = "Sign in") => {
   for (const digit of pin) fireEvent.click(screen.getByRole("button", { name: digit }));
   fireEvent.click(screen.getByRole("button", { name: action }));

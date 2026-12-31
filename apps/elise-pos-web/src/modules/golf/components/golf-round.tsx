@@ -8,11 +8,12 @@ import {
 } from "@repo/contracts";
 import { isRoundOver, mayMoveRound, mayRateCaddie } from "@repo/golf";
 import { useForm } from "@tanstack/react-form";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
-import { Select } from "#/components/ui/select";
+import { Label } from "#/components/ui/label";
+import { OptionSelect } from "#/components/ui/select";
 import { TouchDialog } from "#/components/ui/touch-dialog";
 
 import { HolesPlayedFormSchema } from "../schemas/golf-passport-form.ts";
@@ -74,7 +75,7 @@ function GolfPartialForm({ pending, onMark }: Pick<GolfRoundProps, "pending" | "
                 />
               </label>
               {message === undefined ? null : (
-                <p role="alert" className="text-destructive">
+                <p role="alert" className="text-sm text-status-danger">
                   {message}
                 </p>
               )}
@@ -82,7 +83,7 @@ function GolfPartialForm({ pending, onMark }: Pick<GolfRoundProps, "pending" | "
           );
         }}
       </form.Field>
-      <Button type="submit" variant="secondary" disabled={pending}>
+      <Button type="submit" variant="outline" disabled={pending}>
         Mark partial
       </Button>
     </form>
@@ -92,6 +93,7 @@ function GolfPartialForm({ pending, onMark }: Pick<GolfRoundProps, "pending" | "
 export function GolfRound(props: GolfRoundProps) {
   const { state, holes, holesPlayed, rating, pending, onExtend, onMark, onRate } = props;
   const [cancelling, setCancelling] = useState(false);
+  const ratingId = useId();
   // -----
   // A round with no holes recorded was booked for at least nine.
   // -----
@@ -118,7 +120,7 @@ export function GolfRound(props: GolfRoundProps) {
           {extensions.map((each) => (
             <Button
               key={each}
-              variant="secondary"
+              variant="outline"
               className="flex-1 px-1"
               aria-label={`Extend to ${each} holes`}
               disabled={pending}
@@ -131,24 +133,22 @@ export function GolfRound(props: GolfRoundProps) {
       )}
       {mayMoveRound(state, "partial") ? <GolfPartialForm pending={pending} onMark={onMark} /> : null}
       {mayRateCaddie(state) ? (
-        <label className="block space-y-1">
-          <span className="block text-sm font-medium">Caddie rating</span>
-          <Select
+        <div className="space-y-1">
+          <Label htmlFor={ratingId}>Caddie rating</Label>
+          <OptionSelect
+            id={ratingId}
+            options={[
+              { value: "", label: "Not rated" },
+              ...RoundRatingSchema.options.map((value) => ({ value, label: RATINGS[value] })),
+            ]}
             value={rating ?? ""}
             disabled={pending}
-            onChange={(event) => {
-              const chosen = RoundRatingSchema.safeParse(event.target.value);
+            onValueChange={(next) => {
+              const chosen = RoundRatingSchema.safeParse(next);
               if (chosen.success) onRate(chosen.data);
             }}
-          >
-            <option value="">Not rated</option>
-            {RoundRatingSchema.options.map((value) => (
-              <option key={value} value={value}>
-                {RATINGS[value]}
-              </option>
-            ))}
-          </Select>
-        </label>
+          />
+        </div>
       ) : null}
       {mayMoveRound(state, "cancelled") ? (
         <Button variant="ghost" className="w-full text-sm" disabled={pending} onClick={() => setCancelling(true)}>
@@ -159,7 +159,7 @@ export function GolfRound(props: GolfRoundProps) {
         <TouchDialog title="Cancel this round?" onClose={() => setCancelling(false)}>
           <p>Its fees that are not yet paid are voided. A cancelled round cannot be started again.</p>
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" onClick={() => setCancelling(false)}>
+            <Button variant="outline" onClick={() => setCancelling(false)}>
               Keep round
             </Button>
             <Button

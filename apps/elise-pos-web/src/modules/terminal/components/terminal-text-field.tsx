@@ -19,7 +19,7 @@ export function TerminalTextField(props: TerminalTextFieldProps) {
   return (
     <div className="space-y-1">
       <label className="block space-y-1">
-        <span className="block font-medium">{title}</span>
+        <span className="block text-sm font-medium">{title}</span>
         <Input
           autoFocus={autoFocus}
           value={value}
@@ -30,7 +30,7 @@ export function TerminalTextField(props: TerminalTextFieldProps) {
           inputMode={inputMode}
           autoComplete="off"
         />
-        {message === undefined ? null : <span className="block text-destructive">{message}</span>}
+        {message === undefined ? null : <span className="block text-sm text-status-danger">{message}</span>}
       </label>
       {hint === undefined ? null : (
         <p id={hintId} className="text-sm text-muted-foreground">

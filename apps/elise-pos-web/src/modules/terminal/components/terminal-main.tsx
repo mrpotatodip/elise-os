@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
 
+import { Skeleton } from "#/components/ui/skeleton";
 import type { WebModules } from "#/modules/shared";
 import { WEB_MODULES } from "#/wiring";
 
@@ -41,7 +42,15 @@ export function TerminalMain({ send, databases, locks, modules = WEB_MODULES }: 
     <QueryClientProvider client={queryClient}>
       <TerminalDeviceContext value={device}>
         <main className="flex min-h-dvh w-full touch-manipulation flex-col items-center justify-center">
-          <Suspense fallback={<p role="status">Loading…</p>}>
+          <Suspense
+            fallback={
+              <div role="status" className="w-full max-w-2xl space-y-4 p-6">
+                <span className="sr-only">Loading…</span>
+                <Skeleton className="h-10 w-1/2" />
+                <Skeleton className="h-40" />
+              </div>
+            }
+          >
             <TerminalView />
           </Suspense>
         </main>

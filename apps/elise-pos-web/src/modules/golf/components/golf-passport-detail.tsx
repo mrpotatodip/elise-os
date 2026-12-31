@@ -23,7 +23,7 @@ export type GolfPassportDetailProps = {
 
 function Group({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   return (
-    <section aria-label={title} className="space-y-3 rounded-xl border bg-card p-4">
+    <section aria-label={title} className="space-y-3 rounded-xl border bg-card p-4 shadow-card">
       <h3 className="text-sm font-semibold text-muted-foreground uppercase">{title}</h3>
       {children}
     </section>

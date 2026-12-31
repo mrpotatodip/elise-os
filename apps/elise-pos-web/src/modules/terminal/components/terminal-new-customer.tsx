@@ -58,7 +58,7 @@ function NameForm({ queue, onAdded, onClose }: NameFormProps) {
                 autoCapitalize="words"
                 autoComplete="off"
               />
-              {message === undefined ? null : <span className="block text-destructive">{message}</span>}
+              {message === undefined ? null : <span className="block text-sm text-status-danger">{message}</span>}
             </label>
           );
         }}
@@ -80,7 +80,7 @@ export function TerminalNewCustomer({ queue, onAdded }: TerminalNewCustomerProps
   const [adding, setAdding] = useState(false);
   if (adding) return <NameForm queue={queue} onAdded={onAdded} onClose={() => setAdding(false)} />;
   return (
-    <Button variant="secondary" className="w-full" onClick={() => setAdding(true)}>
+    <Button variant="outline" className="w-full" onClick={() => setAdding(true)}>
       <Plus aria-hidden className="size-4" />
       New customer
     </Button>

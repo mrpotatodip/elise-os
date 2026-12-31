@@ -1,5 +1,6 @@
 import { useForm } from "@tanstack/react-form";
 
+import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 
@@ -47,16 +48,12 @@ export function TerminalPairing() {
                 spellCheck={false}
                 className="uppercase tracking-widest"
               />
-              {message === undefined ? null : <span className="block text-destructive">{message}</span>}
+              {message === undefined ? null : <span className="block text-sm text-status-danger">{message}</span>}
             </label>
           );
         }}
       </form.Field>
-      {pair.error === null ? null : (
-        <p role="alert" className="text-destructive">
-          {pairingProblem(pair.error)}
-        </p>
-      )}
+      {pair.error === null ? null : <Alert variant="destructive">{pairingProblem(pair.error)}</Alert>}
       <Button type="submit" className="w-full" disabled={pair.isPending}>
         {pair.isPending ? "Pairing…" : "Pair"}
       </Button>

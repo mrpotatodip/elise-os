@@ -62,7 +62,7 @@ export function TerminalItems({ categories, items, names, sold, pending, noteLab
           {sizing.map((item) => (
             <Button
               key={item.skuId}
-              variant="secondary"
+              variant="outline"
               className="min-h-16 flex-col gap-0"
               aria-label={`${item.name} ${formatAmount(item.price)}`}
               disabled={pending}
@@ -91,7 +91,7 @@ export function TerminalItems({ categories, items, names, sold, pending, noteLab
               {group.choices.map((choice) => (
                 <Button
                   key={choice.id}
-                  variant={picked.includes(choice.id) ? "primary" : "secondary"}
+                  variant={picked.includes(choice.id) ? "default" : "outline"}
                   aria-label={names(choice.skuId)}
                   aria-pressed={picked.includes(choice.id)}
                   className="min-h-16 flex-col gap-0"
@@ -176,7 +176,7 @@ export function TerminalItems({ categories, items, names, sold, pending, noteLab
                 aria-label={`${label} ${from}${formatAmount(price)}`}
                 disabled={pending}
                 className={cn(
-                  "flex h-[5.5rem] w-full flex-col justify-between gap-1 rounded-xl border bg-card p-3 text-left focus-visible:outline-2 focus-visible:outline-ring active:translate-y-px disabled:opacity-50",
+                  "flex h-[5.5rem] w-full flex-col justify-between gap-1 rounded-xl border bg-card p-3 text-left shadow-card focus-visible:outline-2 focus-visible:outline-ring active:translate-y-px disabled:opacity-50",
                   tintOf(item.categoryId)?.card,
                 )}
                 onClick={() => (many ? setSizing(variants) : choose(item))}

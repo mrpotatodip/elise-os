@@ -1,12 +1,12 @@
 import type { TerminalCopy } from "@repo/contracts";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { cleanup, connection, newPassport, press, signIn, toOrder, type } from "./till.ts";
+import { choose, chosenIn, cleanup, connection, newPassport, press, signIn, toOrder, type } from "./till.ts";
 
 const CADDIE_A = "01900000-0000-7000-8000-0000000000c1";
 const CADDIE_B = "01900000-0000-7000-8000-0000000000c2";
@@ -103,21 +103,24 @@ describe("opening a passport at the register", () => {
     await newPassport();
     await addPlayer("Pat Cruz");
     await type("Paper serial", "A-0001");
-    const offered = [...(await screen.findByLabelText("Caddie")).querySelectorAll("option")];
+    fireEvent.click(await screen.findByRole("combobox", { name: "Caddie" }));
+    const offered = await screen.findAllByRole("option");
     expect(offered.map((option) => option.textContent)).toEqual(["Not set", "12 · Cai Santos", "14 · Lee Tan"]);
-    await type("Caddie", CADDIE_A);
+    fireEvent.keyDown(offered[0] ?? document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
+    await choose("Caddie", "12 · Cai Santos");
     await press("Open passport");
     expect(await passportShown("FD1-00001")).toContain("Passport 270115-FD1-001");
-    await waitFor(() => expect(screen.getByDisplayValue("12 · Cai Santos")).toBeDefined());
+    await waitFor(() => expect(chosenIn("Caddie")).toBe("12 · Cai Santos"));
 
-    await type("Caddie", CADDIE_B);
-    await waitFor(() => expect(screen.getByDisplayValue("14 · Lee Tan")).toBeDefined());
+    await choose("Caddie", "14 · Lee Tan");
+    await waitFor(() => expect(chosenIn("Caddie")).toBe("14 · Lee Tan"));
 
     connection(api.network, false);
     await waitFor(() => expect(api.received.map((command) => command.type)).toContain("golf.set_caddie"));
     const sent = api.received.filter((command) => command.type.startsWith("golf."));
     expect(sent).toMatchObject([{ body: { caddieId: CADDIE_A } }, { body: { caddieId: CADDIE_B } }]);
-    await waitFor(() => expect(screen.getByDisplayValue("14 · Lee Tan")).toBeDefined());
+    await waitFor(() => expect(chosenIn("Caddie")).toBe("14 · Lee Tan"));
   });
 
   it("is not offered while the golf module is off", async () => {

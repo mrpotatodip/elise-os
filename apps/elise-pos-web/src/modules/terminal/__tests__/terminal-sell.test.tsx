@@ -7,7 +7,7 @@ import { deviceStore } from "../utils/terminal-device-store.ts";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { partPaidShare, withPersonRule } from "./fake-copy.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { actions, cleanup, connection, press, signIn, signOut, type } from "./till.ts";
+import { actions, choose, chosenIn, cleanup, connection, press, signIn, signOut, type } from "./till.ts";
 
 afterEach(cleanup);
 
@@ -269,7 +269,7 @@ describe("an item that needs a person, for an organisation, with no connection",
     connection(api.network, true);
     await openShift("0");
     await press("Order for customer");
-    fireEvent.change(screen.getByLabelText("Customer"), { target: { value: organisation.id } });
+    await choose("Customer", organisation.name);
     await press("Open order");
     await press("Ball 250.50");
     if (needs === "choice") {
@@ -370,8 +370,7 @@ const addCustomer = async (name: string) => {
   await press("Add customer");
 };
 
-const chosenCustomer = async (name: string) =>
-  waitFor(() => expect(screen.getByRole<HTMLSelectElement>("combobox").selectedOptions[0]?.text).toBe(name));
+const chosenCustomer = async (name: string) => waitFor(() => expect(chosenIn("Customer")).toBe(name));
 
 describe("a customer added at the counter", () => {
   it("is chosen for the new order, and sent before it", async () => {

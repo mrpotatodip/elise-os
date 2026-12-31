@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "#/components/ui/button";
+import { Empty } from "#/components/ui/empty";
 import { Problem } from "#/components/ui/problem";
 import { SearchInput } from "#/components/ui/search-input";
 import { cn } from "#/lib/cn";
@@ -97,7 +98,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
     screens.length === 0 ? null : (
       <nav aria-label="Screens" className="flex gap-2">
         <Button
-          variant={full === undefined ? "primary" : "secondary"}
+          variant={full === undefined ? "default" : "outline"}
           aria-current={full === undefined ? "page" : undefined}
           onClick={() => show(null)}
         >
@@ -106,7 +107,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
         {screens.map(({ name, label }) => (
           <Button
             key={name}
-            variant={full?.name === name ? "primary" : "secondary"}
+            variant={full?.name === name ? "default" : "outline"}
             aria-current={full?.name === name ? "page" : undefined}
             onClick={() => show({ module: name, orderId: null })}
           >
@@ -167,11 +168,11 @@ export function TerminalOrders(props: TerminalOrdersProps) {
             value={search}
             onValueChange={setSearch}
           />
-          <Button variant="secondary" disabled={queue.isPending} onClick={() => openOrder(null, "")}>
+          <Button variant="outline" disabled={queue.isPending} onClick={() => openOrder(null, "")}>
             <Plus aria-hidden className="size-4" />
             New order
           </Button>
-          <Button variant="secondary" onClick={() => ask(true)}>
+          <Button variant="outline" onClick={() => ask(true)}>
             Order for customer
           </Button>
         </>
@@ -184,7 +185,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
           {wanted && found.length === 0 ? (
             <div className="space-y-2">
               <p className="text-muted-foreground">No order matches “{search.trim()}”.</p>
-              <Button variant="secondary" className="w-full" onClick={() => setSearch("")}>
+              <Button variant="outline" className="w-full" onClick={() => setSearch("")}>
                 Show all orders
               </Button>
             </div>
@@ -197,7 +198,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
                   aria-label={`${each.number} · ${formatAmount(dueOf(each))}`}
                   aria-pressed={each.id === chosen}
                   className={cn(
-                    "grid w-full gap-0.5 rounded-xl border bg-muted/40 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-ring",
+                    "grid w-full gap-0.5 rounded-xl border bg-card px-3 py-2 text-left shadow-card focus-visible:outline-2 focus-visible:outline-ring",
                     each.id === chosen && "border-primary bg-card ring-1 ring-primary dark:bg-secondary",
                   )}
                   onClick={() => choose(each.id)}
@@ -226,9 +227,9 @@ export function TerminalOrders(props: TerminalOrdersProps) {
           <h2 className="sr-only">Items</h2>
           <Problem problem={queue.problem} actions={["item.add"]} />
           {order === undefined ? (
-            <p className="text-muted-foreground">Choose an order, or open a new one, to add items.</p>
+            <Empty>Choose an order, or open a new one, to add items.</Empty>
           ) : order.voided ? (
-            <p className="text-muted-foreground">A void order takes no items.</p>
+            <Empty>A void order takes no items.</Empty>
           ) : (
             <>
               {order.closed ? (
@@ -259,7 +260,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
           )}
           {order === undefined ? (
             <div className="space-y-2 p-5">
-              <p className="text-muted-foreground">No order selected.</p>
+              <Empty>No order selected.</Empty>
               <Problem problem={queue.problem} actions={["cash.pay", "line.void", "order.void"]} />
             </div>
           ) : (

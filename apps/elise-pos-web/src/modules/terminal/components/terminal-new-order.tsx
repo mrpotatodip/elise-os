@@ -3,8 +3,9 @@ import { useId, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
+import { Label } from "#/components/ui/label";
 import { Problem } from "#/components/ui/problem";
-import { Select } from "#/components/ui/select";
+import { OptionSelect } from "#/components/ui/select";
 import { TouchDialog } from "#/components/ui/touch-dialog";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
@@ -25,21 +26,23 @@ export function TerminalNewOrder({ customers, queue, onOpen, onClose }: Terminal
   const [customerId, setCustomerId] = useState("");
   const [externalId, setExternalId] = useState("");
   const hintId = useId();
+  const customerFieldId = useId();
   const picked = customers.find((each) => each.id === customerId);
   return (
     <TouchDialog title="New order for a customer" onClose={onClose}>
       {customers.length === 0 ? null : (
-        <label className="block space-y-1">
-          <span className="block text-sm font-medium">Customer</span>
-          <Select value={picked?.id ?? ""} onChange={(event) => setCustomerId(event.target.value)}>
-            <option value="">No customer</option>
-            {customers.map((customer) => (
-              <option key={customer.id} value={customer.id}>
-                {customer.name}
-              </option>
-            ))}
-          </Select>
-        </label>
+        <div className="space-y-1">
+          <Label htmlFor={customerFieldId}>Customer</Label>
+          <OptionSelect
+            id={customerFieldId}
+            options={[
+              { value: "", label: "No customer" },
+              ...customers.map((customer) => ({ value: customer.id, label: customer.name })),
+            ]}
+            value={picked?.id ?? ""}
+            onValueChange={setCustomerId}
+          />
+        </div>
       )}
       <TerminalNewCustomer queue={queue} onAdded={setCustomerId} />
       <div className="space-y-1">
@@ -62,7 +65,7 @@ export function TerminalNewOrder({ customers, queue, onOpen, onClose }: Terminal
       </div>
       <Problem problem={queue.problem} actions={["order.open"]} />
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
         <Button disabled={queue.isPending} onClick={() => onOpen(picked?.id ?? null, externalId)}>

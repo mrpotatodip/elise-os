@@ -13,7 +13,7 @@ const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 // elise_platform.
 // -----
 const ROLE_USE =
-  /\b(?:withPlatform|createTenant|resetPassword|switchModuleOn|switchModuleOff|withAuth|onAuth|onConnection)\b(?:<[^<>]*>)?\(|\bset\s+(?:local\s+|session\s+)?(?:role|authorization)\b|\bset_config\b|\b(?:drizzle|neon|postgres)\(|\bnew\s+(?:Pool|Client|PGlite)\b|\bHYPERDRIVE\w*|\bDATABASE_URL\b|\bconnectionString\b/giu;
+  /\b(?:withPlatform|createTenant|resetPassword|switchModuleOn|switchModuleOff|setSuperuser|listTenantModules|withAuth|onAuth|onConnection)\b(?:<[^<>]*>)?\(|\bset\s+(?:local\s+|session\s+)?(?:role|authorization)\b|\bset_config\b|\b(?:drizzle|neon|postgres)\(|\bnew\s+(?:Pool|Client|PGlite)\b|\bHYPERDRIVE\w*|\bDATABASE_URL\b|\bconnectionString\b/giu;
 
 const sourceFiles = () =>
   ["apps", "packages"].flatMap((group) =>

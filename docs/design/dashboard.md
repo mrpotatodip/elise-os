@@ -27,6 +27,7 @@ Not in the first release: sales and discount reports, business days, tender batc
 - The tenant comes from the session (`PUT /me/tenant`). No page or request names it.
 - A store picker shows the stores the staff role reaches. Catalogue, prices, customers, staff and roles are tenant-wide.
 - A module that is off for the tenant has no screens.
+- A superuser also has a Modules screen in a Platform group, which switches any tenant's modules (ADR 0038). Nobody else sees it.
 - The menu groups the platform core's and the POS's screens by task: Selling, Trading, People and Store. Each module above the POS has its own group below them, such as Golf (ADR 0036). A group with no screen to open is hidden.
 - Money is shown in the tenant's currency and sent as integer minor units. Dates and times use the store's timezone.
 
@@ -53,6 +54,7 @@ The API enforces every permission. The dashboard only hides what the staff membe
 | Caddies (golf module) | Screen: `caddie.manage` | `caddie.manage` |
 | Shifts and daily summary | `report.view` (new) | |
 | Refused and flagged actions | Any dashboard staff | Any dashboard staff (ADR 0019) |
+| Modules of every tenant | A superuser | A superuser (ADR 0038) |
 
 `report.view` is a new POS permission. `create-tenant` gives it to the Manager role. Existing Manager roles need it added by a migration, because nobody can grant a permission they do not hold (ADR 0022).
 

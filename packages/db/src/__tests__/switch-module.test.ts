@@ -282,4 +282,11 @@ describe("switchModuleOff", () => {
     );
     await expect(switchModuleOff(test.db, { tenantId, module: "spa" })).rejects.toThrow("there is no module spa");
   });
+
+  it.each(["constructor", "toString", "__proto__"])("does not know %s, which every object carries", async (module) => {
+    const tenantId = newTenant(25).tenantId;
+    const refused = `there is no module ${module}`;
+    await expect(switchModuleOff(test.db, { tenantId, module })).rejects.toThrow(refused);
+    await expect(switchModuleOn(test.db, { ...newTenant(25), module, role: "Manager" })).rejects.toThrow(refused);
+  });
 });

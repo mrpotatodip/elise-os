@@ -1,6 +1,6 @@
 # 0036: One module registry, and shared code that names no module
 
-**Status:** accepted and built, 2026-12-31. The boundary that lint enforces is `docs/standards/core-and-modules.md` 2.6.
+**Status:** accepted and built, 2026-12-31. The boundary that lint enforces is `docs/standards/core-and-modules.md` 2.6. Amended by ADR 0038: a superuser also switches from the dashboard.
 
 ## Decision
 
@@ -10,7 +10,7 @@ A module ships with the platform and is on or off for a whole tenant. There are 
 - **Registry:** `@repo/core` defines the shape of a module's manifest: name, dependencies and permissions. Each module exports its manifest. A new package, `@repo/modules`, imports every module and exports the full list. It holds no routes, screens or tables.
 - **Wiring:** each app, `@repo/contracts` and `@repo/db` connect modules in one wiring file each. Other shared code and lower modules never name a higher module. Lint enforces it.
 - **Terminal and dashboard:** the terminal offers named slots that modules fill: start an order, order details and order search. A module that needs a full screen registers one. Each module above the POS gets its own group in the dashboard menu.
-- **Switching:** only we switch a module, by a developer command, and the audit log records it.
+- **Switching:** only we switch a module, by a developer command or as a superuser on the dashboard (ADR 0038), and the audit log records it.
   - On: refused while a module it needs is off. The command requires the permission role that receives the module's permissions, then runs the module's setup.
   - Off: refused while another module that is on needs it, or while it has unfinished work, which the command lists. Data is kept and hidden. An action still queued on an offline terminal becomes a refused action, each by itself, and the rest of the queue applies. The dashboard's list of refused actions belongs to the POS, so it is hidden while the POS is off.
 - **The platform core works alone:** a tenant can run without the POS, and gets no POS setup.

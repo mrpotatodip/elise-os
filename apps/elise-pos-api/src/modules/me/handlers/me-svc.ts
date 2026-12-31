@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { parseId } from "@repo/core";
-import { listStaffTenants, setSessionTenant, staffAccess } from "@repo/db";
+import { isSuperuser, listStaffTenants, setSessionTenant, staffAccess } from "@repo/db";
 
 import type { Me, SelectedTenant } from "@repo/contracts";
 import type { Id } from "@repo/core";
@@ -15,6 +15,15 @@ const staffTenants = (deps: AppDeps, session: Session) =>
 const accessIn = (deps: AppDeps, session: Session, tenantId: Id<"Tenant">) =>
   dbQuery(() => deps.tenantDb((db) => staffAccess(db, { tenantId, loginId: session.login.id, at: deps.now() })));
 
+// -----
+// With no platform connection the platform routes are not there, so the login
+// is not offered them.
+// -----
+const mayUsePlatform = (deps: AppDeps, session: Session) =>
+  deps.platformDb === null
+    ? Effect.succeed(false)
+    : dbQuery(() => deps.authDb((db) => isSuperuser(db, session.login.id)));
+
 export const getMeSvc = (deps: AppDeps, session: Session): Effect.Effect<Me, DbError> =>
   Effect.gen(function* () {
     const tenants = yield* staffTenants(deps, session);
@@ -23,7 +32,8 @@ export const getMeSvc = (deps: AppDeps, session: Session): Effect.Effect<Me, DbE
       tenantId === undefined
         ? { permissions: [], modules: [], allStores: false }
         : yield* accessIn(deps, session, parseId<"Tenant">(tenantId));
-    return { login: session.login, tenants, tenantId: tenantId ?? null, ...access };
+    const superuser = yield* mayUsePlatform(deps, session);
+    return { login: session.login, tenants, tenantId: tenantId ?? null, ...access, superuser };
   });
 
 export const selectTenantSvc = (

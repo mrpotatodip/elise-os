@@ -75,7 +75,7 @@ Shared code and lower modules never name a higher module. Each app, `@repo/contr
 
 ### Switching a module on or off (ADR 0036)
 
-Only we do this, by a developer command (`switch-module`, in `apps/elise-pos-api/README.md`). The audit log records it.
+Only we do this, by a developer command (`switch-module`, in `apps/elise-pos-api/README.md`) or as a superuser on the dashboard's Modules screen (ADR 0038). The audit log records it.
 
 | | Refused when | Then |
 |---|---|---|

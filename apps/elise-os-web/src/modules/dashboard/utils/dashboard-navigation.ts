@@ -1,5 +1,6 @@
 import {
   BadgeDollarSign,
+  Blocks,
   CalendarDays,
   ChartColumn,
   Clock,
@@ -19,9 +20,15 @@ import type { DashboardModule, DashboardPath, DashboardScreen } from "#/lib/dash
 
 type OwnScreen = DashboardScreen & {
   readonly path: DashboardPath;
-  readonly group: "POS" | "People" | "Store";
+  readonly group: "POS" | "People" | "Store" | "Platform";
   readonly module?: "pos";
 };
+
+// -----
+// What a screen for superusers needs. It is no permission of a role: the frame
+// adds it for a superuser (ADR 0038).
+// -----
+export const SUPERUSER = "platform.superuser";
 
 // -----
 // Who reads each screen is `docs/design/dashboard.md` section 3. The API
@@ -56,9 +63,10 @@ const SCREENS: readonly OwnScreen[] = [
   { path: "roles", title: "Permission roles", group: "People", needs: ["staff.manage"], icon: ShieldCheck },
   { path: "terminals", title: "Terminals", group: "Store", needs: ["terminal.manage"], icon: MonitorSmartphone },
   { path: "holidays", title: "Holidays", group: "Store", needs: [], icon: CalendarDays },
+  { path: "modules", title: "Modules", group: "Platform", needs: [SUPERUSER], icon: Blocks },
 ];
 
-const CORE_GROUPS = ["People", "Store"] as const;
+const CORE_GROUPS = ["People", "Store", "Platform"] as const;
 
 export type DashboardModules = Readonly<Record<string, { readonly dashboard?: DashboardModule }>>;
 

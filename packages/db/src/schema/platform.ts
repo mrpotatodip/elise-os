@@ -18,6 +18,13 @@ export const platformLogins = pgTable("platform_logins", {
   updatedAt: moment().notNull().defaultNow(),
 });
 
+export const platformSuperusers = pgTable("platform_superusers", {
+  loginId: uuid()
+    .primaryKey()
+    .references(() => platformLogins.id, { onDelete: "cascade" }),
+  createdAt: moment().notNull().defaultNow(),
+});
+
 export const platformSessions = pgTable(
   "platform_sessions",
   {

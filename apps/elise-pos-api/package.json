@@ -8,6 +8,7 @@
     "dev": "node ../../scripts/env-schema.mjs check . && CLOUDFLARE_DEV_REGISTRY_PATH=../../.wrangler/dev-registry wrangler dev",
     "create-tenant": "node src/cli/create-tenant.ts",
     "reset-password": "node src/cli/reset-password.ts",
+    "superuser": "node src/cli/superuser.ts",
     "switch-module": "node src/cli/switch-module.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

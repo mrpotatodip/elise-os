@@ -11,7 +11,13 @@ import { useDashboardSidebar } from "../hooks/use-dashboard-sidebar.ts";
 import { DashboardStoreContext } from "../hooks/use-dashboard-store.ts";
 import { DashboardStoresPendingContext } from "../hooks/use-dashboard-stores-pending.ts";
 import { useDashboardStores } from "../hooks/use-dashboard.ts";
-import { dashboardMenu, type DashboardModules, mayOpenScreen, screenAt } from "../utils/dashboard-navigation.ts";
+import {
+  dashboardMenu,
+  type DashboardModules,
+  mayOpenScreen,
+  screenAt,
+  SUPERUSER,
+} from "../utils/dashboard-navigation.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardSidebar } from "./dashboard-sidebar.tsx";
@@ -33,7 +39,8 @@ export function DashboardFrame({ me, tenantId, onSwitchTenant, wired, children }
   const { picked, reading, pick } = useDashboardPickedStore(tenantId);
   const listed = reading ? undefined : stores.data;
   const store = listed?.find((each) => each.id === picked) ?? listed?.[0] ?? null;
-  const permissions = me.permissions ?? [];
+  const granted = me.permissions ?? [];
+  const permissions = me.superuser === true ? [...granted, SUPERUSER] : granted;
   const modules = me.modules ?? [];
 
   return (

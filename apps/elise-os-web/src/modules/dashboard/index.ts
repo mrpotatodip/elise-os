@@ -7,6 +7,7 @@ export * from "./components/dashboard-daily-summary.tsx";
 export * from "./components/dashboard-holidays.tsx";
 export * from "./components/dashboard-import.tsx";
 export * from "./components/dashboard-tender-types.tsx";
+export * from "./components/dashboard-tenant-modules.tsx";
 export * from "./components/dashboard-invite-main.tsx";
 export * from "./components/dashboard-price-check.tsx";
 export * from "./components/dashboard-price-list-detail.tsx";

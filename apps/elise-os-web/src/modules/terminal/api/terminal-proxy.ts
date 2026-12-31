@@ -11,6 +11,7 @@ const PLATFORM_ROUTES = [
   "customer-groups",
   "permission-roles",
   "terminals",
+  "platform",
 ];
 
 // -----

@@ -152,6 +152,16 @@ A file in `src/components/ui` may export the parts of one component together (`C
 
 **7.7 `[House]` A terminal screen before sign-in sits in `TerminalColumn`,** which sets the one width and centring. `TerminalScreen` is the frame after sign-in. Look at a changed screen with `pnpm --filter elise-pos-web screens`.
 
+**7.8 `[House]` Space those screens in two steps:** 8px between a heading and the line that describes it (`space-y-2`), 24px between blocks (`space-y-6` or `gap-6`).
+
+**7.9 `[House]` Words on those screens talk to the person,** as in "Hi there, who’s signing in?" and "I’m someone else", not a label such as "Select staff".
+
+**7.10 `[House]` The way out of a screen before sign-in sits at its foot, as a `ghost` button:** unpairing on the list of staff, going back to that list on a staff member's screens.
+
+**7.11 `[House]` Enter a code of fixed length in `InputOTP`,** as the pairing code is.
+
+**7.12 `[House]` A person or a PIN key is round.** A staff member is a tile with their initials, and a long name is cut off with "…" (`truncate`), the full name in `title`.
+
 ---
 
 ## 8. React: TypeScript, lint and tests

@@ -1,5 +1,6 @@
 import type { ModuleSyncCommandSchema, QueuedCommand, TerminalCopy } from "@repo/contracts";
 import type { PaymentCheck } from "@repo/pos";
+import type { ComponentType, ReactNode } from "react";
 import { z } from "zod";
 
 import type { DashboardModule } from "#/lib/dashboard-module";
@@ -133,7 +134,59 @@ export type ApplyContext = {
 };
 
 // -----
+// What a module's own screen queues its actions with.
+// -----
+export type ModuleQueue = {
+  readonly isPending: boolean;
+  readonly mutate: (action: ModuleAction, onSuccess?: () => void) => void;
+};
+
+export type StartProps = {
+  readonly copy: TerminalCopy;
+  readonly queue: ModuleQueue;
+  readonly newId: () => string;
+  // -----
+  // The register's own form for a customer who is not in the list yet.
+  // -----
+  readonly newCustomer: (onAdded: (partyId: string) => void) => ReactNode;
+  // -----
+  // Call `onStart` as the action is queued, and `onStarted` once its order is
+  // there to show.
+  // -----
+  readonly onStart: () => void;
+  readonly onStarted: (orderId: string) => void;
+  readonly onClose: () => void;
+};
+
+export type DetailsProps = {
+  readonly copy: TerminalCopy;
+  readonly order: TillOrder;
+  readonly queue: ModuleQueue;
+};
+
+// -----
+// What the register calls things on an order of the module's.
+// -----
+export type OrderWords = {
+  // -----
+  // The module's details show the external ID under its own name.
+  // -----
+  readonly showsExternalId: boolean;
+  readonly noteLabel: string;
+  readonly notePrefix: string;
+  readonly paid: string;
+  readonly voided: string;
+};
+
+export type ScreenProps = {
+  readonly copy: TerminalCopy;
+  readonly orders: readonly TillOrder[];
+  readonly queue: ModuleQueue;
+};
+
+// -----
 // What a module connects to the register (ADR 0036). Every part is optional.
+// The screen parts are shown only while the module is on.
 // `draft` answers null for another module's action; `apply` is given only the
 // commands whose type starts with the module's name. The payment check and the
 // line hook are not asked while the module's part of the terminal copy is null.
@@ -165,6 +218,18 @@ export type TerminalModule = {
   // What to say when another order already has an external ID.
   // -----
   readonly externalIdTaken?: (order: TillOrder) => string | null;
+  // -----
+  // The register's three slots: start an order, order details and order search.
+  // `search` answers what an order is also listed and found by.
+  // -----
+  readonly start?: { readonly label: string; readonly Panel: ComponentType<StartProps> };
+  readonly details?: ComponentType<DetailsProps>;
+  readonly orderWords?: (order: TillOrder) => OrderWords | null;
+  readonly search?: (order: TillOrder) => string | null;
+  // -----
+  // A full screen of the module's own, opened from the register.
+  // -----
+  readonly screen?: { readonly label: string; readonly Screen: ComponentType<ScreenProps> };
   readonly words?: Readonly<Record<string, string>>;
   // -----
   // What the module keeps on the device between actions, such as a number it

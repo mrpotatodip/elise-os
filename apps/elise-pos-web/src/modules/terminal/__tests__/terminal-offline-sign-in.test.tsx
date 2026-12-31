@@ -91,9 +91,9 @@ describe("opening a paired terminal", () => {
     open(api, { databases: slow.databases, locks: on.locks });
     await waitFor(() => expect(slow.opened()).toBeGreaterThan(1));
     expect(screen.getByRole("status").textContent).toBe("Loading…");
-    expect(screen.queryByRole("heading", { name: "Who is signing in?" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Hi there, who’s signing in?" })).toBeNull();
     slow.release();
-    expect(await screen.findByRole("heading", { name: "Who is signing in?" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Hi there, who’s signing in?" })).toBeTruthy();
   });
 });
 
@@ -182,7 +182,7 @@ describe("a staff member whose staff role ended", () => {
 const wrongTry = async (name: RegExp, pin = "1111") => {
   await signIn(name, pin);
   await screen.findByRole("alert");
-  await press("Someone else");
+  await press("I’m someone else");
 };
 
 const wrongTries = async (times: number, name: RegExp) => {
@@ -205,12 +205,12 @@ describe("five wrong tries", () => {
     expect(await locked("Ana Reyes")).toBeTruthy();
 
     connection(api.network, false);
-    await press("Someone else");
+    await press("I’m someone else");
     await signIn(/Ana Reyes/u, "4821");
     expect(await locked("Ana Reyes")).toBeTruthy();
 
     connection(api.network, true);
-    await press("Someone else");
+    await press("I’m someone else");
     await signIn(/Ben Cruz/u, "135790");
     expect(await signedIn("Ben Cruz")).toBeTruthy();
   });
@@ -222,7 +222,7 @@ describe("five wrong tries", () => {
     await signIn(/Ana Reyes/u, "1111");
     await locked("Ana Reyes");
     connection(api.network, true);
-    await press("Someone else");
+    await press("I’m someone else");
     await signIn(/Ana Reyes/u, "4821");
     expect(await locked("Ana Reyes")).toBeTruthy();
   });
@@ -263,7 +263,7 @@ describe("unlocking a locked staff member", () => {
     const { api } = await lockedOut("Ana Reyes");
     connection(api.network, false);
     await unlockAs(/Ben Cruz/u, "135790");
-    expect(await screen.findByText("Enter your staff PIN.")).toBeTruthy();
+    expect(await screen.findByText("What’s your staff PIN?")).toBeTruthy();
     enterPin("4821");
     expect(await signedIn("Ana Reyes")).toBeTruthy();
   });
@@ -273,7 +273,7 @@ describe("unlocking a locked staff member", () => {
     await unlockAs(/Ben Cruz/u, "135790");
     expect(await screen.findByText("No connection. Check the network and try again.")).toBeTruthy();
     connection(api.network, false);
-    await press("Someone else");
+    await press("I’m someone else");
     await signIn(/Ana Reyes/u, "4821");
     expect(await locked("Ana Reyes")).toBeTruthy();
   });
@@ -283,7 +283,7 @@ describe("unlocking a locked staff member", () => {
     api.serverLock(api.ana.id);
     connection(api.network, false);
     await unlockAs(/Ben Cruz/u, "135790");
-    await screen.findByText("Enter your staff PIN.");
+    await screen.findByText("What’s your staff PIN?");
     enterPin("4821");
     expect(await signedIn("Ana Reyes")).toBeTruthy();
   });
@@ -294,7 +294,7 @@ describe("unlocking a locked staff member", () => {
     connection(api.network, false);
     await unlockAs(/Ben Cruz/u, "135790");
     expect(await screen.findByText("You cannot unlock that staff member")).toBeTruthy();
-    await press("Someone else");
+    await press("I’m someone else");
     await signIn(/Ana Reyes/u, "4821");
     expect(await locked("Ana Reyes")).toBeTruthy();
   });
@@ -306,7 +306,7 @@ describe("unlocking a locked staff member", () => {
     await signIn(/Ana Reyes/u, "4821");
     expect(await locked("Ana Reyes")).toBeTruthy();
     await unlockAs(/Ben Cruz/u, "135790");
-    await screen.findByText("Enter your staff PIN.");
+    await screen.findByText("What’s your staff PIN?");
     enterPin("4821");
     expect(await signedIn("Ana Reyes")).toBeTruthy();
   });
@@ -327,7 +327,7 @@ describe("unlocking a locked staff member", () => {
     }
     await unlockAs(/Ben Cruz/u, "111111");
     await screen.findByText("Too many wrong tries on this terminal");
-    await press("Someone else");
+    await press("I’m someone else");
     await signIn(/Ben Cruz/u, "135790");
     expect(await locked("Ben Cruz")).toBeTruthy();
   });

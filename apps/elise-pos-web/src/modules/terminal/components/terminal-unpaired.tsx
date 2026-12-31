@@ -8,16 +8,20 @@ export type TerminalUnpairedProps = { readonly unsent: number };
 export function TerminalUnpaired({ unsent }: TerminalUnpairedProps) {
   const { forget } = useTerminalActions();
   return (
-    <div className="space-y-4 text-center">
-      <h1 className="text-3xl font-bold">This terminal is no longer paired</h1>
-      <p>A manager revoked it. Ask for a new pairing code, then pair this device again.</p>
+    <div className="mx-auto my-auto w-full max-w-md space-y-6 text-center text-balance">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-medium tracking-tight">This terminal is no longer paired</h1>
+        <p className="text-muted-foreground">
+          A manager revoked it. Ask them for a new pairing code, then you can pair this device again.
+        </p>
+      </div>
       {unsent === 0 ? null : (
         <Alert variant="destructive">
           This device still holds actions that were never sent. Show the list below to a manager: the device cannot be
           paired again while it holds them.
         </Alert>
       )}
-      <Button disabled={unsent > 0 || forget.isPending} onClick={() => forget.mutate()}>
+      <Button size="compact" disabled={unsent > 0 || forget.isPending} onClick={() => forget.mutate()}>
         Pair again
       </Button>
     </div>

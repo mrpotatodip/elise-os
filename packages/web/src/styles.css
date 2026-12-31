@@ -155,6 +155,8 @@
     background-repeat: no-repeat;
     color: var(--foreground);
     font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
     overflow-wrap: anywhere;

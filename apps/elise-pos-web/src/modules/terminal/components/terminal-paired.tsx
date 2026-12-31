@@ -44,17 +44,19 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
   }
 
   return (
-    <section className="min-h-dvh w-full max-w-2xl space-y-6 p-[max(1.5rem,env(safe-area-inset-bottom))] lg:pt-16">
+    <section className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 p-[max(1.5rem,env(safe-area-inset-bottom))]">
       {problem}
       <TerminalHeader pairing={pairing} />
-      {revoked ? (
-        <TerminalUnpaired unsent={unsent} />
-      ) : (
-        <TerminalSignIn pairing={pairing} unsent={unsent} onSignedIn={setStaff} />
-      )}
+      <div className="flex flex-1 flex-col">
+        {revoked ? (
+          <TerminalUnpaired unsent={unsent} />
+        ) : (
+          <TerminalSignIn pairing={pairing} unsent={unsent} onSignedIn={setStaff} />
+        )}
+      </div>
       {queue.length === 0 ? null : (
         <details>
-          <summary className="flex min-h-12 cursor-pointer items-center text-sm text-muted-foreground">
+          <summary className="flex min-h-12 cursor-pointer items-center justify-center text-sm text-muted-foreground">
             {unsent === 0 ? "Activity on this terminal" : `Activity on this terminal, ${unsent} not sent`}
           </summary>
           <TerminalActions queue={queue} onSeen={null} />

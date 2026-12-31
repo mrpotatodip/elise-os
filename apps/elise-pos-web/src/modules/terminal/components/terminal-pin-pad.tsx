@@ -26,12 +26,18 @@ export function TerminalPinPad({ action = "Sign in", pending, onEdit, onSubmit }
     setPin((typed) => `${typed}${digit}`.slice(0, LONGEST_PIN));
   };
   const key = (digit: string) => (
-    <Button key={digit} variant="outline" size="key" onClick={() => press(digit)}>
+    <Button
+      key={digit}
+      variant="outline"
+      size="key"
+      className="size-20 rounded-full border-transparent shadow-card"
+      onClick={() => press(digit)}
+    >
       {digit}
     </Button>
   );
   return (
-    <div className="mx-auto w-full max-w-xs space-y-4">
+    <div className="mx-auto w-full max-w-72 space-y-6">
       <p
         aria-label={`${pin.length} ${pin.length === 1 ? "digit" : "digits"} typed`}
         role="status"
@@ -47,16 +53,22 @@ export function TerminalPinPad({ action = "Sign in", pending, onEdit, onSubmit }
           />
         ))}
       </p>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 justify-items-center gap-5">
         {DIGITS.map(key)}
         <span aria-hidden />
         {key("0")}
-        <Button variant="ghost" size="key" aria-label="Delete last digit" onClick={() => setPin(pin.slice(0, -1))}>
+        <Button
+          variant="ghost"
+          size="key"
+          className="size-20 rounded-full"
+          aria-label="Delete last digit"
+          onClick={() => setPin(pin.slice(0, -1))}
+        >
           <Delete aria-hidden className="size-6" />
         </Button>
       </div>
       <Button
-        className="w-full"
+        size="compact"
         disabled={pending || !StaffPinSchema.safeParse(pin).success}
         onClick={() => {
           onSubmit(pin);

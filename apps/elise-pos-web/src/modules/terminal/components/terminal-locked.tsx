@@ -21,16 +21,16 @@ export function TerminalLocked({ pairing, staff, onUnlocked }: TerminalLockedPro
   const members = useSuspenseTerminalTill().copy?.staff ?? [];
   const managers = members.filter((member) => member.id !== staff.id && member.permissions.includes(UNLOCK_PERMISSION));
   return (
-    <div className="space-y-4">
-      <h1 className="text-3xl font-bold">{staff.name} is locked</h1>
+    <div className="space-y-6">
+      <h1 className="text-3xl font-medium tracking-tight">{staff.name} is locked</h1>
       <Alert variant="destructive">
-        Too many wrong staff PIN tries. A manager can unlock them while this terminal is connected to the network.
+        That was too many wrong PIN tries. Ask a manager to unlock you. This only works while we’re online.
       </Alert>
       {manager === null ? (
-        <ul className="grid grid-cols-2 gap-3">
+        <ul className="space-y-3">
           {managers.map((member) => (
             <li key={member.id}>
-              <Button variant="outline" className="w-full" onClick={() => setManager(member)}>
+              <Button size="compact" onClick={() => setManager(member)}>
                 Unlock as {member.name}
               </Button>
             </li>
@@ -38,7 +38,7 @@ export function TerminalLocked({ pairing, staff, onUnlocked }: TerminalLockedPro
         </ul>
       ) : (
         <>
-          <p>{manager.name}, enter your staff PIN.</p>
+          <p>{manager.name}, what’s your staff PIN?</p>
           {unlock.error === null ? null : <Alert variant="destructive">{unlock.error.message}</Alert>}
           <TerminalPinPad
             action="Unlock"
@@ -52,6 +52,7 @@ export function TerminalLocked({ pairing, staff, onUnlocked }: TerminalLockedPro
           />
           <Button
             variant="ghost"
+            size="compact"
             onClick={() => {
               unlock.reset();
               setManager(null);

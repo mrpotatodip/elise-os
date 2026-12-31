@@ -1,5 +1,5 @@
 import type { CorePermission, ModuleManifest } from "@repo/core";
-import { grantablePermissions, MODULES } from "@repo/modules";
+import { MODULES } from "@repo/modules";
 
 const CORE_LABELS = {
   "customer.manage": "Manage customers",
@@ -13,8 +13,3 @@ export const permissionLabel = (permission: string, registry: readonly ModuleMan
   const labels = new Map([CORE_LABELS, ...registry.map((module) => module.labels)].flatMap(Object.entries));
   return labels.get(permission) ?? permission;
 };
-
-export const offeredPermissions = (
-  modules: readonly string[],
-  registry: readonly ModuleManifest[] = MODULES,
-): readonly string[] => grantablePermissions(modules, registry);

@@ -1,7 +1,7 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import type { z } from "zod";
+import { z } from "zod";
 
 import type { Me } from "@repo/contracts";
 
@@ -22,10 +22,12 @@ export type Answer = Me | z.core.util.JSONType;
 
 // -----
 // The API as a map from a path to the body it answers. A path not listed is not
-// found. A router stands behind, for the links.
+// found. A router stands behind, for the links. `writes` takes each body sent.
 // -----
-export const renderDashboard = (ui: ReactNode, answers: ReadonlyMap<string, Answer>) => {
-  const send: typeof fetch = async (input) => {
+export const renderDashboard = (ui: ReactNode, answers: ReadonlyMap<string, Answer>, writes: string[] = []) => {
+  const send: typeof fetch = async (input, init) => {
+    const body = z.string().safeParse(init?.body);
+    if (body.success) writes.push(body.data);
     const data = answers.get(String(input));
     return data === undefined
       ? Response.json({ data: null, error: { code: "NOT_FOUND", message: "Not found" } }, { status: 404 })

@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { PairedTerminal } from "@repo/contracts";
 
+import type { ModuleAction } from "#/lib/terminal-module";
+
 import { queueAction, type TillAction } from "../utils/terminal-actions.ts";
 import type { Till } from "../utils/terminal-device-store.ts";
 import { signInStaff, unlockStaff, type SignInAttempt, type UnlockAttempt } from "../utils/terminal-sign-in.ts";
@@ -11,7 +13,11 @@ import { terminalKeys } from "./use-terminal.ts";
 
 type SignIn = SignInAttempt & { readonly pairing: PairedTerminal };
 type Unlock = UnlockAttempt & { readonly pairing: PairedTerminal };
-type Queued = { readonly pairing: PairedTerminal; readonly staffId: string; readonly action: TillAction };
+type Queued = {
+  readonly pairing: PairedTerminal;
+  readonly staffId: string;
+  readonly action: TillAction | ModuleAction;
+};
 
 // -----
 // What a sell screen records an action with: the queue mutation, with the

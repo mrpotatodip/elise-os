@@ -3,7 +3,7 @@ import { MODULE_CONTRACTS } from "@repo/contracts";
 import type { ModuleName } from "@repo/modules";
 
 import type { WebModule } from "#/lib/terminal-module";
-import { golfTerminal, type GolfAction, type GolfOrderPart } from "#/modules/golf";
+import { golfRegister, type GolfAction, type GolfOrderPart } from "#/modules/golf";
 
 // -----
 // Where the modules join the web app (ADR 0036): the only file outside a
@@ -12,7 +12,7 @@ import { golfTerminal, type GolfAction, type GolfOrderPart } from "#/modules/gol
 // -----
 export const WEB_MODULES = {
   pos: {},
-  golf: { terminal: golfTerminal },
+  golf: { terminal: golfRegister },
 } satisfies Record<ModuleName, WebModule> & Record<keyof typeof MODULE_CONTRACTS, WebModule>;
 
 export type WiredAction = GolfAction;

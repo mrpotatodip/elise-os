@@ -1,7 +1,7 @@
 import type { QueuedCommand, TerminalCopy } from "@repo/contracts";
 import { z } from "zod";
 
-import type { TerminalModule, TillOrder, TillView } from "#/lib/terminal-module";
+import { counterChannel, newOrder, type TerminalModule, type TillOrder, type TillView } from "#/lib/terminal-module";
 
 // -----
 // A module only these tests have, built on the POS: it stamps an order. It
@@ -20,6 +20,8 @@ const partOf = (order: TillOrder, name: string) => {
   const part = PartSchema.safeParse(order.parts[name]);
   return part.success ? part.data : { stamps: 0, lines: 0 };
 };
+
+export const stampsOf = (order: TillOrder, name: string) => partOf(order, name).stamps;
 
 const onPart = (view: TillView, name: string, orderId: string, change: "stamps" | "lines", by: number): TillView => ({
   ...view,
@@ -44,6 +46,15 @@ export const fakeCommand = (name: string) =>
     orderId: z.uuidv7(),
   });
 
+export const fakeOpenCommand = (name: string) =>
+  z.strictObject({
+    commandId: z.uuidv7(),
+    staffId: z.uuidv7(),
+    at: z.iso.datetime({ offset: true }),
+    type: z.literal(`${name}.open`),
+    body: z.strictObject({ id: z.uuidv7(), number: z.string() }),
+  });
+
 export const stampOf = (command: QueuedCommand, name: string) => {
   const stamp = fakeCommand(name).safeParse(command);
   return stamp.success ? stamp.data : null;
@@ -51,14 +62,19 @@ export const stampOf = (command: QueuedCommand, name: string) => {
 
 export const fakeModule = (name: string, refusal: string): TerminalModule => ({
   copy: CopyPartSchema,
-  commands: [fakeCommand(name)],
+  commands: [fakeCommand(name), fakeOpenCommand(name)],
   kept: { key: `${name}-stamps`, schema: StampsSchema, initial: { count: 0 } },
   read: (copy, orderId) => {
     const stamps = stampedIn(copy, name).filter((id) => id === orderId).length;
     return stamps === 0 ? null : { stamps, lines: 0 };
   },
-  draft: ({ orderIn, kept }, action) => {
-    if (action.type !== `${name}.stamp` || action.orderId === undefined) return null;
+  draft: ({ orderIn, orderNumber, kept }, action) => {
+    if (action.orderId === undefined) return null;
+    if (action.type === `${name}.open`) {
+      const command = { type: action.type, body: { id: action.orderId, number: orderNumber } };
+      return { label: `Open stamp card ${orderNumber}`, command, opensOrder: true };
+    }
+    if (action.type !== `${name}.stamp`) return null;
     const order = orderIn(action.orderId);
     const { count } = StampsSchema.parse(kept);
     return {
@@ -67,7 +83,13 @@ export const fakeModule = (name: string, refusal: string): TerminalModule => ({
       kept: { count: count + 1 },
     };
   },
-  apply: (_, view, command) => {
+  apply: ({ copy }, view, command) => {
+    const opened = fakeOpenCommand(name).safeParse(command);
+    if (opened.success) {
+      const { id, number } = opened.data.body;
+      const order = { ...newOrder(id, number, counterChannel(copy)), customerId: null, externalId: null };
+      return { ...view, orders: [...view.orders, order] };
+    }
     const stamp = stampOf(command, name);
     return stamp === null ? view : onPart(view, name, stamp.orderId, "stamps", 1);
   },

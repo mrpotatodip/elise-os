@@ -2,6 +2,7 @@ import type { PairedTerminal, TerminalCopy } from "@repo/contracts";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "#/components/ui/button";
+import type { ModuleQueue } from "#/lib/terminal-module";
 
 import { useTerminalActions, type TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { useTerminalDevice } from "../hooks/use-terminal-device.ts";
@@ -27,6 +28,11 @@ export function TerminalSell({ pairing, staffId, copy, queued, account, problem 
     isPending: record.isPending,
     mutate: (action, options) => record.mutate({ pairing, staffId, action }, options),
   };
+  const moduleQueue: ModuleQueue = {
+    isPending: record.isPending,
+    mutate: (action, onSuccess) =>
+      record.mutate({ pairing, staffId, action }, onSuccess === undefined ? {} : { onSuccess }),
+  };
   const [closing, setClosing] = useState(false);
   const { modules } = useTerminalDevice();
   const view = tillView(copy, queued, modules);
@@ -49,6 +55,7 @@ export function TerminalSell({ pairing, staffId, copy, queued, account, problem 
         copy={{ ...copy, customers: view.customers }}
         orders={view.orders}
         queue={queue}
+        moduleQueue={moduleQueue}
         account={account}
         problem={problems}
         onEndShift={() => setClosing(true)}

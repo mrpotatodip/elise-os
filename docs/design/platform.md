@@ -11,9 +11,9 @@ apps/elise-os-web   TanStack Start on Workers: dashboard and the offline-first t
 @repo/contracts     Zod shapes shared by API and web
 @repo/db            Drizzle schema, migrations, the tenant transaction helper (Neon, Hyperdrive)
   ↓ use
-@repo/modules       the list of every module (ADR 0036, not built)
+@repo/modules       the list of every module (ADR 0036)
   ↓ lists
-modules             @repo/pos, later @repo/golf, @repo/bookings, @repo/inventory ...
+modules             @repo/pos, @repo/golf, later @repo/bookings, @repo/inventory ...
   ↓ build on
 @repo/core          tenants, stores, parties (customers, staff), audit, money, module registry
 ```
@@ -38,7 +38,7 @@ The stack is ts-elise-lab's (ADR 0004). A package depends only on packages below
 | Module | Package | Builds on | Status |
 |---|---|---|---|
 | POS | `@repo/pos` | core | In use (`docs/design/pos-design.md`); discounts and documents are not built |
-| Golf | `@repo/golf` | core, POS | First release in progress (`docs/design/golf.md`) |
+| Golf | `@repo/golf` | core, POS | First release built (`docs/design/golf.md`) |
 | Bookings | `@repo/bookings` | core | Not designed. Tee sheet, tables, appointments: the "resource kind" extension point may move here from the POS |
 | Inventory | `@repo/inventory` | core | Not designed. Stock is optional inside the POS until then |
 | Accounts receivable | `@repo/ar` | core, POS | Not designed. House accounts and statements may move here from the POS |
@@ -63,7 +63,7 @@ A tenant can run with no modules, or with bookings and no POS.
 
 ### Wiring (ADR 0036)
 
-Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them. Built so far: each module's setup, in `packages/db/src/module-wiring.ts`, which tenant creation and the switch-on command run for the modules they turn on, and its check for unfinished work, in the same file, which the switch-off command runs; and the API's routes, sync actions, order line hooks, terminal copy parts and payment checks, in `apps/elise-pos-api/src/wiring.ts` with their shapes in `packages/contracts/src/wiring/index.ts`; and the terminal's actions, order view, payment check, register slots and full screens, typed by `TerminalModule`, and the dashboard's menu groups, in `apps/elise-os-web/src/wiring.ts`.
+Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them: `packages/db/src/module-wiring.ts`, `packages/contracts/src/wiring/index.ts`, `apps/elise-pos-api/src/wiring.ts` and `apps/elise-os-web/src/wiring.ts`. Lint refuses an import of a higher module anywhere else (`docs/standards/core-and-modules.md` 2.6, which also says how to add a module). Tenant creation and the switch-on command run each module's setup, and the switch-off command runs its check for unfinished work.
 
 | Where | What a module connects |
 |---|---|

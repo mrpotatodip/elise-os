@@ -27,7 +27,7 @@ Ported from ts-elise-lab (ADR 0004).
 
 ## 2. Contracts: Layout
 
-**2.1 `[House]` One folder per entity,** singular and kebab-case: `src/me/`, `src/store/`, each with `dto.ts` (schemas and types) and an `index.ts` barrel. `src/index.ts` re-exports each barrel with `export *`.
+**2.1 `[House]` One folder per entity,** singular and kebab-case: `src/me/`, `src/store/`, each with `dto.ts` (schemas and types) and an `index.ts` barrel. `src/index.ts` re-exports each barrel with `export *`. The entities of a module above the POS are in its folder, such as `src/golf/outlet/` (core-and-modules 2.6).
 
 **2.2 `[Lint]` Import from `@repo/contracts` only,** never a file inside it (core-and-modules 2.2).
 

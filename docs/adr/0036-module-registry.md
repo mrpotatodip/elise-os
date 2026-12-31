@@ -1,6 +1,6 @@
 # 0036: One module registry, and shared code that names no module
 
-**Status:** accepted, 2026-12-31. The manifest, the list (`@repo/modules`), the database package's wiring of setup and unfinished work, the server's routes, sync actions, line hooks, terminal copy parts and payment checks, the terminal's actions, order view and payment check, the dashboard's menu groups, and switching a module on and off are built; the other wiring is not.
+**Status:** accepted and built, 2026-12-31. The boundary that lint enforces is `docs/standards/core-and-modules.md` 2.6.
 
 ## Decision
 

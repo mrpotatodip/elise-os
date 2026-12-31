@@ -24,7 +24,7 @@ Ported from ts-elise-lab (ADR 0004).
 
 **1.3 `[House]` A shape that the web app also reads or sends lives in `@repo/contracts`** (`docs/standards/contracts.md`), never in the module.
 
-**1.4 `[House]` Code two modules need moves to `src/lib/`.** A module never imports from another module's folders.
+**1.4 `[House]` Code two modules need moves to `src/lib/`.** A module never imports from another module's folders, except that a module above the POS may use the POS's handlers that its business module needs (core-and-modules 2.6).
 
 **1.5 `[House]` Imports use the `#/` alias.** The exception is `src/cli/`, which `node` runs without the alias.
 

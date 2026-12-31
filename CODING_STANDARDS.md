@@ -9,7 +9,7 @@ Reviewers read [General](docs/standards/general.md) and the scope files that mat
 | [General](docs/standards/general.md) | All code in every app and package, whether a person or an agent wrote it: lint, comments, tests, branches and formatting |
 | [Core and modules](docs/standards/core-and-modules.md) | `packages/core` and every module (`packages/pos` and later ones): the import boundary, money, records that are never edited, time and IDs |
 | [Tenancy](docs/standards/tenancy.md) | Every table, query, migration and database connection: `tenant_id`, row-level security, database roles, isolation tests |
-| [Hono JS](docs/standards/hono.md) | Route code in the APIs (`apps/elise-pos-api`) |
+| [Hono JS](docs/standards/hono.md) | Route code in the APIs (`apps/elise-os-api`) |
 | [React](docs/standards/react.md) | The web app (`apps/elise-os-web`) on TanStack Start, Router, Query and Form |
 | [Worker frontend](docs/standards/worker-frontend.md) | The web app on Workers and installed: bindings, credentials and sessions, the service worker |
 | [Contracts](docs/standards/contracts.md) | `packages/contracts`: Zod schemas shared by the API and the web app |

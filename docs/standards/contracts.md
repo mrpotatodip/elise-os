@@ -17,7 +17,7 @@ Ported from ts-elise-lab (ADR 0004).
 
 ## 1. Contracts: Role in the workspace
 
-**1.1 `[House]` Every route's request and success body has its schema here,** shared by `apps/elise-pos-api` and the web app. The API validates requests with them, and the web app parses answers with them.
+**1.1 `[House]` Every route's request and success body has its schema here,** shared by `apps/elise-os-api` and the web app. The API validates requests with them, and the web app parses answers with them.
 
 **1.2 `[House]` Contracts depend on `zod` and nothing else:** no database package, `hono`, `react`, module or app. The arrow only goes the other way.
 

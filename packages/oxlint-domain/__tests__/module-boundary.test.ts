@@ -47,27 +47,27 @@ const REFUSED: readonly Case[] = [
   },
   {
     what: "a POS route importing a higher module",
-    file: "apps/elise-pos-api/src/modules/orders/handlers/a.ts",
+    file: "apps/elise-os-api/src/modules/orders/handlers/a.ts",
     code: 'import { thing } from "#/modules/golf/handlers";',
   },
   {
     what: "a POS route importing a module's database query from the barrel",
-    file: "apps/elise-pos-api/src/modules/orders/handlers/b.ts",
+    file: "apps/elise-os-api/src/modules/orders/handlers/b.ts",
     code: 'import { openPassport } from "@repo/db";',
   },
   {
     what: "a POS route importing a module's contract from the barrel",
-    file: "apps/elise-pos-api/src/modules/orders/handlers/c.ts",
+    file: "apps/elise-os-api/src/modules/orders/handlers/c.ts",
     code: 'import { OutletSchema } from "@repo/contracts";',
   },
   {
     what: "a POS route reading a module's table",
-    file: "apps/elise-pos-api/src/modules/orders/handlers/d.ts",
+    file: "apps/elise-os-api/src/modules/orders/handlers/d.ts",
     code: 'import { schema } from "@repo/db";\nexport const table = schema.golfRounds;',
   },
   {
     what: "a whole barrel taken by name, which hides what is used",
-    file: "apps/elise-pos-api/src/lib/e.ts",
+    file: "apps/elise-os-api/src/lib/e.ts",
     code: 'import * as db from "@repo/db";',
   },
   {
@@ -92,7 +92,7 @@ const REFUSED: readonly Case[] = [
   },
   {
     what: "shared code importing a new module, with no new rule",
-    file: "apps/elise-pos-api/src/modules/orders/handlers/f.ts",
+    file: "apps/elise-os-api/src/modules/orders/handlers/f.ts",
     code: 'import { thing } from "#/modules/fake";',
   },
   {
@@ -110,7 +110,7 @@ const REFUSED: readonly Case[] = [
 const ALLOWED: readonly Case[] = [
   {
     what: "a wiring file",
-    file: "apps/elise-pos-api/src/wiring.ts",
+    file: "apps/elise-os-api/src/wiring.ts",
     code: 'import { thing } from "#/modules/golf";',
   },
   {
@@ -135,7 +135,7 @@ const ALLOWED: readonly Case[] = [
   },
   {
     what: "a module importing its own folder, a module it needs and shared code",
-    file: "apps/elise-pos-api/src/modules/golf/handlers/a.ts",
+    file: "apps/elise-os-api/src/modules/golf/handlers/a.ts",
     code: [
       'import { a } from "./b";',
       'import { b } from "#/modules/orders/handlers";',
@@ -150,7 +150,7 @@ const ALLOWED: readonly Case[] = [
   },
   {
     what: "a test",
-    file: "apps/elise-pos-api/src/__tests__/a.ts",
+    file: "apps/elise-os-api/src/__tests__/a.ts",
     code: 'import { thing } from "#/modules/golf";',
   },
 ];

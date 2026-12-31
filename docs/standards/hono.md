@@ -1,6 +1,6 @@
 # Hono JS
 
-**Covers:** route code in `apps/elise-pos-api`: files under a module's `api/`, each module's `index.ts`, the middleware in `src/lib/` and `app.ts`, where middleware, `onError` and mounts live.
+**Covers:** route code in `apps/elise-os-api`: files under a module's `api/`, each module's `index.ts`, the middleware in `src/lib/` and `app.ts`, where middleware, `onError` and mounts live.
 
 **Doesn't cover:** what services (`handlers/`) do with effects (`docs/standards/effect.md`) and the queries behind them, which are in `@repo/db` (`docs/standards/database.md`).
 

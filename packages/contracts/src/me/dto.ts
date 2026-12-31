@@ -9,6 +9,7 @@ export const MeSchema = z.object({
   modules: z.array(z.string()).optional(),
   allStores: z.boolean().optional(),
   currency: z.string().optional(),
+  superuser: z.boolean().optional(),
 });
 export const SelectTenantBodySchema = z.object({ tenantId: z.uuid() });
 export const SelectedTenantSchema = z.object({ tenantId: z.uuid() });

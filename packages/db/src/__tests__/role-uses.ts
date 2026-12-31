@@ -17,9 +17,25 @@ export const ROLE_USES: ReadonlyMap<string, RoleUse> = new Map([
   [
     "packages/db/src/switch-module.ts",
     {
-      uses: 4,
+      uses: 5,
       reason:
-        "elise_platform: the operator switches a module for one tenant, and only the platform writes tenant_modules (ADR 0036). Switching off also reads that tenant's unfinished work",
+        "elise_platform: a developer command or a superuser switches a module for one tenant, and only the platform writes tenant_modules (ADR 0036, 0038). Switching off also reads that tenant's unfinished work. A superuser's switch records their login for the audit log",
+    },
+  ],
+  [
+    "apps/elise-pos-api/src/modules/platform/handlers/switch-svc.ts",
+    { uses: 2, reason: "elise_platform: a superuser switches one module of the tenant in the path (ADR 0038)" },
+  ],
+  [
+    "apps/elise-pos-api/src/modules/platform/handlers/tenant-modules-svc.ts",
+    { uses: 1, reason: "elise_platform: a superuser lists every tenant with its modules and roles (ADR 0038)" },
+  ],
+  [
+    "packages/db/src/superusers.ts",
+    {
+      uses: 5,
+      reason:
+        "elise_platform: the superuser command grants and revokes by email, and a superuser lists every tenant with its modules and roles. elise_auth: a request reads the right of its login before any tenant is picked (ADR 0038)",
     },
   ],
   [
@@ -66,7 +82,11 @@ export const ROLE_USES: ReadonlyMap<string, RoleUse> = new Map([
   ["packages/db/src/connect.ts", { uses: 6, reason: "Opens a connection; the connection string picks the role" }],
   [
     "apps/elise-pos-api/src/lib/app-deps.ts",
-    { uses: 13, reason: "The API's two connections: HYPERDRIVE as elise_app, HYPERDRIVE_AUTH for elise_auth" },
+    {
+      uses: 20,
+      reason:
+        "The API's connections: HYPERDRIVE as elise_app, HYPERDRIVE_AUTH for elise_auth, and HYPERDRIVE_PLATFORM for elise_platform, which only the superuser's platform routes use (ADR 0038)",
+    },
   ],
   ["apps/elise-pos-api/src/lib/auth.ts", { uses: 1, reason: "elise_auth: better-auth runs before a tenant is known" }],
   ["apps/elise-pos-api/src/lib/find-session.ts", { uses: 1, reason: "elise_auth: session lookup" }],
@@ -81,6 +101,10 @@ export const ROLE_USES: ReadonlyMap<string, RoleUse> = new Map([
   [
     "apps/elise-pos-api/src/cli/switch-module.ts",
     { uses: 3, reason: "elise_platform: the operator's switch-module command" },
+  ],
+  [
+    "apps/elise-pos-api/src/cli/superuser.ts",
+    { uses: 2, reason: "elise_platform: the developer's superuser command, the only way to grant or revoke the right" },
   ],
   [
     "apps/elise-pos-api/src/cli/reset-password.ts",

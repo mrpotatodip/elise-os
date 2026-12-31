@@ -22,6 +22,7 @@ const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), "../../..
 export async function openTestApp(
   addRoutes: (app: ReturnType<typeof buildApp>) => void = () => undefined,
   apiModules?: readonly ApiModule[],
+  overrides: Partial<EnvDeps> = {},
 ) {
   const client = new PGlite();
   const db = drizzle(client, { schema, casing: "snake_case" });
@@ -39,11 +40,13 @@ export async function openTestApp(
   const deps: EnvDeps = {
     tenantDb: (run) => run(db),
     authDb: (run) => run(db),
+    platformDb: (run) => run(db),
     authSecret: "t".repeat(32),
     apiUrl: "http://localhost",
     webUrl: "http://web.localhost",
     now: () => NOW,
     newId,
+    ...overrides,
   };
   const app = buildApp(() => deps, apiModules);
   addRoutes(app);

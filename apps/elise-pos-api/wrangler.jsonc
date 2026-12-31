@@ -5,7 +5,7 @@
   // better-auth and node-postgres use Node's APIs.
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // Two Hyperdrive configs, one for each database user. Query caching must be off on both: Hyperdrive
+  // One Hyperdrive config for each database user. Query caching must be off on each: Hyperdrive
   // caches by query text, so a cached answer would cross tenants. Replace each id with the config's own
   // before the first deploy. The local strings are the dev database `wrangler dev` connects to.
   "hyperdrive": [
@@ -19,5 +19,12 @@
       "id": "00000000000000000000000000000000",
       "localConnectionString": "postgres://elise_auth_dev:elise@localhost:5432/elise",
     },
+    // Optional, for a superuser's Modules screen (ADR 0038). Without it the /platform routes answer
+    // "not found". Its user is a member of elise_platform. Uncomment it once the config exists.
+    // {
+    //   "binding": "HYPERDRIVE_PLATFORM",
+    //   "id": "00000000000000000000000000000000",
+    //   "localConnectionString": "postgres://elise_platform_dev:elise@localhost:5432/elise",
+    // },
   ],
 }

@@ -13,6 +13,7 @@ export const auditLog = pgTable(
     action: text({ enum: ["insert", "update", "delete"] }).notNull(),
     staffId: uuid(),
     terminalId: uuid(),
+    superuserLoginId: uuid(),
     at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     before: jsonb(),
     after: jsonb(),

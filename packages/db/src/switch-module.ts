@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 
 import { moduleListProblems } from "@repo/core";
 
@@ -19,19 +19,32 @@ export type SwitchOn = {
   // -----
   readonly role: string | undefined;
   readonly pos: PosSetup;
+  // -----
+  // The superuser who switches from the dashboard, for the audit log. The
+  // developer command has none.
+  // -----
+  readonly superuserLoginId?: Id<"Login">;
 };
+
+// -----
+// A switch that a rule of ADR 0036 refuses, in words the person switching reads.
+// -----
+export class SwitchRefused extends Error {}
+
+export class SwitchTargetNotFound extends Error {}
 
 export async function switchModuleOn<Database extends Db>(
   db: Database,
-  { tenantId, module, role, pos }: SwitchOn,
+  { tenantId, module, role, pos, superuserLoginId }: SwitchOn,
   modules: DbModules = DB_MODULES,
 ): Promise<void> {
   const { target, name } = targetOf(modules, module);
   await withPlatform(db, async (tx) => {
+    await recordSuperuser(tx, superuserLoginId);
     const refused = `Cannot switch ${module} on`;
     const on = await onModulesOf(tx, tenantId, refused);
     const problems = needsProblems(on, module, modules);
-    if (problems.length > 0) throw new Error(`${refused}: ${problems.join("; ")}`);
+    if (problems.length > 0) throw new SwitchRefused(`${refused}: ${problems.join("; ")}`);
     const roles = await tx
       .select({ id: accessRoles.id, name: accessRoles.name, permissions: accessRoles.permissions })
       .from(accessRoles)
@@ -39,9 +52,9 @@ export async function switchModuleOn<Database extends Db>(
       .orderBy(asc(accessRoles.name));
     const names = roles.map((each) => each.name).join(", ");
     if (role === undefined)
-      throw new Error(`${refused}: name the role that receives its permissions, one of: ${names}`);
+      throw new SwitchRefused(`${refused}: name the role that receives its permissions, one of: ${names}`);
     const found = roles.find((each) => each.name === role);
-    if (found === undefined) throw new Error(`${refused}: there is no role ${role}, only: ${names}`);
+    if (found === undefined) throw new SwitchRefused(`${refused}: there is no role ${role}, only: ${names}`);
 
     if (!on.includes(module)) {
       await tx
@@ -62,15 +75,17 @@ export async function switchModuleOn<Database extends Db>(
 export type SwitchOff = {
   readonly tenantId: Id<"Tenant">;
   readonly module: string;
+  readonly superuserLoginId?: Id<"Login">;
 };
 
 export async function switchModuleOff<Database extends Db>(
   db: Database,
-  { tenantId, module }: SwitchOff,
+  { tenantId, module, superuserLoginId }: SwitchOff,
   modules: DbModules = DB_MODULES,
 ): Promise<void> {
   const { target, name } = targetOf(modules, module);
   await withPlatform(db, async (tx) => {
+    await recordSuperuser(tx, superuserLoginId);
     const refused = `Cannot switch ${module} off`;
     const on = await onModulesOf(tx, tenantId, refused);
     if (!on.includes(module)) return;
@@ -78,9 +93,9 @@ export async function switchModuleOff<Database extends Db>(
       .map((each) => each.manifest)
       .filter((manifest) => manifest.name !== module && on.includes(manifest.name));
     const problems = moduleListProblems(stayingOn);
-    if (problems.length > 0) throw new Error(`${refused}: ${problems.join("; ")}`);
+    if (problems.length > 0) throw new SwitchRefused(`${refused}: ${problems.join("; ")}`);
     const work = await target.unfinished(tx, tenantId);
-    if (work.length > 0) throw new Error(`${refused}: finish this first: ${work.join("; ")}`);
+    if (work.length > 0) throw new SwitchRefused(`${refused}: finish this first: ${work.join("; ")}`);
     await tx
       .update(tenantModules)
       .set({ enabled: false })
@@ -90,15 +105,23 @@ export async function switchModuleOff<Database extends Db>(
 
 function targetOf(modules: DbModules, module: string) {
   const target = modules[module];
-  if (target === undefined) throw new Error(`there is no module ${module}`);
+  if (target === undefined) throw new SwitchTargetNotFound(`there is no module ${module}`);
   // SAFETY: the name is a key of the set, and the tenant_modules_module check refuses any other.
   return { target, name: module as ModuleName };
 }
 
 async function onModulesOf(tx: Tx, tenantId: Id<"Tenant">, refused: string): Promise<readonly string[]> {
   const [tenant] = await tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, tenantId));
-  if (tenant === undefined) throw new Error(`${refused}: there is no tenant ${tenantId}`);
+  if (tenant === undefined) throw new SwitchTargetNotFound(`${refused}: there is no tenant ${tenantId}`);
   return listOnModules(tx, tenantId);
+}
+
+// -----
+// Lasts until the transaction ends, so the audit log names the superuser on the
+// rows of this switch only.
+// -----
+async function recordSuperuser(tx: Tx, loginId: Id<"Login"> | undefined): Promise<void> {
+  if (loginId !== undefined) await tx.execute(sql`select set_config('app.superuser_login_id', ${loginId}, true)`);
 }
 
 function needsProblems(on: readonly string[], module: string, modules: DbModules): string[] {

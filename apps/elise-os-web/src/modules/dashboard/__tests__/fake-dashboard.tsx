@@ -20,23 +20,34 @@ export const me = (extra: Partial<Me> = {}): Me => ({
 
 export type Answer = Me | z.core.util.JSONType;
 
+const notFound = () =>
+  Response.json({ data: null, error: { code: "NOT_FOUND", message: "Not found" } }, { status: 404 });
+
 // -----
-// The API as a map from a path to the body it answers. A path not listed is not
-// found. A router stands behind, for the links. `writes` takes each body sent.
+// The API as a map from a path to the body it answers, or to a whole response
+// for a refusal. A path not listed is not found. `writes` takes each body sent.
 // -----
-export const renderDashboard = (ui: ReactNode, answers: ReadonlyMap<string, Answer>, writes: string[] = []) => {
-  const send: typeof fetch = async (input, init) => {
+export const fakeSend =
+  (answers: ReadonlyMap<string, Answer | Response>, writes: string[] = []): typeof fetch =>
+  async (input, init) => {
     const body = z.string().safeParse(init?.body);
     if (body.success) writes.push(body.data);
     const data = answers.get(String(input));
-    return data === undefined
-      ? Response.json({ data: null, error: { code: "NOT_FOUND", message: "Not found" } }, { status: 404 })
-      : Response.json({ data, error: null });
+    if (data instanceof Response) return data.clone();
+    return data === undefined ? notFound() : Response.json({ data, error: null });
   };
-  const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() });
-  return render(
-    <RouterContextProvider router={router}>
-      <DashboardProvider send={send}>{ui}</DashboardProvider>
-    </RouterContextProvider>,
-  );
+
+// -----
+// A router stands behind, for the links, at `path`.
+// -----
+export const withRouter = (ui: ReactNode, path = "/") => {
+  const history = createMemoryHistory({ initialEntries: [path] });
+  const router = createRouter({ routeTree: createRootRoute(), history });
+  return render(<RouterContextProvider router={router}>{ui}</RouterContextProvider>);
 };
+
+export const renderDashboard = (
+  ui: ReactNode,
+  answers: ReadonlyMap<string, Answer | Response>,
+  writes: string[] = [],
+) => withRouter(<DashboardProvider send={fakeSend(answers, writes)}>{ui}</DashboardProvider>);

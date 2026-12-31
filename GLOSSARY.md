@@ -49,6 +49,10 @@ _Avoid_: role (alone), group
 A sign-in to the platform, used for the dashboard. It is not a party; it links to at most one person in each tenant.
 _Avoid_: user, account, person (for a login)
 
+**Superuser**:
+A login we have given the right to switch any tenant's modules from the dashboard. It is not a permission role of a tenant.
+_Avoid_: admin, operator, platform admin
+
 **Staff PIN**:
 The PIN a staff member signs in with at a paired terminal.
 _Avoid_: password, login (for a terminal sign-in)

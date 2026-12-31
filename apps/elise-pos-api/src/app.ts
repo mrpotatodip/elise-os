@@ -6,6 +6,7 @@ import { AppError, NotFoundError } from "#/lib/errors";
 import { requireModule, requireTerminalModule } from "#/lib/require-module";
 import { requirePermission } from "#/lib/require-permission";
 import { requireSession } from "#/lib/require-session";
+import { requireSuperuser } from "#/lib/require-superuser";
 import { tenantSession } from "#/lib/tenant-session";
 import { terminalDevice, terminalStaff } from "#/lib/terminal-session";
 import auth from "#/modules/auth";
@@ -21,6 +22,7 @@ import pairings from "#/modules/pairings";
 import parties from "#/modules/parties";
 import payments from "#/modules/payments";
 import permissionRoles from "#/modules/permission-roles";
+import platform from "#/modules/platform";
 import prices from "#/modules/prices";
 import shifts, { shiftReports } from "#/modules/shifts";
 import staff from "#/modules/staff";
@@ -54,6 +56,8 @@ export const buildApp = (
   app.route("/auth", auth);
   app.route("/invites", invites);
   app.route("/pairings", pairings);
+  app.use("/platform/*", requireSuperuser);
+  app.route("/platform", platform);
 
   app.use("/me/*", requireSession);
   app.use("/stores/*", requireSession, tenantSession);

@@ -58,6 +58,8 @@ describe("the web app's way to the API", () => {
     ["GET", "/api/pos/price-lists"],
     ["GET", "/api/golf/outlets?storeId=s1"],
     ["PUT", "/api/golf/outlets/terminals/t1"],
+    ["GET", "/api/platform/tenants"],
+    ["PUT", "/api/platform/tenants/t1/modules/golf"],
   ])(
     "forwards the dashboard's %s %s with the session cookie and origin, and no device credential",
     async (method, path) => {
@@ -112,6 +114,17 @@ describe("the web app's way to the API", () => {
       data: null,
       error: { code: "ORIGIN_NOT_ALLOWED", message: "This request did not come from this app" },
     });
+    expect(received).toEqual([]);
+  });
+
+  it("refuses a module switch from another origin, and sends the API nothing", async () => {
+    const { api, received } = apiThatRecords();
+    const request = from("/api/platform/tenants/t1/modules/golf", {
+      method: "PUT",
+      headers: { origin: "https://other.test" },
+      body: "{}",
+    });
+    expect((await forwardToApi(api, request)).status).toBe(403);
     expect(received).toEqual([]);
   });
 

@@ -7,7 +7,7 @@ import { deviceStore } from "../utils/terminal-device-store.ts";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { partPaidShare, withPersonRule } from "./fake-copy.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { actions, cleanup, connection, press, signIn, signOut, type } from "./till.ts";
+import { actions, choose, chosenIn, cleanup, connection, press, signIn, signOut, type } from "./till.ts";
 
 afterEach(cleanup);
 
@@ -61,7 +61,7 @@ describe("selling with the network off", () => {
     expect((await screen.findByText("Change 49.50")).textContent).toBe("Change 49.50");
     expect(screen.queryByRole("button", { name: /FD1-00001 ·/u })).toBeNull();
 
-    await press("End shift");
+    await press("Close shift");
     await type("Counted cash", "750.50");
     await type("Reason", "Counted at handover");
     await press("Review count");
@@ -269,7 +269,7 @@ describe("an item that needs a person, for an organisation, with no connection",
     connection(api.network, true);
     await openShift("0");
     await press("Order for customer");
-    fireEvent.change(screen.getByLabelText("Customer"), { target: { value: organisation.id } });
+    await choose("Customer", organisation.name);
     await press("Open order");
     await press("Ball 250.50");
     if (needs === "choice") {
@@ -286,7 +286,7 @@ describe("closing a shift", () => {
     const { api } = await atTheTill();
     await openShift("500");
     connection(api.network, true);
-    await press("End shift");
+    await press("Close shift");
     await type("Counted cash", "490");
     await type("Reason", "Short a note");
     await press("Review count");
@@ -370,8 +370,7 @@ const addCustomer = async (name: string) => {
   await press("Add customer");
 };
 
-const chosenCustomer = async (name: string) =>
-  waitFor(() => expect(screen.getByRole<HTMLSelectElement>("combobox").selectedOptions[0]?.text).toBe(name));
+const chosenCustomer = async (name: string) => waitFor(() => expect(chosenIn("Customer")).toBe(name));
 
 describe("a customer added at the counter", () => {
   it("is chosen for the new order, and sent before it", async () => {

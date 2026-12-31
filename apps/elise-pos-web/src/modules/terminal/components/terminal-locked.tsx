@@ -1,6 +1,7 @@
 import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
 import { useState } from "react";
 
+import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 
 import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
@@ -22,14 +23,14 @@ export function TerminalLocked({ pairing, staff, onUnlocked }: TerminalLockedPro
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-bold">{staff.name} is locked</h1>
-      <p role="alert">
+      <Alert variant="destructive">
         Too many wrong staff PIN tries. A manager can unlock them while this terminal is connected to the network.
-      </p>
+      </Alert>
       {manager === null ? (
         <ul className="grid grid-cols-2 gap-3">
           {managers.map((member) => (
             <li key={member.id}>
-              <Button variant="secondary" className="w-full" onClick={() => setManager(member)}>
+              <Button variant="outline" className="w-full" onClick={() => setManager(member)}>
                 Unlock as {member.name}
               </Button>
             </li>
@@ -38,11 +39,7 @@ export function TerminalLocked({ pairing, staff, onUnlocked }: TerminalLockedPro
       ) : (
         <>
           <p>{manager.name}, enter your staff PIN.</p>
-          {unlock.error === null ? null : (
-            <p role="alert" className="font-medium text-destructive">
-              {unlock.error.message}
-            </p>
-          )}
+          {unlock.error === null ? null : <Alert variant="destructive">{unlock.error.message}</Alert>}
           <TerminalPinPad
             action="Unlock"
             pending={unlock.isPending}

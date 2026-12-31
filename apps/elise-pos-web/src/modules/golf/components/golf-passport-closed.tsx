@@ -1,5 +1,7 @@
 import type { RoundState } from "@repo/contracts";
 
+import { Badge } from "#/components/ui/badge";
+
 import { ROUND_STATE_WORDS } from "../utils/golf-words.ts";
 
 export type LeftPassport = {
@@ -22,9 +24,7 @@ export function GolfPassportClosed({ passport }: { readonly passport: LeftPasspo
     <section aria-label="Passport" className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-2xl font-semibold break-words">{passport.player}</h2>
-        <span className="rounded-full bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground">
-          {ROUND_STATE_WORDS[passport.state]}
-        </span>
+        <Badge variant="neutral">{ROUND_STATE_WORDS[passport.state]}</Badge>
       </div>
       <p role="status" className="text-lg font-medium">
         {passport.done}. Passport closed.

@@ -46,7 +46,7 @@ const TEXT_FIELDS = [
 // Enough names to choose from without the list pushing the player's own row
 // off the screen; typing narrows it.
 // -----
-const OFFERED = 6;
+const OFFERED = 12;
 
 const minutesOf = (time: string) => {
   const [hours, minutes] = time.split(":").map(Number);
@@ -85,7 +85,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
               const player = people.find((each) => each.id === field.state.value);
               if (player !== undefined) {
                 return (
-                  <div className="flex items-center gap-2 rounded-xl border bg-card p-2 pl-3">
+                  <div className="flex items-center gap-2 rounded-xl border bg-card p-2 pl-3 shadow-card">
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm text-muted-foreground">Player</span>
                       <span className="block font-semibold break-words">{player.name}</span>
@@ -105,16 +105,16 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
                     onValueChange={setSearch}
                   />
                   {message === undefined ? null : (
-                    <p role="alert" className="text-destructive">
+                    <p role="alert" className="text-sm text-status-danger">
                       {message}
                     </p>
                   )}
-                  <ul aria-label="Players" className="space-y-1">
+                  <ul aria-label="Players" className="grid grid-cols-2 gap-2">
                     {found.slice(0, OFFERED).map((customer) => (
-                      <li key={customer.id}>
+                      <li key={customer.id} className="min-w-0">
                         <Button
-                          variant="secondary"
-                          className="w-full justify-start"
+                          variant="outline"
+                          className="h-full w-full justify-start py-2 text-left break-words whitespace-normal"
                           onClick={() => {
                             setSearch("");
                             field.handleChange(customer.id);
@@ -171,7 +171,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
                         autoComplete="off"
                       />
                       {message === undefined ? null : (
-                        <span role="alert" className="block text-destructive">
+                        <span role="alert" className="block text-sm text-status-danger">
                           {message}
                         </span>
                       )}
@@ -191,7 +191,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
                     return (
                       <Button
                         key={value}
-                        variant={chosen ? "primary" : "secondary"}
+                        variant={chosen ? "default" : "outline"}
                         className="px-1"
                         aria-label={`${value} holes`}
                         aria-pressed={chosen}
@@ -211,6 +211,10 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
         </form>
       </div>
       {problem}
+      <p className="text-sm text-muted-foreground">
+        A player and a paper serial are needed. The paper serial is the number printed on the paper passport. The rest
+        can be left empty.
+      </p>
       <div className="flex justify-end gap-2 border-t pt-3">
         <Button variant="ghost" onClick={onClose}>
           Cancel

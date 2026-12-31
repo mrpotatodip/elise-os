@@ -26,7 +26,7 @@ export function TerminalAccountMenu({ name, place, onSignOut }: TerminalAccountM
         aria-label={`${name}, account`}
         className="flex h-12 items-center gap-2 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <span aria-hidden className="grid size-10 place-items-center rounded-lg bg-secondary text-sm font-semibold">
+        <span aria-hidden className="grid size-10 place-items-center rounded-full bg-secondary text-sm font-semibold">
           {initialsOf(name)}
         </span>
         <ChevronDown aria-hidden className="size-4 text-muted-foreground" />

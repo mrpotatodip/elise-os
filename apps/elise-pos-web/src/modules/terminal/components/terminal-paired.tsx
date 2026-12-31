@@ -1,6 +1,8 @@
 import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
 import { useState } from "react";
 
+import { Alert } from "#/components/ui/alert";
+
 import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
 import { useSuspenseTerminalTill, useTerminalSync } from "../hooks/use-terminal-till.ts";
 import { codeOf } from "../utils/terminal-problems.ts";
@@ -23,9 +25,9 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
   const offline = sync.error !== null && codeOf(sync.error) === "OFFLINE";
   const problem =
     sync.error === null || offline ? null : (
-      <p role="alert" className="px-5 py-2 text-destructive">
+      <Alert variant="destructive" className="rounded-none border-x-0 border-t-0 px-5">
         Not sent yet. Your sales are kept on this terminal. If this stays, tell a manager.
-      </p>
+      </Alert>
     );
 
   if (staff !== null && !revoked) {
@@ -42,9 +44,9 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
   }
 
   return (
-    <section className="w-full max-w-2xl space-y-6 p-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <TerminalHeader pairing={pairing} />
+    <section className="min-h-dvh w-full max-w-2xl space-y-6 p-[max(1.5rem,env(safe-area-inset-bottom))] lg:pt-16">
       {problem}
+      <TerminalHeader pairing={pairing} />
       {revoked ? (
         <TerminalUnpaired unsent={unsent} />
       ) : (

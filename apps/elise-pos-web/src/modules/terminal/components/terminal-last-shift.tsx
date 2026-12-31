@@ -1,5 +1,7 @@
 import type { TerminalCopy } from "@repo/contracts";
 
+import { Card } from "#/components/ui/card";
+
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
 
@@ -29,7 +31,7 @@ export function TerminalLastShift({ copy, queued, justClosed }: TerminalLastShif
   const shift = waiting ? null : copy.lastClosedShift;
   if (!justClosed && !waiting && shift === null) return null;
   return (
-    <div role="status" className="space-y-1 rounded-xl border bg-card p-4 text-sm">
+    <Card role="status" className="space-y-1 text-sm">
       {justClosed ? <h2 className="text-2xl font-semibold">Shift closed</h2> : null}
       {waiting ? <p>The variance shows once the close is sent.</p> : null}
       {shift === null || !justClosed ? null : (
@@ -43,9 +45,10 @@ export function TerminalLastShift({ copy, queued, justClosed }: TerminalLastShif
           <p className="font-medium">
             {`${justClosed ? "Counted" : "Last shift: counted"} ${formatAmount(shift.countedCash)}, expected ${formatAmount(shift.expectedCash)}, variance ${formatAmount(shift.variance)}`}
           </p>
+          <p className="text-muted-foreground">Expected is the opening float plus cash taken, less cash paid out.</p>
           <p className="text-muted-foreground">Reason: {shift.reason}</p>
         </>
       )}
-    </div>
+    </Card>
   );
 }

@@ -1,6 +1,9 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { Input } from "#/components/ui/input";
+import { cn } from "#/lib/cn";
+
+import { formatAmount, parseAmount } from "../utils/terminal-money.ts";
 
 export type TerminalTextFieldProps = {
   readonly title: string;
@@ -16,22 +19,41 @@ export type TerminalTextFieldProps = {
 export function TerminalTextField(props: TerminalTextFieldProps) {
   const { title, hint, autoFocus = false, inputMode, value, message, onBlur, onChange } = props;
   const hintId = useId();
+  const messageId = useId();
+  // -----
+  // An amount reads as every other amount does, "5,000.00", once the field is
+  // left. While it is edited it stays as typed.
+  // -----
+  const [editing, setEditing] = useState(false);
+  const amount = inputMode === "decimal" && !editing ? parseAmount(value) : null;
   return (
     <div className="space-y-1">
-      <label className="block space-y-1">
-        <span className="block font-medium">{title}</span>
+      <label className="block space-y-2">
+        <span className="block text-sm font-medium">{title}</span>
         <Input
+          className={cn(
+            inputMode === "decimal" && "min-h-14 text-xl font-semibold tabular-nums placeholder:font-medium",
+          )}
+          placeholder={inputMode === "decimal" ? "0.00" : undefined}
           autoFocus={autoFocus}
-          value={value}
-          onBlur={onBlur}
+          value={amount === null ? value : formatAmount(amount)}
+          onFocus={() => setEditing(true)}
+          onBlur={() => {
+            setEditing(false);
+            onBlur();
+          }}
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={message !== undefined}
-          aria-describedby={hint === undefined ? undefined : hintId}
+          aria-describedby={message !== undefined ? messageId : hint === undefined ? undefined : hintId}
           inputMode={inputMode}
           autoComplete="off"
         />
-        {message === undefined ? null : <span className="block text-destructive">{message}</span>}
       </label>
+      {message === undefined ? null : (
+        <p id={messageId} role="alert" className="text-sm text-status-danger">
+          {message}
+        </p>
+      )}
       {hint === undefined ? null : (
         <p id={hintId} className="text-sm text-muted-foreground">
           {hint}

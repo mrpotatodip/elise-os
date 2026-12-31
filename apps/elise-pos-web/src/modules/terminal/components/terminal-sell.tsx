@@ -1,6 +1,7 @@
 import type { PairedTerminal, TerminalCopy } from "@repo/contracts";
 import { type ReactNode, useState } from "react";
 
+import { Card } from "#/components/ui/card";
 import { Problem } from "#/components/ui/problem";
 import type { ModuleQueue } from "#/modules/shared";
 
@@ -69,23 +70,33 @@ export function TerminalSell({ pairing, staffId, copy, queued, account, problem:
   // -----
   const lastShift = <TerminalLastShift copy={copy} queued={queued} justClosed={closing} />;
   return (
-    <TerminalScreen account={account} problem={syncProblem}>
-      <div className="mx-auto min-h-0 w-full max-w-md space-y-4 overflow-y-auto p-6">
+    <TerminalScreen
+      account={account}
+      problem={syncProblem}
+      toolbar={
+        <p className="px-3 text-[15px] font-medium">
+          {pairing.store.name} · {pairing.terminal.code}
+        </p>
+      }
+    >
+      <div className="mx-auto min-h-0 w-full max-w-md space-y-4 overflow-y-auto p-6 lg:pt-16">
         {view.shiftId === null ? (
           <>
             {closing ? lastShift : null}
-            <h2 className="text-2xl font-semibold">{closing ? "Open next shift" : "Open shift"}</h2>
-            <TerminalAmountForm
-              label="Opening float"
-              action="Open shift"
-              pending={queue.isPending}
-              problem={<Problem problem={problem} actions={["shift.open"]} />}
-              onEdit={queue.clearProblem}
-              onSubmit={(openingFloat) => {
-                setClosing(false);
-                queue.mutate({ type: "shift.open", openingFloat });
-              }}
-            />
+            <Card className="space-y-5 p-6">
+              <h2 className="text-2xl font-semibold tracking-tight">{closing ? "Open next shift" : "Open shift"}</h2>
+              <TerminalAmountForm
+                label="Opening float"
+                action="Open shift"
+                pending={queue.isPending}
+                problem={<Problem problem={problem} actions={["shift.open"]} />}
+                onEdit={queue.clearProblem}
+                onSubmit={(openingFloat) => {
+                  setClosing(false);
+                  queue.mutate({ type: "shift.open", openingFloat });
+                }}
+              />
+            </Card>
             {closing ? null : lastShift}
           </>
         ) : (

@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 import { cn } from "#/lib/cn";
 
@@ -16,9 +16,13 @@ export type SearchInputProps = Omit<InputProps, "value" | "onChange" | "type" | 
 export function SearchInput({ value, onValueChange, className, ...props }: SearchInputProps) {
   return (
     <span className={cn("relative block", className)}>
+      <Search
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+      />
       <Input
         type="search"
-        className={cn("[&::-webkit-search-cancel-button]:appearance-none", value !== "" && "pr-12")}
+        className={cn("pl-9 [&::-webkit-search-cancel-button]:appearance-none", value !== "" && "pr-12")}
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         {...props}

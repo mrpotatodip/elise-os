@@ -78,7 +78,7 @@ describe("a module's summary of an order at the register", () => {
   });
 });
 
-const list = () => within(screen.getByRole("region", { name: "Open orders" })).getAllByRole("listitem");
+const list = () => within(screen.getByRole("region", { name: "Orders" })).getAllByRole("listitem");
 
 describe("a module's order search at the register", () => {
   it("lists and finds an order by what the module answers for it", async () => {
@@ -101,7 +101,7 @@ describe("a module's full screen at the register", () => {
     await press("Stamp board");
     expect(tab("Stamp board")).toBe("page");
     expect(screen.getByText("0 stamped")).toBeDefined();
-    expect(screen.queryByRole("region", { name: "Open orders" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Orders" })).toBeNull();
     await press("Sell");
     expect(screen.getByRole("heading", { name: "Order FD1-00001" })).toBeDefined();
   });
@@ -129,7 +129,7 @@ describe("a module's full screen at the register", () => {
     api.data.copy = Object.assign({ ...api.data.copy }, { fake: null });
     connection(api.network, false);
     await waitFor(() => expect(screen.queryByRole("button", { name: "Stamp board" })).toBeNull());
-    expect(screen.getByRole("region", { name: "Open orders" })).toBeDefined();
+    expect(screen.getByRole("region", { name: "Orders" })).toBeDefined();
     expect(screen.queryByRole("navigation", { name: "Screens" })).toBeNull();
   });
 });

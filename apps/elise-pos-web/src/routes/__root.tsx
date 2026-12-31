@@ -7,7 +7,13 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      // -----
+      // The on-screen keyboard makes the page shorter, so it never covers "Pay".
+      // -----
+      {
+        name: "viewport",
+        content: "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
+      },
       { title: "Elise OS Terminal" },
       { name: "theme-color", content: "#0f5f63" },
       { name: "mobile-web-app-capable", content: "yes" },

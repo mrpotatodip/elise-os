@@ -1,7 +1,10 @@
 import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
 import { useState } from "react";
 
+import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
+import { Skeleton } from "#/components/ui/skeleton";
+import { cn } from "#/lib/cn";
 
 import { useTerminalStaff } from "../hooks/use-terminal.ts";
 import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
@@ -41,24 +44,37 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
   if (chosen === null) {
     return (
       <div className="space-y-4">
-        <h1 className="text-3xl font-bold">Who is signing in?</h1>
-        {staff.isPending ? <p role="status">Loading staff…</p> : null}
+        <h1 className="text-2xl font-semibold tracking-tight">Who is signing in?</h1>
+        {staff.isPending ? (
+          <div role="status" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <span className="sr-only">Loading staff…</span>
+            <Skeleton className="h-24" />
+            <Skeleton className="h-24" />
+            <Skeleton className="h-24" />
+          </div>
+        ) : null}
         {fromCopy ? <p role="status">No connection. Sign in with your staff PIN.</p> : null}
         {staff.error === null || fromCopy ? null : (
           <div className="space-y-3">
-            <p role="alert" className="text-destructive">
-              {staff.error.message}
-            </p>
-            <Button variant="secondary" disabled={staff.isFetching} onClick={() => void staff.refetch()}>
+            <Alert variant="destructive">{staff.error.message}</Alert>
+            <Button variant="outline" disabled={staff.isFetching} onClick={() => void staff.refetch()}>
               Try again
             </Button>
           </div>
         )}
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul className={cn("grid grid-cols-2 gap-3", members.length !== 2 && "sm:grid-cols-3")}>
           {members.map((member) => (
             <li key={member.id}>
-              <Button variant="secondary" size="tile" className="w-full" onClick={() => setChosen(member)}>
-                <span aria-hidden className="text-2xl text-primary">
+              <Button
+                variant="outline"
+                size="tile"
+                className="min-h-32 w-full gap-3 rounded-xl border-border"
+                onClick={() => setChosen(member)}
+              >
+                <span
+                  aria-hidden
+                  className="grid size-12 place-items-center rounded-full bg-secondary text-base font-semibold"
+                >
                   {initialsOf(member.name)}
                 </span>
                 {member.name}
@@ -95,13 +111,14 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
 
   return (
     <div className="space-y-5 text-center">
-      <h1 className="text-3xl font-bold">{chosen.name}</h1>
-      <p className="text-muted-foreground">Enter your staff PIN.</p>
-      {signIn.error === null ? null : (
-        <p role="alert" className="font-medium text-destructive">
-          {signInProblem(signIn.error, chosen.name)}
-        </p>
-      )}
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{chosen.name}</h1>
+        <p className="text-muted-foreground">Enter your staff PIN.</p>
+      </div>
+      {signIn.error === null ? null : <Alert variant="destructive">{signInProblem(signIn.error, chosen.name)}</Alert>}
+      {signIn.error !== null && codeOf(signIn.error) === "WRONG_PIN" ? (
+        <p className="text-sm">Try again, or ask a manager to reset your PIN.</p>
+      ) : null}
       <TerminalPinPad
         pending={signIn.isPending}
         onEdit={() => {

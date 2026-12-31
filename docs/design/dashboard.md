@@ -34,7 +34,7 @@ Not in the first release: sales and discount reports, business days, tender batc
 The design and style are the ts-elise-lab dashboard's (`apps/elise-frontend-web`: `DESIGN.md`, `DESIGN-SCREENS.md`, `src/components/ui`, `src/modules/shell`). There are no separate mockups. Slice 1 ports the tokens, the shell and the components its screens need, and later slices reuse them.
 
 - Only its Default theme is used, with no theme switcher.
-- The terminal keeps its own look.
+- The terminal wears the same theme, with its own finger-sized components (ADR 0042).
 
 The dashboard is a shadcn project on Base UI, style `base-vega` (ADR 0041). Its components are in `apps/elise-os-web/src/components/ui`, and tables use TanStack Table. The React standard (§7.6) says how to add a component. Button sizes are `default`, `sm`, `lg`, `icon` and `icon-sm`.
 

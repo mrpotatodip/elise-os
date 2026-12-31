@@ -47,6 +47,7 @@ describe("an order slip number at the register", () => {
     await type("Slip number", " 1042 ");
     await press(/^Ball /u);
     await waitFor(() => expect(panel()).toContain("Slip 1042"));
+    expect(screen.getByLabelText<HTMLInputElement>("Slip number").value).toBe("");
 
     connection(api.network, false);
     await waitFor(() => expect(api.received.map((command) => command.type)).toContain("order.add_line"));

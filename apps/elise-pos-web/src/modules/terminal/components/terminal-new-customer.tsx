@@ -58,18 +58,22 @@ function NameForm({ queue, onAdded, onClose }: NameFormProps) {
                 autoCapitalize="words"
                 autoComplete="off"
               />
-              {message === undefined ? null : <span className="block text-destructive">{message}</span>}
+              {message === undefined ? null : (
+                <span role="alert" className="block text-sm text-status-danger">
+                  {message}
+                </span>
+              )}
             </label>
           );
         }}
       </form.Field>
       <Problem problem={queue.problem} actions={["customer.add"]} />
       <div className="grid grid-cols-2 gap-2">
-        <Button type="submit" disabled={queue.isPending}>
+        <Button type="submit" variant="outline" disabled={queue.isPending}>
           Add customer
         </Button>
         <Button variant="ghost" onClick={onClose}>
-          Cancel
+          Cancel new customer
         </Button>
       </div>
     </form>
@@ -80,7 +84,7 @@ export function TerminalNewCustomer({ queue, onAdded }: TerminalNewCustomerProps
   const [adding, setAdding] = useState(false);
   if (adding) return <NameForm queue={queue} onAdded={onAdded} onClose={() => setAdding(false)} />;
   return (
-    <Button variant="secondary" className="w-full" onClick={() => setAdding(true)}>
+    <Button variant="outline" className="w-full" onClick={() => setAdding(true)}>
       <Plus aria-hidden className="size-4" />
       New customer
     </Button>

@@ -1,7 +1,9 @@
-import { Plus } from "lucide-react";
+import { Plus, Ticket } from "lucide-react";
 import { useState } from "react";
 
+import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
+import { Empty } from "#/components/ui/empty";
 import { SearchInput } from "#/components/ui/search-input";
 import { cn } from "#/lib/cn";
 import type { ScreenProps, TillOrder } from "#/modules/shared";
@@ -50,7 +52,9 @@ export function GolfFrontDesk(props: ScreenProps) {
     copy.customers.find((customer) => customer.id === order.customerId)?.name ?? "Walk-in";
   const wanted = search.trim().toLowerCase();
   const found = passports.filter(({ order, passport }) =>
-    `${order.externalId ?? ""} ${passport.number} ${playerOf(order)}`.toLowerCase().includes(wanted),
+    `${order.externalId ?? ""} ${passport.number} ${passport.paperSerial} ${playerOf(order)}`
+      .toLowerCase()
+      .includes(wanted),
   );
   const shown = passports.find(({ order }) => order.id === chosen);
   const open = (next: boolean) => {
@@ -74,40 +78,38 @@ export function GolfFrontDesk(props: ScreenProps) {
   };
 
   return (
-    <div className="grid gap-4 lg:h-full lg:min-h-0 lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
-      <section aria-label="Passports" className="flex min-h-0 flex-col gap-2">
+    <div className="grid gap-4 lg:h-full lg:gap-x-12 lg:min-h-0 lg:grid-cols-[15.5rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <section aria-label="Passports" className="flex min-h-0 flex-col gap-3">
         <SearchInput
-          aria-label="Find passport"
-          placeholder="Tag, number or player"
+          aria-label="Find passport by tag, number, serial or player"
+          placeholder="Tag, serial or player"
           value={search}
           onValueChange={setSearch}
         />
-        <Button variant="secondary" className="shrink-0" onClick={() => open(true)}>
+        <Button variant="outline" className="shrink-0" onClick={() => open(true)}>
           <Plus aria-hidden className="size-4" />
           New passport
         </Button>
         {found.length === 0 ? (
-          <p className="text-muted-foreground">
-            {wanted === "" ? "No passports yet." : `No passport matches “${search.trim()}”.`}
-          </p>
+          <Empty>{wanted === "" ? "No passports yet." : `No passport matches “${search.trim()}”.`}</Empty>
         ) : (
-          <ul className="min-h-0 space-y-2 overflow-y-auto p-1">
+          <ul className="-mx-1 min-h-0 space-y-2 overflow-y-auto p-1">
             {found.map(({ order, passport }) => (
               <li key={order.id}>
                 <button
                   type="button"
                   aria-pressed={!opening && order.id === chosen}
                   className={cn(
-                    "grid min-h-12 w-full gap-0.5 rounded-xl border bg-muted/40 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-ring",
-                    !opening && order.id === chosen && "border-primary bg-card ring-1 ring-primary",
+                    "grid min-h-12 w-full gap-1 rounded-xl border bg-card px-3 py-3 text-left shadow-control active:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                    !opening && order.id === chosen && "border-primary bg-card dark:bg-secondary",
                   )}
                   onClick={() => {
                     open(false);
                     setChosen(order.id);
                   }}
                 >
-                  <span className="truncate text-[15px] font-semibold">{playerOf(order)}</span>
-                  <span className="truncate text-xs text-muted-foreground">
+                  <span className="truncate font-semibold">{playerOf(order)}</span>
+                  <span className="truncate text-sm text-muted-foreground tabular-nums">
                     {[ROUND_STATE_WORDS[passport.state], order.externalId, passport.number]
                       .filter((text) => text !== null)
                       .join(" · ")}
@@ -138,25 +140,25 @@ export function GolfFrontDesk(props: ScreenProps) {
       ) : shown === undefined && left !== null && left.orderId === chosen ? (
         <GolfPassportClosed passport={left} />
       ) : shown === undefined ? (
-        <p className="text-muted-foreground">Choose a passport, or open a new one.</p>
+        <Empty icon={Ticket}>
+          Choose a passport, or open a new one. A passport holds one player’s round, caddie, bag and locker.
+        </Empty>
       ) : (
-        <section aria-label="Passport" key={shown.order.id} className="min-h-0 space-y-3 overflow-y-auto">
+        <section aria-label="Passport" key={shown.order.id} className="-m-1 min-h-0 space-y-5 overflow-y-auto p-1">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-2xl font-semibold break-words">{playerOf(shown.order)}</h2>
-                <span className="rounded-full bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground">
-                  {ROUND_STATE_WORDS[shown.passport.state]}
-                </span>
+                <h2 className="text-2xl font-semibold tracking-tight break-words">{playerOf(shown.order)}</h2>
+                <Badge variant="neutral">{ROUND_STATE_WORDS[shown.passport.state]}</Badge>
               </div>
-              <p className="text-sm break-words text-muted-foreground">
+              <p className="mt-1 text-sm break-words text-muted-foreground">
                 Passport {shown.passport.number} · Paper serial {shown.passport.paperSerial} · Order{" "}
                 {shown.order.number}
               </p>
               {shown.order.voided ? <p className="text-sm font-medium">{PASSPORT_WORDS.voided}</p> : null}
             </div>
-            <Button variant="secondary" onClick={() => onOpenOrder(shown.order.id)}>
-              Open order
+            <Button variant="outline" onClick={() => onOpenOrder(shown.order.id)}>
+              View order
             </Button>
           </div>
           <GolfPassportDetail

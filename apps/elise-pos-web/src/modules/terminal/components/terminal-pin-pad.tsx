@@ -1,9 +1,12 @@
 import { StaffPinSchema } from "@repo/contracts";
+import { Delete } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
+import { cn } from "#/lib/cn";
 
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+const SHORTEST_PIN = 4;
 const LONGEST_PIN = 6;
 
 export type TerminalPinPadProps = {
@@ -23,7 +26,7 @@ export function TerminalPinPad({ action = "Sign in", pending, onEdit, onSubmit }
     setPin((typed) => `${typed}${digit}`.slice(0, LONGEST_PIN));
   };
   const key = (digit: string) => (
-    <Button key={digit} variant="secondary" size="key" onClick={() => press(digit)}>
+    <Button key={digit} variant="outline" size="key" onClick={() => press(digit)}>
       {digit}
     </Button>
   );
@@ -34,16 +37,23 @@ export function TerminalPinPad({ action = "Sign in", pending, onEdit, onSubmit }
         role="status"
         className="flex h-8 items-center justify-center gap-3"
       >
-        {Array.from(pin, (_, index) => (
-          <span key={index} className="size-4 rounded-full bg-foreground" />
+        {Array.from({ length: Math.max(SHORTEST_PIN, pin.length) }, (_, index) => (
+          <span
+            key={index}
+            className={cn(
+              "size-3.5 rounded-full border border-input",
+              index < pin.length && "border-foreground bg-foreground",
+            )}
+          />
         ))}
       </p>
       <div className="grid grid-cols-3 gap-3">
         {DIGITS.map(key)}
-        <Button variant="ghost" size="key" aria-label="Delete last digit" onClick={() => setPin(pin.slice(0, -1))}>
-          ⌫
-        </Button>
+        <span aria-hidden />
         {key("0")}
+        <Button variant="ghost" size="key" aria-label="Delete last digit" onClick={() => setPin(pin.slice(0, -1))}>
+          <Delete aria-hidden className="size-6" />
+        </Button>
       </div>
       <Button
         className="w-full"

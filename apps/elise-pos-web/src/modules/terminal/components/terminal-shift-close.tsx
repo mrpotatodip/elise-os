@@ -3,6 +3,7 @@ import { useForm } from "@tanstack/react-form";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "#/components/ui/button";
+import { Card } from "#/components/ui/card";
 
 import { CountFormSchema, type CountForm } from "../schemas/terminal-amount-form.ts";
 import { formatAmount, parseAmount } from "../utils/terminal-money.ts";
@@ -102,12 +103,12 @@ export function TerminalShiftClose(props: TerminalShiftCloseProps) {
         </form>
       ) : (
         <div className="space-y-3">
-          <div className="rounded-xl border bg-card p-4">
+          <Card>
             <p className="text-sm text-muted-foreground">You counted</p>
             <p className="text-3xl font-semibold tabular-nums">{formatAmount(review.countedCash)}</p>
             <p className="text-sm break-words">Reason: {review.reason}</p>
-          </div>
-          <p className="text-sm">The difference shows after the close. A closed shift cannot be changed.</p>
+          </Card>
+          <p className="text-sm">The variance shows after the close. A closed shift cannot be changed.</p>
           {problem}
           <Button className="w-full" disabled={pending} onClick={() => onClose(review.countedCash, review.reason)}>
             Close shift

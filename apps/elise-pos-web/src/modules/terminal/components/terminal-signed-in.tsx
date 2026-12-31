@@ -1,6 +1,8 @@
 import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
 import type { ReactNode } from "react";
 
+import { Empty } from "#/components/ui/empty";
+
 import { useSuspenseTerminalTill } from "../hooks/use-terminal-till.ts";
 import { TerminalAccountMenu } from "./terminal-account-menu.tsx";
 import { TerminalScreen } from "./terminal-screen.tsx";
@@ -46,9 +48,9 @@ export function TerminalSignedIn({ pairing, staff, offline, problem, onSeen, onS
 
   return (
     <TerminalScreen account={account} problem={problem}>
-      <p role="status" className="p-6">
+      <Empty role="status" className="m-6">
         This terminal has no terminal copy yet. Connect to the network to download it.
-      </p>
+      </Empty>
     </TerminalScreen>
   );
 }

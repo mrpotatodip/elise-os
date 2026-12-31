@@ -6,7 +6,7 @@
 
 - `apps/elise-os-web` is a shadcn project (`components.json`, style `base-vega`), so its components are built on `@base-ui/react`, not Radix.
 - Its components are its own files in `src/components/ui`, styled like the ts-elise-lab dashboard with only that app's Default theme. Tables use TanStack Table v9 through one shared data table, and toasts use `sonner`.
-- The terminal keeps its own look. Its button, input and select are in `apps/elise-pos-web`, and `@repo/web` holds no components.
+- The terminal keeps its own look. Its button, input and select are in `apps/elise-pos-web`, and `@repo/web` holds no components. **Replaced by ADR 0042:** the terminal wears the same theme.
 
 ## Why
 

@@ -64,7 +64,7 @@ const tagIt = async (bagTag: string) => {
 };
 
 const listed = () =>
-  within(screen.getByRole("region", { name: "Open orders" }))
+  within(screen.getByRole("region", { name: "Orders" }))
     .queryAllByRole("button", { name: / · / })
     .map((each) => each.getAttribute("aria-label")?.split(" · ")[0]);
 
@@ -79,7 +79,7 @@ describe("the bag tag at the register", () => {
     await tagIt("bt-12");
     expect((await screen.findByRole("alert")).textContent).toBe("Passport 270115-FD1-001 already has this bag tag");
 
-    await type("Find passport", "bt-12");
+    await type("Find passport by tag, number, serial or player", "bt-12");
     expect(within(screen.getByRole("region", { name: "Passports" })).getAllByRole("listitem")).toHaveLength(1);
     await press("Sell");
     await type("Find order", "bt-12");

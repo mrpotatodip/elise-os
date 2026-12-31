@@ -1,11 +1,12 @@
 import { useForm } from "@tanstack/react-form";
 
+import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 
 import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
 import { PairingFormSchema, type PairingForm } from "../schemas/terminal-pairing-form.ts";
-import { pairingProblem } from "../utils/terminal-problems.ts";
+import { codeOf, pairingProblem } from "../utils/terminal-problems.ts";
 
 const EMPTY: PairingForm = { code: "" };
 
@@ -27,7 +28,9 @@ export function TerminalPairing() {
     >
       <header className="space-y-2">
         <h1 className="text-3xl font-bold">Pair this terminal</h1>
-        <p className="text-muted-foreground">A manager makes the pairing code. It works once, for 24 hours.</p>
+        <p className="text-muted-foreground">
+          A manager makes the pairing code in the dashboard, under Terminals. It works once, for 24 hours.
+        </p>
       </header>
       <form.Field name="code">
         {(field) => {
@@ -47,15 +50,16 @@ export function TerminalPairing() {
                 spellCheck={false}
                 className="uppercase tracking-widest"
               />
-              {message === undefined ? null : <span className="block text-destructive">{message}</span>}
+              {message === undefined ? null : <span className="block text-sm text-status-danger">{message}</span>}
             </label>
           );
         }}
       </form.Field>
       {pair.error === null ? null : (
-        <p role="alert" className="text-destructive">
-          {pairingProblem(pair.error)}
-        </p>
+        <>
+          <Alert variant="destructive">{pairingProblem(pair.error)}</Alert>
+          {codeOf(pair.error) === "NOT_FOUND" ? <p className="text-sm">Ask a manager for a new code.</p> : null}
+        </>
       )}
       <Button type="submit" className="w-full" disabled={pair.isPending}>
         {pair.isPending ? "Pairing…" : "Pair"}

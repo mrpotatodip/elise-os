@@ -1,6 +1,6 @@
 import { useForm } from "@tanstack/react-form";
 
-import type { TenantModulesListItem } from "@repo/contracts";
+import type { TenantModuleListItem } from "@repo/contracts";
 
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
@@ -12,7 +12,7 @@ import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
 
 export type DashboardModuleSwitchDialogProps = {
-  readonly tenant: TenantModulesListItem;
+  readonly tenant: TenantModuleListItem;
   readonly module: string;
   readonly on: boolean;
   readonly onClose: () => void;

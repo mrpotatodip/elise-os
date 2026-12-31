@@ -149,6 +149,17 @@ describe("PUT /platform/tenants/:tenantId/modules/:module", () => {
     expect(await superuser.call("PUT", path(tenantId ?? tenant.tenantId, module), { on: false })).toEqual(NOT_FOUND);
   });
 
+  it.each(["constructor", "toString", "__proto__"])(
+    "answers not found for %s, which every object carries, on or off",
+    async (module) => {
+      const tenant = await test.addTenant(module, `object-${module.toLowerCase()}@example.com`);
+      const written = await writtenTo(tenant.tenantId);
+      expect(await switchOff(tenant.tenantId, module)).toEqual(NOT_FOUND);
+      expect(await switchOn(tenant.tenantId, module)).toEqual(NOT_FOUND);
+      expect(await writtenTo(tenant.tenantId)).toBe(written);
+    },
+  );
+
   it("is not found for a manager switching their own tenant, and changes nothing", async () => {
     const tenant = await test.addTenant("Self", "self@example.com");
     const manager = await signedIn(test, tenant, "self@example.com");

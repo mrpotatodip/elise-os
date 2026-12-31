@@ -1,7 +1,7 @@
 import {
   AcknowledgedSchema,
   SetTenantModuleBodySchema,
-  TenantModulesListSchema,
+  TenantModuleListSchema,
   type SetTenantModuleBody,
 } from "@repo/contracts";
 
@@ -10,7 +10,7 @@ import { apiClient, json } from "#/lib/api-client";
 export const dashboardTenantModuleApi = (send: typeof fetch) => {
   const api = apiClient(send);
   return {
-    list: () => api(TenantModulesListSchema, "/platform/tenants"),
+    list: () => api(TenantModuleListSchema, "/platform/tenants"),
     set: (tenantId: string, module: string, body: SetTenantModuleBody) =>
       api(
         AcknowledgedSchema,

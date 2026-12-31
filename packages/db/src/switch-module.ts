@@ -104,7 +104,7 @@ export async function switchModuleOff<Database extends Db>(
 }
 
 function targetOf(modules: DbModules, module: string) {
-  const target = modules[module];
+  const target = Object.hasOwn(modules, module) ? modules[module] : undefined;
   if (target === undefined) throw new SwitchTargetNotFound(`there is no module ${module}`);
   // SAFETY: the name is a key of the set, and the tenant_modules_module check refuses any other.
   return { target, name: module as ModuleName };

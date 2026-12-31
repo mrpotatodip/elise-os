@@ -30,11 +30,11 @@
 
 **2.1 `[House]` A request that serves a tenant runs inside the one tenant transaction helper,** which sets `app.tenant_id` (and the store, staff and terminal settings) with `set_config(..., true)`. Nothing else opens a `elise_app` connection. Never set a setting for the whole session.
 
-**2.2 `[House]` Queries still filter by `tenant_id`.** RLS is the second check.
+**2.2 `[House]` Queries still filter by `tenant_id`.** RLS is the second check. The one exception is a superuser's list of every tenant with its modules and permission role names, which reads all tenants by design (ADR 0038).
 
 **2.3 `[House]` The tenant comes from the credential, never from the request body or a header the client chooses.** A session holds the tenant its login picked and was checked for (ADR 0010), a device token names a terminal, an invite token names an invite; the server reads the tenant from that row. The one exception is a superuser's module switch, which names the tenant in its path (ADR 0038).
 
-**2.4 `[House]` `elise_auth` and `elise_platform` are for the cases the design lists only.** A new use is added to the reviewed list (`role-uses.ts`) with its reason, in the same change. A cross-tenant job loops over tenants and runs each tenant's work on `elise_app`.
+**2.4 `[House]` `elise_auth` and `elise_platform` are for the cases the design lists only.** A new use is added to the reviewed list (`role-uses.ts`) with its reason, in the same change. A cross-tenant job loops over tenants and runs each tenant's work on `elise_app`. A superuser's list of every tenant is not such a job: it is one read across tenants on `elise_platform` (ADR 0038).
 
 **2.5 `[House]` No query result cache keyed on query text.**
 

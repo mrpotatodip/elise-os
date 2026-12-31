@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { TenantModulesListItem } from "@repo/contracts";
+import type { TenantModuleListItem } from "@repo/contracts";
 import { MODULE_NAMES } from "@repo/modules";
 
 import { Button } from "#/components/ui/button";
@@ -12,7 +12,7 @@ import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardModuleSwitchDialog } from "./dashboard-module-switch-dialog.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 
-type Switch = { readonly tenant: TenantModulesListItem; readonly module: string; readonly on: boolean };
+type Switch = { readonly tenant: TenantModuleListItem; readonly module: string; readonly on: boolean };
 
 export function DashboardTenantModules() {
   const tenants = useDashboardTenantModules();

@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { SetTenantModuleBody } from "@repo/contracts";
 
+import type { DashboardApi } from "../api/dashboard-api.ts";
 import { useDashboardApi } from "./use-dashboard-api.ts";
 import { dashboardKeys } from "./use-dashboard.ts";
 
@@ -9,10 +10,12 @@ export const dashboardTenantModuleKeys = {
   list: () => [...dashboardKeys.all, "tenant-modules"] as const,
 };
 
-export function useDashboardTenantModules() {
-  const api = useDashboardApi();
-  return useQuery({ queryKey: dashboardTenantModuleKeys.list(), queryFn: api.tenantModules.list });
-}
+export const dashboardTenantModuleQueries = {
+  list: (api: DashboardApi) =>
+    queryOptions({ queryKey: dashboardTenantModuleKeys.list(), queryFn: api.tenantModules.list }),
+};
+
+export const useDashboardTenantModules = () => useQuery(dashboardTenantModuleQueries.list(useDashboardApi()));
 
 export function useDashboardTenantModuleActions() {
   const api = useDashboardApi();

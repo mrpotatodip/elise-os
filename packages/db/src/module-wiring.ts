@@ -5,7 +5,7 @@ import type { Id, ModuleManifest } from "@repo/core";
 import type { ModuleName } from "@repo/modules";
 
 import type { Tx } from "./database.ts";
-import { listUnfinishedGolfWork } from "./golf.ts";
+import { listUnfinishedGolfWork } from "./golf/passports.ts";
 import { listUnfinishedPosWork } from "./pos-unfinished.ts";
 import { insertPosSetup, type PosSetup } from "./price-lists.ts";
 

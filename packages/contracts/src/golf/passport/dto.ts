@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { CaddieListSchema } from "../caddie/index.ts";
-import { OrderSchema } from "../order/index.ts";
+import { OrderSchema } from "../../order/index.ts";
 import { RoundLineSchema } from "./charge-type.ts";
 import { LockerKeySchema } from "./locker-key.ts";
 

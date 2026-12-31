@@ -2,8 +2,8 @@ import { and, asc, eq } from "drizzle-orm";
 
 import type { Id } from "@repo/core";
 
-import type { Tx } from "./database.ts";
-import { golfCaddies, parties } from "./schema/index.ts";
+import type { Tx } from "../database.ts";
+import { golfCaddies, parties } from "../schema/index.ts";
 
 export type NewCaddie = Pick<typeof golfCaddies.$inferInsert, "partyId" | "number">;
 export type CaddieChange = { number?: string; status?: "active" | "ended" };

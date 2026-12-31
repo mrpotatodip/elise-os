@@ -15,9 +15,9 @@ import {
 
 import { CHARGE_TYPES, ROUND_FEE_TYPES } from "@repo/golf";
 
-import { parties, partyStaff } from "./party.ts";
-import { posOrderLines, posOrders, posSkus } from "./pos.ts";
-import { tenants, tenantStores, tenantTerminals } from "./tenant.ts";
+import { parties, partyStaff } from "../schema/party.ts";
+import { posOrderLines, posOrders, posSkus } from "../schema/pos.ts";
+import { tenants, tenantStores, tenantTerminals } from "../schema/tenant.ts";
 
 const tenantId = () =>
   uuid()

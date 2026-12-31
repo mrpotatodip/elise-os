@@ -2,10 +2,10 @@ import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 
 import type { Id } from "@repo/core";
 
-import type { Tx } from "./database.ts";
-import { releaseExternalId } from "./orders.ts";
-import { golfLockerKeys, golfPassports, golfRounds, posOrders } from "./schema/index.ts";
-import { withLines } from "./terminal-copy.ts";
+import type { Tx } from "../database.ts";
+import { releaseExternalId } from "../orders.ts";
+import { golfLockerKeys, golfPassports, golfRounds, posOrders } from "../schema/index.ts";
+import { withLines } from "../terminal-copy.ts";
 
 type Owned<Table extends { $inferInsert: object }> = Omit<Table["$inferInsert"], "tenantId">;
 

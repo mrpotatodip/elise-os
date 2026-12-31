@@ -2,8 +2,8 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 
 import type { Id } from "@repo/core";
 
-import type { Tx } from "./database.ts";
-import { golfOutlets, golfOutletTerminals, tenantTerminals } from "./schema/index.ts";
+import type { Tx } from "../database.ts";
+import { golfOutlets, golfOutletTerminals, tenantTerminals } from "../schema/index.ts";
 
 export type NewOutlet = { readonly id: string; readonly storeId: string; readonly name: string };
 

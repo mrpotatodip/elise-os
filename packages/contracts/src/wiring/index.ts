@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { GOLF_SYNC_COMMANDS } from "../passport/commands.ts";
-import { GolfCopySchema } from "../passport/dto.ts";
+import { GOLF_SYNC_COMMANDS } from "../golf/passport/commands.ts";
+import { GolfCopySchema } from "../golf/passport/dto.ts";
 import { syncBodySchema, syncCommandSchema } from "../sync/dto.ts";
 import { terminalCopySchema } from "../terminal-copy/dto.ts";
 

@@ -3,7 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 
 import type { Id } from "@repo/core";
 
-import type { Tx } from "./database.ts";
+import type { Tx } from "../database.ts";
 import {
   golfCaddies,
   golfOutlets,
@@ -16,7 +16,7 @@ import {
   posOrderLines,
   posOrders,
   posPayments,
-} from "./schema/index.ts";
+} from "../schema/index.ts";
 
 const player = alias(parties, "player");
 const opener = alias(parties, "opener");

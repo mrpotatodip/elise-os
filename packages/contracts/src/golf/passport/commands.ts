@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { SetCaddieBodySchema } from "../caddie/index.ts";
-import { syncEnvelope } from "../sync/envelope.ts";
+import { syncEnvelope } from "../../sync/envelope.ts";
 import {
   ExtendRoundBodySchema,
   OpenPassportBodySchema,

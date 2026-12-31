@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#
 
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
 import { useDashboardTerminals } from "../hooks/use-dashboard-terminals.ts";
+import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardNoStore } from "./dashboard-no-store.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
@@ -41,7 +42,7 @@ function StoreTerminals({ store }: { readonly store: StoreListItem }) {
         {terminals.data === undefined ? (
           <DashboardLoadState error={terminals.error} onRetry={() => void terminals.refetch()} />
         ) : terminals.data.length === 0 ? (
-          <p className="px-5 py-4 text-sm text-muted-foreground">This store has no terminal yet.</p>
+          <DashboardEmpty title="This store has no terminal yet." hint="Add one, then pair a tablet with it." />
         ) : (
           <Table>
             <TableHeader>

@@ -36,7 +36,7 @@ export function DashboardCustomerGroups() {
         {groups.data === undefined ? (
           <DashboardLoadState error={groups.error} onRetry={() => void groups.refetch()} />
         ) : groups.data.length === 0 ? (
-          <DashboardEmpty title="No groups yet." />
+          <DashboardEmpty title="No groups yet." hint="Add a group to price some customers differently." />
         ) : (
           <Table>
             <TableHeader>

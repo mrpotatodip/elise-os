@@ -1,7 +1,7 @@
 import type { Party } from "@repo/contracts";
 
 import { Alert } from "#/components/ui/alert";
-import { Card } from "#/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 
 import { useDashboardCustomerActions } from "../hooks/use-dashboard-customer-actions.ts";
 import { useDashboardCustomerGroups } from "../hooks/use-dashboard-customers.ts";
@@ -22,28 +22,32 @@ export function DashboardCustomerGroup({ party }: DashboardCustomerGroupProps) {
 
   return (
     <Card>
-      <h2 className="border-b px-5 py-3 text-sm font-semibold">Customer group</h2>
-      {groups.data === undefined ? (
-        <DashboardLoadState error={groups.error} onRetry={() => void groups.refetch()} />
-      ) : (
-        <div className="grid gap-3 p-5 text-sm">
-          {mayManage ? (
-            <DashboardSelectField
-              id="customer-group"
-              label="Group"
-              value={groupId ?? ""}
-              options={[
-                { value: "", label: unset },
-                ...groups.data.map((group) => ({ value: group.id, label: group.name })),
-              ]}
-              onChange={(value) => setGroup.mutate({ partyId: party.id, groupId: value === "" ? null : value })}
-            />
-          ) : (
-            <p>{groups.data.find((group) => group.id === groupId)?.name ?? unset}</p>
-          )}
-          {setGroup.error === null ? null : <Alert>{dashboardProblem(setGroup.error)}</Alert>}
-        </div>
-      )}
+      <CardHeader>
+        <CardTitle>Customer group</CardTitle>
+      </CardHeader>
+      <CardContent className="overflow-hidden p-0">
+        {groups.data === undefined ? (
+          <DashboardLoadState error={groups.error} onRetry={() => void groups.refetch()} />
+        ) : (
+          <div className="grid gap-3 p-5 text-sm">
+            {mayManage ? (
+              <DashboardSelectField
+                id="customer-group"
+                label="Group"
+                value={groupId ?? ""}
+                options={[
+                  { value: "", label: unset },
+                  ...groups.data.map((group) => ({ value: group.id, label: group.name })),
+                ]}
+                onChange={(value) => setGroup.mutate({ partyId: party.id, groupId: value === "" ? null : value })}
+              />
+            ) : (
+              <p>{groups.data.find((group) => group.id === groupId)?.name ?? unset}</p>
+            )}
+            {setGroup.error === null ? null : <Alert>{dashboardProblem(setGroup.error)}</Alert>}
+          </div>
+        )}
+      </CardContent>
     </Card>
   );
 }

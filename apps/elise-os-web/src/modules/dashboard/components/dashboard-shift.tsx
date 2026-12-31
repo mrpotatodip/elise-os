@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import type { ShiftReport } from "@repo/contracts";
 
-import { Card } from "#/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { cn } from "#/lib/cn";
 
 import { useDashboardMoney } from "../hooks/use-dashboard-money.ts";
@@ -89,20 +89,22 @@ function Cash({ shift }: { readonly shift: Closed }) {
   ];
   return (
     <Card>
-      <div className="grid gap-1 border-b p-6">
-        <p className="text-sm text-muted-foreground">Variance</p>
+      <CardHeader>
+        <CardTitle>Variance</CardTitle>
+      </CardHeader>
+      <CardContent>
         <p className="text-3xl tracking-tight">
           <DashboardVariance minor={shift.variance} />
         </p>
-        {shift.reason ? <p className="text-sm">{shift.reason}</p> : null}
-      </div>
-      <dl className="px-6 py-4 text-sm tabular-nums">
-        {lines.map((line) => (
-          <Line key={line.label} label={`${line.sign} ${line.label}`.trim()} value={money(line.value)} />
-        ))}
-        <Line label="= Expected cash" value={money(shift.expectedCash)} strong />
-        <Line label="Counted" value={money(shift.countedCash)} strong />
-      </dl>
+        {shift.reason ? <p className="mt-1 text-sm">{shift.reason}</p> : null}
+        <dl className="mt-4 text-sm tabular-nums">
+          {lines.map((line) => (
+            <Line key={line.label} label={`${line.sign} ${line.label}`.trim()} value={money(line.value)} />
+          ))}
+          <Line label="= Expected cash" value={money(shift.expectedCash)} strong />
+          <Line label="Counted" value={money(shift.countedCash)} strong />
+        </dl>
+      </CardContent>
     </Card>
   );
 }

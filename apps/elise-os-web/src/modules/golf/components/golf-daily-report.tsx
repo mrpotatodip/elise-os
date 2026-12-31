@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { GolfDailyReport as Report, ReportPassport, RoundState } from "@repo/contracts";
 
-import { Card } from "#/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import {
   DashboardAmount,
@@ -87,6 +87,7 @@ function Sections({ report }: { readonly report: Report }) {
       <Section
         title="Passports"
         empty="No passport was opened on this date."
+        hint="A passport opened at a terminal shows here."
         columns={["Number", "Serial", "Player", "Payment", "Check in", "Check out"]}
         rows={report.passports.map((each) => ({
           key: each.orderId,
@@ -103,6 +104,7 @@ function Sections({ report }: { readonly report: Report }) {
       <Section
         title="Rounds not ended"
         empty="Every round of this date has ended."
+        hint="There is no round to follow up."
         columns={["Number", "Serial", "Player", "Round"]}
         rows={report.roundsNotEnded.map((each) => ({
           key: each.orderId,
@@ -113,6 +115,7 @@ function Sections({ report }: { readonly report: Report }) {
         <Section
           title="Caddie fees"
           empty="No caddie fee was sold on this date."
+          hint="Fees show here as the terminals sync them."
           columns={["Number", "Caddie", "Total"]}
           total={caddieTotal}
           rows={report.caddieFees.map((each) => ({
@@ -123,6 +126,7 @@ function Sections({ report }: { readonly report: Report }) {
         <Section
           title="Sales by outlet"
           empty="Nothing was sold on this date."
+          hint="Sales show here as the terminals sync them."
           columns={["Outlet", "Total"]}
           total={salesTotal}
           rows={report.outletSales.map((each) => ({
@@ -138,6 +142,7 @@ function Sections({ report }: { readonly report: Report }) {
 type SectionProps = {
   readonly title: string;
   readonly empty: string;
+  readonly hint: string;
   readonly columns: readonly string[];
   readonly rows: readonly { readonly key: string; readonly cells: readonly ReactNode[] }[];
   // -----
@@ -146,48 +151,52 @@ type SectionProps = {
   readonly total?: number;
 };
 
-function Section({ title, empty, columns, rows, total }: SectionProps) {
+function Section({ title, empty, hint, columns, rows, total }: SectionProps) {
   const style = (index: number) => (total !== undefined && index === columns.length - 1 ? AMOUNT : undefined);
   return (
-    <section className="grid gap-2" aria-label={title}>
-      <h2 className="text-sm font-medium">{title}</h2>
+    <section aria-label={title}>
       <Card>
-        {rows.length === 0 ? (
-          <DashboardEmpty title={empty} />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {columns.map((column, index) => (
-                  <TableHead key={column} className={style(index)}>
-                    {column}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.key}>
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-hidden p-0">
+          {rows.length === 0 ? (
+            <DashboardEmpty title={empty} hint={hint} />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
                   {columns.map((column, index) => (
-                    <TableCell key={column} className={style(index)}>
-                      {row.cells[index]}
-                    </TableCell>
+                    <TableHead key={column} className={style(index)}>
+                      {column}
+                    </TableHead>
                   ))}
                 </TableRow>
-              ))}
-            </TableBody>
-            {total === undefined ? null : (
-              <TableFooter>
-                <TableRow>
-                  <TableCell colSpan={columns.length - 1}>Total</TableCell>
-                  <TableCell className={AMOUNT}>
-                    <DashboardAmount minor={total} />
-                  </TableCell>
-                </TableRow>
-              </TableFooter>
-            )}
-          </Table>
-        )}
+              </TableHeader>
+              <TableBody>
+                {rows.map((row) => (
+                  <TableRow key={row.key}>
+                    {columns.map((column, index) => (
+                      <TableCell key={column} className={style(index)}>
+                        {row.cells[index]}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+              {total === undefined ? null : (
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={columns.length - 1}>Total</TableCell>
+                    <TableCell className={AMOUNT}>
+                      <DashboardAmount minor={total} />
+                    </TableCell>
+                  </TableRow>
+                </TableFooter>
+              )}
+            </Table>
+          )}
+        </CardContent>
       </Card>
     </section>
   );

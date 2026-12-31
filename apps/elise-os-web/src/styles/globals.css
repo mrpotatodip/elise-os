@@ -19,6 +19,36 @@
 }
 
 /* -----
+   A soft band sweeps across a skeleton. It holds still when motion is reduced.
+   ----- */
+@keyframes skeleton-sweep {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+[data-slot="skeleton"] {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklch, var(--foreground) 7%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-sweep 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="skeleton"] {
+    animation: none;
+  }
+}
+
+/* -----
    The dashboard wears the Default theme of the elise-lab dashboard: its larger
    radii, its raised shadow and a soft glow at the top right. `:has` puts them on
    the root, so a tooltip rendered outside the dashboard's own element gets them

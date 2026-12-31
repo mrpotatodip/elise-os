@@ -59,7 +59,7 @@ function StoreHolidays({ storeId }: { readonly storeId: string }) {
         {store.data === undefined ? (
           <DashboardLoadState error={store.error} onRetry={() => void store.refetch()} />
         ) : store.data.holidays.length === 0 ? (
-          <DashboardEmpty title="No holidays yet." />
+          <DashboardEmpty title="No holidays yet." hint="Add the dates on which holiday price lists apply." />
         ) : (
           <Table>
             <TableHeader>

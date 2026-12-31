@@ -1,5 +1,7 @@
 import { Button } from "#/components/ui/button";
-import { Card } from "#/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
+
+import { DashboardEmpty } from "./dashboard-empty.tsx";
 
 export type DashboardCustomerSectionProps = {
   readonly title: string;
@@ -13,24 +15,26 @@ export function DashboardCustomerSection(props: DashboardCustomerSectionProps) {
   const { title, action, rows, empty = "None recorded.", onAdd } = props;
   return (
     <Card>
-      <div className="flex items-center justify-between gap-3 border-b px-5 py-3">
-        <h2 className="text-sm font-semibold">{title}</h2>
+      <CardHeader className="flex-row items-center justify-between gap-3">
+        <CardTitle>{title}</CardTitle>
         <Button variant="ghost" onClick={onAdd}>
           {action}
         </Button>
-      </div>
-      {rows.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-muted-foreground">{empty}</p>
-      ) : (
-        <ul className="divide-y text-sm">
-          {rows.map((row) => (
-            <li key={row.id} className="flex justify-between gap-4 px-5 py-3">
-              <span className="text-muted-foreground">{row.label}</span>
-              <span className="min-w-0 break-words text-right">{row.value}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      </CardHeader>
+      <CardContent className="overflow-hidden p-0">
+        {rows.length === 0 ? (
+          <DashboardEmpty title={empty} hint={`Use ${action} to record one.`} />
+        ) : (
+          <ul className="divide-y text-sm">
+            {rows.map((row) => (
+              <li key={row.id} className="flex justify-between gap-4 px-5 py-3">
+                <span className="text-muted-foreground">{row.label}</span>
+                <span className="min-w-0 break-words text-right">{row.value}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
     </Card>
   );
 }

@@ -29,7 +29,7 @@ export function DashboardChannels() {
         {channels.data === undefined ? (
           <DashboardLoadState error={channels.error} onRetry={() => void channels.refetch()} />
         ) : channels.data.length === 0 ? (
-          <DashboardEmpty title="No channels yet." />
+          <DashboardEmpty title="No channels yet." hint="Add one if a price depends on how something is sold." />
         ) : (
           <Table>
             <TableHeader>

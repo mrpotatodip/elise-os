@@ -64,7 +64,7 @@ export function DashboardPriceListDetail({ priceListId }: DashboardPriceListDeta
         {rows.data === undefined ? (
           <DashboardLoadState error={rows.error} onRetry={() => void rows.refetch()} />
         ) : rows.data.length === 0 ? (
-          <DashboardEmpty title="No prices in this list yet." />
+          <DashboardEmpty title="No prices in this list yet." hint="Add a price for a SKU this list should change." />
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
@@ -93,7 +93,7 @@ export function DashboardPriceListDetail({ priceListId }: DashboardPriceListDeta
               />
             </div>
             {lines.length === 0 ? (
-              <DashboardEmpty title="No price matches." />
+              <DashboardEmpty title="No price matches." hint="Try another category or search." />
             ) : (
               <Table>
                 <TableHeader>

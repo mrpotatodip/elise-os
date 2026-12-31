@@ -2,6 +2,7 @@ import type { StoreListItem } from "@repo/contracts";
 
 import { Button } from "#/components/ui/button";
 import { Select } from "#/components/ui/select";
+import { Skeleton } from "#/components/ui/skeleton";
 
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 
@@ -16,9 +17,10 @@ export type DashboardStorePickerProps = {
 export function DashboardStorePicker({ stores, error, selected, onSelect, onRetry }: DashboardStorePickerProps) {
   if (stores === undefined) {
     return error === null ? (
-      <p role="status" className="text-sm text-muted-foreground">
-        Loading stores…
-      </p>
+      <div role="status">
+        <span className="sr-only">Loading stores…</span>
+        <Skeleton className="h-9 w-56" />
+      </div>
     ) : (
       <div className="flex items-center gap-2">
         <p role="alert" className="text-sm text-status-danger">

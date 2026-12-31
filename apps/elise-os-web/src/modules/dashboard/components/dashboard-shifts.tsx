@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import type { ShiftReport, Store } from "@repo/contracts";
 
-import { Card } from "#/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 
 import { useDashboardShiftList } from "../hooks/use-dashboard-shifts.ts";
@@ -68,64 +68,72 @@ function Day({ store, date }: { readonly store: Store; readonly date: string }) 
     <div className="grid gap-8">
       <DashboardStats stats={stats} />
       {open.length === 0 ? null : (
-        <section className="grid gap-2">
-          <h2 className="text-sm font-medium">Open</h2>
+        <section aria-label="Open">
           <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Opened</TableHead>
-                  <TableHead>Terminal</TableHead>
-                  <TableHead>Cashier</TableHead>
-                  <TableHead className={AMOUNT}>Opening float</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {open.map((shift) => (
-                  <TableRow key={shift.id} className="relative">
-                    <Opened shift={shift} timeZone={store.timezone} />
-                    <TableCell className={AMOUNT}>
-                      <DashboardAmount minor={shift.openingFloat} />
-                    </TableCell>
+            <CardHeader>
+              <CardTitle>Open</CardTitle>
+            </CardHeader>
+            <CardContent className="overflow-hidden p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Opened</TableHead>
+                    <TableHead>Terminal</TableHead>
+                    <TableHead>Cashier</TableHead>
+                    <TableHead className={AMOUNT}>Opening float</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {open.map((shift) => (
+                    <TableRow key={shift.id} className="relative">
+                      <Opened shift={shift} timeZone={store.timezone} />
+                      <TableCell className={AMOUNT}>
+                        <DashboardAmount minor={shift.openingFloat} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
           </Card>
         </section>
       )}
       {closed.length === 0 ? null : (
-        <section className="grid gap-2">
-          <h2 className="text-sm font-medium">Closed</h2>
+        <section aria-label="Closed">
           <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Opened</TableHead>
-                  <TableHead>Terminal</TableHead>
-                  <TableHead>Cashier</TableHead>
-                  <TableHead className={AMOUNT}>Expected</TableHead>
-                  <TableHead className={AMOUNT}>Counted</TableHead>
-                  <TableHead className={AMOUNT}>Variance</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {closed.map((shift) => (
-                  <TableRow key={shift.id} className="relative">
-                    <Opened shift={shift} timeZone={store.timezone} />
-                    <TableCell className={AMOUNT}>
-                      <DashboardAmount minor={shift.expectedCash} />
-                    </TableCell>
-                    <TableCell className={AMOUNT}>
-                      <DashboardAmount minor={shift.countedCash} />
-                    </TableCell>
-                    <TableCell className={AMOUNT}>
-                      <DashboardVariance minor={shift.variance} />
-                    </TableCell>
+            <CardHeader>
+              <CardTitle>Closed</CardTitle>
+            </CardHeader>
+            <CardContent className="overflow-hidden p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Opened</TableHead>
+                    <TableHead>Terminal</TableHead>
+                    <TableHead>Cashier</TableHead>
+                    <TableHead className={AMOUNT}>Expected</TableHead>
+                    <TableHead className={AMOUNT}>Counted</TableHead>
+                    <TableHead className={AMOUNT}>Variance</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {closed.map((shift) => (
+                    <TableRow key={shift.id} className="relative">
+                      <Opened shift={shift} timeZone={store.timezone} />
+                      <TableCell className={AMOUNT}>
+                        <DashboardAmount minor={shift.expectedCash} />
+                      </TableCell>
+                      <TableCell className={AMOUNT}>
+                        <DashboardAmount minor={shift.countedCash} />
+                      </TableCell>
+                      <TableCell className={AMOUNT}>
+                        <DashboardVariance minor={shift.variance} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
           </Card>
         </section>
       )}

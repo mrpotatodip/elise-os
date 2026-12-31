@@ -4,7 +4,7 @@ import type { StoreOutlets } from "@repo/contracts";
 
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
-import { Card } from "#/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { Select } from "#/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import {
@@ -77,72 +77,80 @@ function Sections({ data: { outlets, terminals }, assigning, onAssign }: Section
       .join(", ");
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
-      <section className="grid gap-2" aria-label="Outlets of this store">
-        <h2 className="text-sm font-medium">Outlets</h2>
+      <section aria-label="Outlets of this store">
         <Card>
-          {outlets.length === 0 ? (
-            <DashboardEmpty title="No outlet yet." hint="Add one, then put terminals in it." />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Outlet</TableHead>
-                  <TableHead>Terminals</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {outlets.map((outlet) => (
-                  <TableRow key={outlet.id}>
-                    <TableCell className="font-medium">{outlet.name}</TableCell>
-                    <TableCell>{codesOf(outlet.id) || "None yet"}</TableCell>
+          <CardHeader>
+            <CardTitle>Outlets</CardTitle>
+          </CardHeader>
+          <CardContent className="overflow-hidden p-0">
+            {outlets.length === 0 ? (
+              <DashboardEmpty title="No outlet yet." hint="Add one, then put terminals in it." />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Outlet</TableHead>
+                    <TableHead>Terminals</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+                </TableHeader>
+                <TableBody>
+                  {outlets.map((outlet) => (
+                    <TableRow key={outlet.id}>
+                      <TableCell className="font-medium">{outlet.name}</TableCell>
+                      <TableCell>{codesOf(outlet.id) || "None yet"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
         </Card>
       </section>
-      <section className="grid gap-2" aria-label="Terminal assignment">
-        <h2 className="text-sm font-medium">Terminal / Outlet</h2>
+      <section aria-label="Terminal assignment">
         <Card>
-          {terminals.length === 0 ? (
-            <DashboardEmpty title="This store has no terminal yet." />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Terminal</TableHead>
-                  <TableHead>Outlet</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {terminals.map((terminal) => (
-                  <TableRow key={terminal.id}>
-                    <TableCell className="font-medium">{terminal.code}</TableCell>
-                    <TableCell>
-                      <Select
-                        density="compact"
-                        className="w-56"
-                        aria-label={`Outlet of ${terminal.code}`}
-                        disabled={assigning}
-                        value={terminal.outletId ?? ""}
-                        onChange={(event) =>
-                          onAssign(terminal.id, event.target.value === "" ? null : event.target.value)
-                        }
-                      >
-                        <option value="">No outlet</option>
-                        {outlets.map((outlet) => (
-                          <option key={outlet.id} value={outlet.id}>
-                            {outlet.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </TableCell>
+          <CardHeader>
+            <CardTitle>Terminal / Outlet</CardTitle>
+          </CardHeader>
+          <CardContent className="overflow-hidden p-0">
+            {terminals.length === 0 ? (
+              <DashboardEmpty title="This store has no terminal yet." hint="Add one on the Terminals page." />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Terminal</TableHead>
+                    <TableHead>Outlet</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+                </TableHeader>
+                <TableBody>
+                  {terminals.map((terminal) => (
+                    <TableRow key={terminal.id}>
+                      <TableCell className="font-medium">{terminal.code}</TableCell>
+                      <TableCell>
+                        <Select
+                          density="compact"
+                          className="w-56"
+                          aria-label={`Outlet of ${terminal.code}`}
+                          disabled={assigning}
+                          value={terminal.outletId ?? ""}
+                          onChange={(event) =>
+                            onAssign(terminal.id, event.target.value === "" ? null : event.target.value)
+                          }
+                        >
+                          <option value="">No outlet</option>
+                          {outlets.map((outlet) => (
+                            <option key={outlet.id} value={outlet.id}>
+                              {outlet.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
         </Card>
       </section>
     </div>

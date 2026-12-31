@@ -53,7 +53,7 @@ export function GolfCaddies({ send }: GolfCaddiesProps) {
         {caddies.data === undefined ? (
           <DashboardLoadState error={caddies.error} onRetry={() => void caddies.refetch()} />
         ) : caddies.data.length === 0 ? (
-          <DashboardEmpty title="No caddies yet." />
+          <DashboardEmpty title="No caddies yet." hint="Add the first caddie so staff can pick one for a round." />
         ) : (
           <Table>
             <TableHeader>

@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#
 import { useDashboardTenderTypes } from "../hooks/use-dashboard-store-settings.ts";
 import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { tenderKindLabel, tenderTraits } from "../utils/dashboard-tender-labels.ts";
+import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardTenderTypeDialog } from "./dashboard-tender-type-dialog.tsx";
@@ -29,7 +30,7 @@ export function DashboardTenderTypes() {
         {tenders.data === undefined ? (
           <DashboardLoadState error={tenders.error} onRetry={() => void tenders.refetch()} />
         ) : tenders.data.length === 0 ? (
-          <p className="px-5 py-4 text-sm text-muted-foreground">No tender types yet.</p>
+          <DashboardEmpty title="No tender types yet." hint="Add the ways the till takes payment." />
         ) : (
           <Table>
             <TableHeader>

@@ -115,7 +115,7 @@ export function DashboardProductList() {
         {products.data === undefined ? (
           <DashboardLoadState error={products.error} onRetry={() => void products.refetch()} />
         ) : products.data.length === 0 ? (
-          <DashboardEmpty title="No products found." />
+          <DashboardEmpty title="No products found." hint="Change the filters or the search, or add a product." />
         ) : (
           <Table>
             <TableHeader>

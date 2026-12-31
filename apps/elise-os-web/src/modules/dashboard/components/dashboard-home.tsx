@@ -15,6 +15,7 @@ import { businessDay, formatDate, formatTime } from "../utils/dashboard-moments.
 import { actionName, refusalText } from "../utils/dashboard-refusals.ts";
 import { totalOf } from "../utils/dashboard-totals.ts";
 import { DashboardAmount } from "./dashboard-amount.tsx";
+import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardPanel, DASHBOARD_PANEL_LINK, DASHBOARD_PANEL_ROW } from "./dashboard-panel.tsx";
@@ -58,8 +59,8 @@ export function DashboardHome({ extra }: DashboardHomeProps) {
   );
 }
 
-function Quiet({ children }: { readonly children: ReactNode }) {
-  return <p className="px-5 py-4 text-sm text-muted-foreground">{children}</p>;
+function Quiet({ title, hint }: { readonly title: string; readonly hint: string }) {
+  return <DashboardEmpty title={title} hint={hint} className="py-6" />;
 }
 
 function Trading({ store }: { readonly store: StoreListItem }) {
@@ -150,7 +151,11 @@ function Variance({ store, date }: TodayProps) {
   const closed = shifts.data.filter((shift): shift is Closed => shift.status === "closed");
   const off = closed.filter((shift) => shift.variance !== 0);
   if (off.length === 0) {
-    return <Quiet>{closed.length === 0 ? "No shift has closed today." : "Every closed shift balanced."}</Quiet>;
+    return closed.length === 0 ? (
+      <Quiet title="No shift has closed today." hint="Variance shows after a cashier counts the drawer." />
+    ) : (
+      <Quiet title="Every closed shift balanced." hint="There is no variance to look into." />
+    );
   }
   return (
     <ul className="divide-y text-sm">
@@ -174,7 +179,9 @@ function OpenShifts({ store, date }: TodayProps) {
     return <DashboardLoadState error={shifts.error} onRetry={() => void shifts.refetch()} />;
   }
   const open = shifts.data.filter((shift) => shift.status === "open");
-  if (open.length === 0) return <Quiet>No shift opened today is still open.</Quiet>;
+  if (open.length === 0) {
+    return <Quiet title="No shift opened today is still open." hint="An open shift shows here until it is counted." />;
+  }
   return (
     <ul className="divide-y text-sm">
       {open.map((shift) => (
@@ -205,7 +212,7 @@ function RefusedActions({ storeId }: { readonly storeId: string }) {
       {actions.data === undefined ? (
         <DashboardLoadState error={actions.error} onRetry={() => void actions.refetch()} />
       ) : actions.data.length === 0 ? (
-        <Quiet>Nothing to resolve.</Quiet>
+        <Quiet title="Nothing to resolve." hint="A refused action from a terminal shows here." />
       ) : (
         <ul className="divide-y text-sm">
           {actions.data.slice(0, 4).map((action) => (
@@ -246,7 +253,7 @@ function NoPrice() {
       {products.data === undefined ? (
         <DashboardLoadState error={products.error} onRetry={() => void products.refetch()} />
       ) : missing.length === 0 ? (
-        <Quiet>Every SKU can be sold.</Quiet>
+        <Quiet title="Every SKU can be sold." hint="A SKU with no standard price shows here." />
       ) : (
         <ul className="divide-y text-sm">
           {missing.map((sku) => (
@@ -282,7 +289,7 @@ function Unpaired({ storeId }: { readonly storeId: string }) {
       {terminals.data === undefined ? (
         <DashboardLoadState error={terminals.error} onRetry={() => void terminals.refetch()} />
       ) : unpaired.length === 0 ? (
-        <Quiet>Every terminal has a tablet.</Quiet>
+        <Quiet title="Every terminal has a tablet." hint="A terminal that needs pairing shows here." />
       ) : (
         <ul className="divide-y text-sm">
           {unpaired.map((terminal) => (

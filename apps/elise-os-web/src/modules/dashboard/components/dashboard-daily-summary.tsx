@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
+
 import type { CategorySold, TenderMoney } from "@repo/contracts";
 
-import { Card } from "#/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
@@ -51,25 +53,34 @@ function Summary({ storeId, date }: { readonly storeId: string; readonly date: s
     <div className="grid gap-8">
       <DashboardStats stats={stats} />
       <div className="grid items-start gap-8 2xl:grid-cols-2">
-        <section className="grid gap-2">
-          <h2 className="text-sm font-medium">Money</h2>
+        <Section title="Money">
           <MoneyTable money={money} />
-        </section>
-        <section className="grid gap-2">
-          <h2 className="text-sm font-medium">Sold</h2>
+        </Section>
+        <Section title="Sold">
           <SoldTable sold={sold} />
-        </section>
+        </Section>
       </div>
     </div>
+  );
+}
+
+function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <Card>
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-hidden p-0">{children}</CardContent>
+      </Card>
+    </section>
   );
 }
 
 function MoneyTable({ money }: { readonly money: readonly TenderMoney[] }) {
   if (money.length === 0) {
     return (
-      <Card>
-        <DashboardEmpty title="No money moved on this date." hint="Payments show here as the terminals sync them." />
-      </Card>
+      <DashboardEmpty title="No money moved on this date." hint="Payments show here as the terminals sync them." />
     );
   }
   // -----
@@ -84,94 +95,88 @@ function MoneyTable({ money }: { readonly money: readonly TenderMoney[] }) {
     ] as const
   ).filter(([label, amount]) => label === "Sales" || money.some((tender) => amount(tender) !== 0));
   return (
-    <Card>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Tender</TableHead>
-            {columns.map(([label]) => (
-              <TableHead key={label} className={AMOUNT}>
-                {label}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {money.map((tender) => (
-            <TableRow key={tender.tenderTypeId}>
-              <TableCell>{tender.tenderName}</TableCell>
-              {columns.map(([label, amount]) => (
-                <TableCell key={label} className={AMOUNT}>
-                  <DashboardAmount minor={amount(tender)} />
-                </TableCell>
-              ))}
-            </TableRow>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Tender</TableHead>
+          {columns.map(([label]) => (
+            <TableHead key={label} className={AMOUNT}>
+              {label}
+            </TableHead>
           ))}
-        </TableBody>
-        <TableFooter>
-          <TableRow>
-            <TableCell>Total</TableCell>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {money.map((tender) => (
+          <TableRow key={tender.tenderTypeId}>
+            <TableCell>{tender.tenderName}</TableCell>
             {columns.map(([label, amount]) => (
               <TableCell key={label} className={AMOUNT}>
-                <DashboardAmount minor={totalOf(money, amount)} />
+                <DashboardAmount minor={amount(tender)} />
               </TableCell>
             ))}
           </TableRow>
-        </TableFooter>
-      </Table>
-    </Card>
+        ))}
+      </TableBody>
+      <TableFooter>
+        <TableRow>
+          <TableCell>Total</TableCell>
+          {columns.map(([label, amount]) => (
+            <TableCell key={label} className={AMOUNT}>
+              <DashboardAmount minor={totalOf(money, amount)} />
+            </TableCell>
+          ))}
+        </TableRow>
+      </TableFooter>
+    </Table>
   );
 }
 
 function SoldTable({ sold }: { readonly sold: readonly CategorySold[] }) {
   if (sold.length === 0) {
     return (
-      <Card>
-        <DashboardEmpty title="Nothing was sold on this date." />
-      </Card>
+      <DashboardEmpty title="Nothing was sold on this date." hint="Orders show here as the terminals sync them." />
     );
   }
   return (
-    <Card>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Category</TableHead>
-            <TableHead className={AMOUNT}>Paid qty</TableHead>
-            <TableHead className={AMOUNT}>Paid</TableHead>
-            <TableHead className={AMOUNT}>Unpaid qty</TableHead>
-            <TableHead className={AMOUNT}>Unpaid</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {sold.map((category) => (
-            <TableRow key={category.categoryId}>
-              <TableCell>{category.categoryName}</TableCell>
-              <TableCell className={AMOUNT}>{category.paid.quantity}</TableCell>
-              <TableCell className={AMOUNT}>
-                <DashboardAmount minor={category.paid.net} />
-              </TableCell>
-              <TableCell className={AMOUNT}>{category.open.quantity}</TableCell>
-              <TableCell className={AMOUNT}>
-                <DashboardAmount minor={category.open.net} />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-        <TableFooter>
-          <TableRow>
-            <TableCell>Total</TableCell>
-            <TableCell className={AMOUNT}>{totalOf(sold, (row) => row.paid.quantity)}</TableCell>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Category</TableHead>
+          <TableHead className={AMOUNT}>Paid qty</TableHead>
+          <TableHead className={AMOUNT}>Paid</TableHead>
+          <TableHead className={AMOUNT}>Unpaid qty</TableHead>
+          <TableHead className={AMOUNT}>Unpaid</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {sold.map((category) => (
+          <TableRow key={category.categoryId}>
+            <TableCell>{category.categoryName}</TableCell>
+            <TableCell className={AMOUNT}>{category.paid.quantity}</TableCell>
             <TableCell className={AMOUNT}>
-              <DashboardAmount minor={totalOf(sold, (row) => row.paid.net)} />
+              <DashboardAmount minor={category.paid.net} />
             </TableCell>
-            <TableCell className={AMOUNT}>{totalOf(sold, (row) => row.open.quantity)}</TableCell>
+            <TableCell className={AMOUNT}>{category.open.quantity}</TableCell>
             <TableCell className={AMOUNT}>
-              <DashboardAmount minor={totalOf(sold, (row) => row.open.net)} />
+              <DashboardAmount minor={category.open.net} />
             </TableCell>
           </TableRow>
-        </TableFooter>
-      </Table>
-    </Card>
+        ))}
+      </TableBody>
+      <TableFooter>
+        <TableRow>
+          <TableCell>Total</TableCell>
+          <TableCell className={AMOUNT}>{totalOf(sold, (row) => row.paid.quantity)}</TableCell>
+          <TableCell className={AMOUNT}>
+            <DashboardAmount minor={totalOf(sold, (row) => row.paid.net)} />
+          </TableCell>
+          <TableCell className={AMOUNT}>{totalOf(sold, (row) => row.open.quantity)}</TableCell>
+          <TableCell className={AMOUNT}>
+            <DashboardAmount minor={totalOf(sold, (row) => row.open.net)} />
+          </TableCell>
+        </TableRow>
+      </TableFooter>
+    </Table>
   );
 }

@@ -4,7 +4,7 @@ import { RESOLVED_SYNC_ACTIONS_LIMIT, type SyncAction, type SyncActionQuery } fr
 
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import { Card } from "#/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { cn } from "#/lib/cn";
 
 import { useDashboardMoney } from "../hooks/use-dashboard-money.ts";
@@ -82,7 +82,14 @@ function StoreActions({
         />
       ) : actions.data.length === 0 ? (
         <Card>
-          <DashboardEmpty title={status === "open" ? "Nothing to resolve." : "Nothing resolved yet."} />
+          <DashboardEmpty
+            title={status === "open" ? "Nothing to resolve." : "Nothing resolved yet."}
+            hint={
+              status === "open"
+                ? "A refused or flagged action from a terminal shows here."
+                : "Actions you resolve are listed here."
+            }
+          />
         </Card>
       ) : (
         <ul className="grid gap-4">
@@ -122,14 +129,14 @@ function ActionCard({ action, timeZone, onResolve }: ActionCardProps) {
   const { what, todo } = refusalText(action);
   const facts = commandFacts(action.command, money);
   return (
-    <Card className="grid gap-4 p-5 text-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="grid gap-1">
-          <h2 className="text-base font-semibold">{actionName(action.type)}</h2>
-          <p className="text-muted-foreground">
+    <Card>
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+        <div className="grid gap-1.5">
+          <CardTitle>{actionName(action.type)}</CardTitle>
+          <CardDescription>
             {action.staffName ?? "Unknown staff member"} on terminal {action.terminalCode},{" "}
             {formatMoment(action.occurredAt, timeZone)}
-          </p>
+          </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {action.code === null ? null : <Badge variant="destructive">Refused</Badge>}
@@ -144,34 +151,36 @@ function ActionCard({ action, timeZone, onResolve }: ActionCardProps) {
             </Button>
           ) : null}
         </div>
-      </div>
-      <p className="max-w-[72ch] leading-relaxed">
-        {what} {resolution === null ? <span className="font-medium">{todo}</span> : null}
-      </p>
-      {facts.length === 0 ? null : (
-        <dl className="flex flex-wrap gap-x-10 gap-y-2">
-          {facts.map(([label, value]) => (
-            <div key={label} className="grid gap-0.5">
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="font-medium tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <details>
-        <summary className="cursor-pointer text-xs text-muted-foreground">Technical details</summary>
-        <pre className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-muted p-3 text-xs">
-          {JSON.stringify({ code: action.code, ...action.command }, null, 2)}
-        </pre>
-      </details>
-      {resolution === null ? null : (
-        <div className="grid gap-1 border-t pt-3">
-          <p className="break-words">{resolution.note}</p>
-          <p className="text-muted-foreground">
-            Resolved by {resolution.resolvedByName}, {formatMoment(resolution.resolvedAt, timeZone)}
-          </p>
-        </div>
-      )}
+      </CardHeader>
+      <CardContent className="grid gap-4 text-sm">
+        <p className="max-w-[72ch] leading-relaxed">
+          {what} {resolution === null ? <span className="font-medium">{todo}</span> : null}
+        </p>
+        {facts.length === 0 ? null : (
+          <dl className="flex flex-wrap gap-x-10 gap-y-2">
+            {facts.map(([label, value]) => (
+              <div key={label} className="grid gap-0.5">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="font-medium tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <details>
+          <summary className="cursor-pointer text-xs text-muted-foreground">Technical details</summary>
+          <pre className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-muted p-3 text-xs">
+            {JSON.stringify({ code: action.code, ...action.command }, null, 2)}
+          </pre>
+        </details>
+        {resolution === null ? null : (
+          <div className="grid gap-1 border-t pt-3">
+            <p className="break-words">{resolution.note}</p>
+            <p className="text-muted-foreground">
+              Resolved by {resolution.resolvedByName}, {formatMoment(resolution.resolvedAt, timeZone)}
+            </p>
+          </div>
+        )}
+      </CardContent>
     </Card>
   );
 }

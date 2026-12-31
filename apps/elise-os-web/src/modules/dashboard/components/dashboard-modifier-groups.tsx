@@ -9,6 +9,7 @@ import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { useDashboardSkuNames } from "../hooks/use-dashboard-sku-names.ts";
 import { modifierPicks } from "../utils/dashboard-modifier-picks.ts";
 import { DashboardBreadcrumb } from "./dashboard-breadcrumb.tsx";
+import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardModifierGroupDialog } from "./dashboard-modifier-group-dialog.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
@@ -29,7 +30,7 @@ export function DashboardModifierGroups() {
         {groups.data === undefined ? (
           <DashboardLoadState error={groups.error} onRetry={() => void groups.refetch()} />
         ) : groups.data.length === 0 ? (
-          <p className="px-5 py-4 text-sm text-muted-foreground">No modifier groups yet.</p>
+          <DashboardEmpty title="No modifier groups yet." hint="Add a group of options, then offer it on a product." />
         ) : (
           <Table>
             <TableHeader>

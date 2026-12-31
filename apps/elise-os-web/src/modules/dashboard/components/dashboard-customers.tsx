@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#
 
 import { useDashboardCustomers } from "../hooks/use-dashboard-customers.ts";
 import { DashboardCustomerAdd } from "./dashboard-customer-add.tsx";
+import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardPageLink } from "./dashboard-page-link.tsx";
@@ -51,7 +52,7 @@ export function DashboardCustomers() {
         {customers.data === undefined ? (
           <DashboardLoadState error={customers.error} onRetry={() => void customers.refetch()} />
         ) : customers.data.total === 0 ? (
-          <p className="px-5 py-4 text-sm text-muted-foreground">No customers found.</p>
+          <DashboardEmpty title="No customers found." hint="Try another name, or add a customer." />
         ) : (
           <>
             <Table>

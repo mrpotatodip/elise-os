@@ -4,7 +4,7 @@ import { moduleListProblems } from "@repo/core";
 
 import type { Id } from "@repo/core";
 
-import type { Db } from "./database.ts";
+import type { Db, Tx } from "./database.ts";
 import { DB_MODULES, type DbModules } from "./module-wiring.ts";
 import { listOnModules, type ModuleName } from "./modules.ts";
 import type { PosSetup } from "./price-lists.ts";
@@ -26,15 +26,10 @@ export async function switchModuleOn<Database extends Db>(
   { tenantId, module, role, pos }: SwitchOn,
   modules: DbModules = DB_MODULES,
 ): Promise<void> {
-  const target = modules[module];
-  if (target === undefined) throw new Error(`there is no module ${module}`);
-  // SAFETY: the name is a key of the set, and the tenant_modules_module check refuses any other.
-  const name = module as ModuleName;
+  const { target, name } = targetOf(modules, module);
   await withPlatform(db, async (tx) => {
     const refused = `Cannot switch ${module} on`;
-    const [tenant] = await tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, tenantId));
-    if (tenant === undefined) throw new Error(`${refused}: there is no tenant ${tenantId}`);
-    const on: readonly string[] = await listOnModules(tx, tenantId);
+    const on = await onModulesOf(tx, tenantId, refused);
     const problems = needsProblems(on, module, modules);
     if (problems.length > 0) throw new Error(`${refused}: ${problems.join("; ")}`);
     const roles = await tx
@@ -74,15 +69,10 @@ export async function switchModuleOff<Database extends Db>(
   { tenantId, module }: SwitchOff,
   modules: DbModules = DB_MODULES,
 ): Promise<void> {
-  const target = modules[module];
-  if (target === undefined) throw new Error(`there is no module ${module}`);
-  // SAFETY: the name is a key of the set, and the tenant_modules_module check refuses any other.
-  const name = module as ModuleName;
+  const { target, name } = targetOf(modules, module);
   await withPlatform(db, async (tx) => {
     const refused = `Cannot switch ${module} off`;
-    const [tenant] = await tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, tenantId));
-    if (tenant === undefined) throw new Error(`${refused}: there is no tenant ${tenantId}`);
-    const on: readonly string[] = await listOnModules(tx, tenantId);
+    const on = await onModulesOf(tx, tenantId, refused);
     if (!on.includes(module)) return;
     const stayingOn = Object.values(modules)
       .map((each) => each.manifest)
@@ -96,6 +86,19 @@ export async function switchModuleOff<Database extends Db>(
       .set({ enabled: false })
       .where(and(eq(tenantModules.tenantId, tenantId), eq(tenantModules.module, name)));
   });
+}
+
+function targetOf(modules: DbModules, module: string) {
+  const target = modules[module];
+  if (target === undefined) throw new Error(`there is no module ${module}`);
+  // SAFETY: the name is a key of the set, and the tenant_modules_module check refuses any other.
+  return { target, name: module as ModuleName };
+}
+
+async function onModulesOf(tx: Tx, tenantId: Id<"Tenant">, refused: string): Promise<readonly string[]> {
+  const [tenant] = await tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, tenantId));
+  if (tenant === undefined) throw new Error(`${refused}: there is no tenant ${tenantId}`);
+  return listOnModules(tx, tenantId);
 }
 
 function needsProblems(on: readonly string[], module: string, modules: DbModules): string[] {

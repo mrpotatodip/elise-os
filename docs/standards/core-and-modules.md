@@ -74,7 +74,8 @@
 1. An ADR (4.1).
 2. `packages/<name>`: the module's manifest (name, the modules it needs, its permissions and their labels) and its rules. `package.json` lists `@repo/core` and each module it needs.
 3. `@repo/modules`: the dependency, and the manifest in `MODULES`.
-4. `@repo/db`: its tables and queries in `src/<name>/`, re-exported by the two barrels; its setup and unfinished work in `src/module-wiring.ts`; a migration (database 1.3), which also lets `tenant_modules` store the name; its table prefix in `table-names.test.ts`.
+4. `@repo/db`: its tables and queries in `src/<name>/`, re-exported by the two barrels; its setup and unfinished work in `src/module-wiring.ts`; a migration (database 1.3), which also lets `tenant_modules` store the name and gives `elise_platform` the grants that its unfinished work and setup need; its table prefix in `table-names.test.ts`.
+   Each package that imports the module's package, such as `@repo/db` or an app, lists it in its own `package.json`.
 5. `@repo/contracts`: its schemas in `src/<name>/`, re-exported by the barrel; its sync actions and terminal copy part in `src/wiring/index.ts`.
 6. The API: `src/modules/<name>/`, and its routes, sync actions, line hooks, terminal copy part and payment check in `src/wiring.ts`.
 7. The web app: `src/modules/<name>/`, its terminal and dashboard parts in `src/wiring.ts`, and a route file for each dashboard screen.

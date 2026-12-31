@@ -11,7 +11,7 @@ import {
   syncBodySchema,
   syncCommandSchema,
   SyncCommandSchema,
-  type ModuleSyncCommandSchema,
+  type ModuleSyncCommandValidator,
   type PairedTerminal,
   type QueuedCommand,
   type SyncCommand,
@@ -61,7 +61,7 @@ const pinLocked = () => refuse(423, "PIN_LOCKED", "Too many wrong tries: a manag
 // holds after one of them. It answers null for another module's command.
 // -----
 export type FakeServerModule = {
-  readonly commands: readonly ModuleSyncCommandSchema[];
+  readonly commands: readonly ModuleSyncCommandValidator[];
   readonly accepted: (copy: TerminalCopy, command: QueuedCommand) => TerminalCopy | null;
 };
 

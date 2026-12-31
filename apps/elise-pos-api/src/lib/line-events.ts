@@ -11,4 +11,8 @@ export type AddedLines = {
   readonly lineIds: readonly string[];
 };
 
-export type SplitLines = { readonly fromLineId: string; readonly toLineId: string };
+export type SplitLines = {
+  readonly terminal: TerminalRef;
+  readonly fromLineId: string;
+  readonly toLineId: string;
+};

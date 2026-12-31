@@ -1,4 +1,4 @@
-import type { ModuleSyncCommandSchema, QueuedCommand, TerminalCopy } from "@repo/contracts";
+import type { ModuleSyncCommandValidator, QueuedCommand, TerminalCopy } from "@repo/contracts";
 import type { PaymentCheck } from "@repo/pos";
 import type { ComponentType, ReactNode } from "react";
 import { z } from "zod";
@@ -195,7 +195,7 @@ export type TerminalModule = {
   // Its part of the terminal copy, which is null while the module is off.
   // -----
   readonly copy: z.ZodType;
-  readonly commands?: readonly ModuleSyncCommandSchema[];
+  readonly commands?: readonly ModuleSyncCommandValidator[];
   readonly draft?: (context: DraftContext, action: ModuleAction) => Drafted | null;
   readonly apply?: (context: ApplyContext, view: TillView, command: QueuedCommand) => TillView;
   // -----

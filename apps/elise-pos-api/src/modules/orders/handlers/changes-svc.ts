@@ -74,7 +74,7 @@ export const splitOrderLineSvc = (
       const { modifiers, ...sold } = line;
       const copy = { ...sold, ...taken, id, splitFromLineId: line.id };
       yield* writeQuery(() => insertOrderLine(tx, tenantId, copy, modifiers.map(copiedModifier)));
-      yield* recordSplitLineSvc(deps, tx, terminal, { fromLineId: line.id, toLineId: id });
+      yield* recordSplitLineSvc(deps, tx, { terminal, fromLineId: line.id, toLineId: id });
       return yield* getOrderSvc(tx, terminal, order.id);
     }),
   );

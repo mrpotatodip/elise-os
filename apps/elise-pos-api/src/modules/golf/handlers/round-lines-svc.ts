@@ -73,6 +73,5 @@ export const joinRoundLinesSvc = (
 
 export const splitRoundLineSvc = (
   tx: Tx,
-  { tenantId }: TerminalRef,
-  { fromLineId, toLineId }: SplitLines,
+  { terminal: { tenantId }, fromLineId, toLineId }: SplitLines,
 ): Effect.Effect<void, DbError> => dbQuery(() => copyRoundLine(tx, tenantId, fromLineId, toLineId));

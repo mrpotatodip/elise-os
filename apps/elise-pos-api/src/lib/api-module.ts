@@ -1,5 +1,5 @@
 import type { Effect } from "effect";
-import type { ModuleSyncCommandSchema, QueuedCommand, SyncLineBody } from "@repo/contracts";
+import type { ModuleSyncCommandValidator, QueuedCommand, SyncLineBody } from "@repo/contracts";
 import type { ModuleManifest } from "@repo/core";
 import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 import type { PaymentRefusal } from "@repo/pos";
@@ -42,7 +42,7 @@ export type ApiModule = {
   // -----
   readonly lines?: {
     readonly added: (deps: AppDeps, tx: Tx, added: AddedLines) => Effect.Effect<void, DbError>;
-    readonly split: (tx: Tx, terminal: TerminalRef, split: SplitLines) => Effect.Effect<void, DbError>;
+    readonly split: (tx: Tx, split: SplitLines) => Effect.Effect<void, DbError>;
   };
   // -----
   // The module's part of the terminal copy, under the module's name. Its Zod
@@ -59,7 +59,7 @@ export type ApiModule = {
     orderId: string,
   ) => Effect.Effect<PaymentRefusal | null, DbError>;
   readonly actions?: {
-    readonly schemas: readonly ModuleSyncCommandSchema[];
+    readonly schemas: readonly ModuleSyncCommandValidator[];
     readonly apply: (context: ModuleActionContext, command: QueuedCommand) => Effect.Effect<string[], WriteError>;
   };
 };

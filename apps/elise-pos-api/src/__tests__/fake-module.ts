@@ -57,7 +57,7 @@ export const FAKE_MODULE = {
       Effect.sync(() => {
         for (const lineId of lineIds) lineEvents.push(["added", orderId, lineId]);
       }),
-    split: (_tx, _terminal, { fromLineId, toLineId }) =>
+    split: (_tx, { fromLineId, toLineId }) =>
       Effect.sync(() => {
         lineEvents.push(["split", fromLineId, toLineId]);
       }),

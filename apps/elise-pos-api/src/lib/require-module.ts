@@ -6,6 +6,7 @@ import type { Id } from "@repo/core";
 import type { Tx } from "@repo/db";
 import type { Context } from "hono";
 
+import type { ApiModule } from "#/lib/api-module";
 import { type DbError, dbQuery, runEffect } from "#/lib/effect-runner";
 import { ForbiddenError } from "#/lib/errors";
 import type { AppEnv } from "#/types/app-env";
@@ -18,6 +19,16 @@ export const MODULE_OFF_MESSAGE = "This module is off for the tenant";
 // -----
 export const onModules = (tx: Tx, tenantId: Id<"Tenant">): Effect.Effect<readonly string[], DbError> =>
   dbQuery(() => listOnModules(tx, tenantId));
+
+// -----
+// The entries of the app's modules that the tenant has on, in list order.
+// -----
+export const modulesOn = (
+  modules: readonly ApiModule[],
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+): Effect.Effect<ApiModule[], DbError> =>
+  Effect.map(onModules(tx, tenantId), (on) => modules.filter((module) => on.includes(module.manifest.name)));
 
 const moduleGate = (module: string, tenantOf: (c: Context<AppEnv>) => Id<"Tenant">) =>
   createMiddleware<AppEnv>(async (c, next) => {

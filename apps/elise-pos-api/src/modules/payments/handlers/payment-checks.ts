@@ -5,7 +5,7 @@ import type { PaymentRefusal } from "@repo/pos";
 
 import type { ApiModule } from "#/lib/api-module";
 import type { DbError } from "#/lib/effect-runner";
-import { onModules } from "#/lib/require-module";
+import { modulesOn } from "#/lib/require-module";
 
 // -----
 // The POS's payment check extension point (ADR 0024): each module that is on may
@@ -18,9 +18,8 @@ export const paymentRefusalSvc = (
   orderId: string,
 ): Effect.Effect<PaymentRefusal | null, DbError> =>
   Effect.gen(function* () {
-    const on = yield* onModules(tx, terminal.tenantId);
-    for (const { manifest, paymentCheck } of modules) {
-      if (paymentCheck === undefined || !on.includes(manifest.name)) continue;
+    for (const { paymentCheck } of yield* modulesOn(modules, tx, terminal.tenantId)) {
+      if (paymentCheck === undefined) continue;
       const refusal = yield* paymentCheck(tx, terminal, orderId);
       if (refusal !== null) return refusal;
     }

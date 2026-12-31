@@ -151,7 +151,7 @@ export const ResolvedSyncActionSchema = z.object({
   resolvedAt: z.iso.datetime(),
 });
 
-export type ModuleSyncCommandSchema = ActionSchema;
+export type ModuleSyncCommandValidator = ActionSchema;
 export type PosSyncCommand = z.infer<(typeof POS_SYNC_COMMANDS)[number]>;
 // -----
 // What every queued command holds, whichever module it belongs to.

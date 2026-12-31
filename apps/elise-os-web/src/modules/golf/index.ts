@@ -11,3 +11,4 @@ export * from "./utils/golf-locker-key-actions.ts";
 export * from "./utils/golf-passport-actions.ts";
 export * from "./utils/golf-round-actions.ts";
 export * from "./utils/golf-round-fees.ts";
+export * from "./utils/golf-terminal.ts";

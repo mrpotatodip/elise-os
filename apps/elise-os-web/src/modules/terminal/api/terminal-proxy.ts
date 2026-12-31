@@ -1,6 +1,23 @@
+import { MODULE_NAMES } from "@repo/modules";
+
 const TERMINAL_ROUTE = /^\/api(\/pairings|\/terminal\/.+)$/u;
-const DASHBOARD_ROUTE =
-  /^\/api(\/auth\/sign-(?:in\/email|out)|\/(?:invites\/acceptance|me|stores|staff|parties|customers|customer-groups|permission-roles|terminals|pos|golf)(?:\/.+)?)$/u;
+const PLATFORM_ROUTES = [
+  "invites/acceptance",
+  "me",
+  "stores",
+  "staff",
+  "parties",
+  "customers",
+  "customer-groups",
+  "permission-roles",
+  "terminals",
+];
+
+// -----
+// A module's dashboard routes are under its name (ADR 0036).
+// -----
+const dashboardRoute = (modules: readonly string[]) =>
+  new RegExp(`^/api(/auth/sign-(?:in/email|out)|/(?:${[...PLATFORM_ROUTES, ...modules].join("|")})(?:/.+)?)$`, "u");
 const TERMINAL_HEADERS = ["authorization", "content-type", "x-staff-session"];
 const DASHBOARD_HEADERS = ["content-type", "cookie", "origin"];
 
@@ -11,10 +28,10 @@ const refusal = (status: number, code: string, message: string) =>
 const notFound = () => refusal(404, "NOT_FOUND", "Not found");
 const foreignOrigin = () => refusal(403, "ORIGIN_NOT_ALLOWED", "This request did not come from this app");
 
-const match = (pathname: string) => {
+const match = (pathname: string, modules: readonly string[]) => {
   const terminal = TERMINAL_ROUTE.exec(pathname)?.[1];
   if (terminal !== undefined) return { route: terminal, forwarded: TERMINAL_HEADERS };
-  const dashboard = DASHBOARD_ROUTE.exec(pathname)?.[1];
+  const dashboard = dashboardRoute(modules).exec(pathname)?.[1];
   return dashboard === undefined ? null : { route: dashboard, forwarded: DASHBOARD_HEADERS };
 };
 
@@ -27,9 +44,13 @@ const match = (pathname: string) => {
 // `origin` only on better-auth's `/auth` routes. The host is never looked up,
 // since a service binding names the Worker.
 // -----
-export async function forwardToApi(api: Api, request: Request): Promise<Response> {
+export async function forwardToApi(
+  api: Api,
+  request: Request,
+  modules: readonly string[] = MODULE_NAMES,
+): Promise<Response> {
   const { pathname, search, origin } = new URL(request.url);
-  const matched = match(pathname);
+  const matched = match(pathname, modules);
   if (matched === null) return notFound();
   const { route, forwarded } = matched;
   const writes = request.method !== "GET" && request.method !== "HEAD";

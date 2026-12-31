@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { Button } from "#/components/ui/button";
 
 import { useTerminalActions, type TerminalQueue } from "../hooks/use-terminal-actions.ts";
+import { useTerminalDevice } from "../hooks/use-terminal-device.ts";
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 import { tillView } from "../utils/terminal-view.ts";
 import { TerminalAmountForm } from "./terminal-amount-form.tsx";
@@ -27,7 +28,8 @@ export function TerminalSell({ pairing, staffId, copy, queued, account, problem 
     mutate: (action, options) => record.mutate({ pairing, staffId, action }, options),
   };
   const [closing, setClosing] = useState(false);
-  const view = tillView(copy, queued);
+  const { modules } = useTerminalDevice();
+  const view = tillView(copy, queued, modules);
   const refusal =
     record.error === null ? null : (
       <p role="alert" className="px-5 py-2 font-medium text-destructive">

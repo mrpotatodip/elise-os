@@ -7,8 +7,9 @@ import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { dbQuery, Refused } from "#/lib/effect-runner";
-import { type WriteError, writeQuery } from "#/lib/write-query";
+import type { WriteError } from "#/lib/write-query";
 
+import { writeQuery } from "./golf-write-query";
 import { getPassportSvc } from "./passport-svc";
 import { voidRoundLinesSvc } from "./round-lines-svc";
 

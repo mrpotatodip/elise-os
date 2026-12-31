@@ -6,7 +6,7 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Select } from "#/components/ui/select";
 import { cn } from "#/lib/cn";
-import { GolfPassportForm, type PassportDetails } from "#/modules/golf";
+import { GolfPassportForm, type PassportDetails, passportOf } from "#/modules/golf";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { newId } from "../utils/terminal-actions.ts";
@@ -45,7 +45,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
     copy.customers.find((customer) => customer.id === each.customerId)?.name ?? "Walk-in";
   const wanted = search.trim().toLowerCase();
   const found = orders.filter((each) =>
-    `${each.number} ${nameOf(each)} ${each.externalId ?? ""} ${each.passport?.number ?? ""}`
+    `${each.number} ${nameOf(each)} ${each.externalId ?? ""} ${passportOf(each)?.number ?? ""}`
       .toLowerCase()
       .includes(wanted),
   );
@@ -155,8 +155,8 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
                 >
                   <span className="truncate text-[15px] font-semibold">{nameOf(each)}</span>
                   <span className="truncate text-xs text-muted-foreground">{each.number}</span>
-                  {each.passport === null ? null : (
-                    <span className="truncate text-xs font-semibold">{each.passport.number}</span>
+                  {passportOf(each) === null ? null : (
+                    <span className="truncate text-xs font-semibold">{passportOf(each)?.number}</span>
                   )}
                   {each.externalId === null ? null : (
                     <span className="truncate text-xs font-semibold">{each.externalId}</span>
@@ -197,7 +197,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
               names={(skuId) => skuName(copy, skuId)}
               sold={(skuId) => unitsOf(order, skuId)}
               pending={queue.isPending}
-              noteLabel={order.passport === null ? null : "Slip number"}
+              noteLabel={passportOf(order) === null ? null : "Slip number"}
               onAdd={(skuId, choiceIds, note) =>
                 queue.mutate({ type: "item.add", orderId: order.id, skuId, choiceIds, note })
               }

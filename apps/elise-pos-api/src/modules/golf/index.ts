@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 
+import { requirePermission } from "#/lib/require-permission";
 import {
   closeLockerKeyAPI,
   createCaddieAPI,
@@ -37,6 +38,8 @@ app.route("/", lendLockerKeyAPI);
 app.route("/", closeLockerKeyAPI);
 
 export const golfDashboard = new Hono<AppEnv>();
+golfDashboard.use("/outlets/*", requirePermission("terminal.manage"));
+golfDashboard.use("/skus/*", requirePermission("catalogue.manage"));
 golfDashboard.route("/", listCaddiesAPI);
 golfDashboard.route("/", createCaddieAPI);
 golfDashboard.route("/", updateCaddieAPI);

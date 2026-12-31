@@ -15,7 +15,9 @@ app.post(
   async (c) => {
     const { orderId, lineId } = c.req.valid("param");
     const body = c.req.valid("json");
-    const data = await runEffect(splitOrderLineSvc(c.get("tx"), c.get("terminal"), orderId, lineId, body));
+    const data = await runEffect(
+      splitOrderLineSvc(c.get("deps"), c.get("tx"), c.get("terminal"), orderId, lineId, body),
+    );
     return c.json({ data, error: null }, 201);
   },
 );

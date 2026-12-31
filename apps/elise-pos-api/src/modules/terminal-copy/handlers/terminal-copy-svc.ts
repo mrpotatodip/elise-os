@@ -15,19 +15,20 @@ import {
   sumChargesByOrder,
 } from "@repo/db";
 
-import type { TerminalCopy } from "@repo/contracts";
+import type { PosTerminalCopy } from "@repo/contracts";
 import type { TerminalRef, Tx } from "@repo/db";
 import type { PriceData } from "@repo/pos";
 
+import type { ApiModule } from "#/lib/api-module";
 import { type DbError, dbQuery, NotFound } from "#/lib/effect-runner";
 import { toOrder } from "#/lib/order-reads";
+import { onModules } from "#/lib/require-module";
 import { toClosedShift, toOpenShift } from "#/lib/shift-reads";
-import { golfCopySvc } from "#/modules/golf/handlers";
 
 // -----
 // Only the lists that can ever price a sale at this store, and their rows.
 // -----
-const pricesAt = (data: PriceData, { storeId }: TerminalRef): TerminalCopy["prices"] => {
+const pricesAt = (data: PriceData, { storeId }: TerminalRef): PosTerminalCopy["prices"] => {
   const lists = data.lists.filter((list) => list.active && (list.storeIds === null || list.storeIds.includes(storeId)));
   const applying = new Set(lists.map((list) => list.id));
   return {
@@ -42,7 +43,25 @@ const pricesAt = (data: PriceData, { storeId }: TerminalRef): TerminalCopy["pric
   };
 };
 
-export const getTerminalCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<TerminalCopy, DbError | NotFound> =>
+// -----
+// Each module's part, under its name (ADR 0036), and null while it is off.
+// -----
+const modulePartsSvc = (modules: readonly ApiModule[], tx: Tx, terminal: TerminalRef) =>
+  Effect.gen(function* () {
+    const on = yield* onModules(tx, terminal.tenantId);
+    const parts = yield* Effect.forEach(
+      modules.flatMap(({ manifest: { name }, copy }) => (copy === undefined ? [] : [{ name, copy }])),
+      ({ name, copy }) =>
+        Effect.map(on.includes(name) ? copy(tx, terminal) : Effect.succeed(null), (part) => [name, part] as const),
+    );
+    return Object.fromEntries(parts);
+  });
+
+export const getTerminalCopySvc = (
+  modules: readonly ApiModule[],
+  tx: Tx,
+  terminal: TerminalRef,
+): Effect.Effect<PosTerminalCopy, DbError | NotFound> =>
   Effect.gen(function* () {
     const { tenantId, storeId } = terminal;
     const store = yield* dbQuery(() => findStore(tx, tenantId, [storeId], storeId));
@@ -75,9 +94,9 @@ export const getTerminalCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect
     const defaultGroupId = customerGroups.find((group) => group.isDefault)?.id ?? null;
     const customers = yield* dbQuery(() => listCopyCustomers(tx, tenantId));
     const staff = yield* dbQuery(() => listStoreVerifiers(tx, tenantId, storeId));
-    const golf = yield* golfCopySvc(tx, terminal);
+    const parts = yield* modulePartsSvc(modules, tx, terminal);
     return {
-      golf,
+      ...parts,
       customerGroups,
       customers: customers.map((customer) => ({
         ...customer,

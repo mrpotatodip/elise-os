@@ -16,9 +16,8 @@ const order: TillOrder = {
   paid: 0,
   lines: [],
   externalId: null,
-  passport: null,
+  parts: {},
   linkedOrderId: null,
-  heldKey: null,
   closed: false,
   voided: false,
 };

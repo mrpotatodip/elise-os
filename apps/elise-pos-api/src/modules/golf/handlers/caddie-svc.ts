@@ -6,7 +6,9 @@ import type { CaddieChange, StaffContext, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
-import { type WriteError, writeQuery } from "#/lib/write-query";
+import type { WriteError } from "#/lib/write-query";
+
+import { writeQuery } from "./golf-write-query";
 
 export const listCaddiesSvc = (tx: Tx, staff: StaffContext): Effect.Effect<Caddie[], DbError> =>
   dbQuery(() => listCaddies(tx, staff.tenantId));

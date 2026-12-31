@@ -66,7 +66,7 @@ export function useTerminalActions() {
   const queue = useMutation({
     mutationFn: ({ pairing: { terminal }, staffId, action }: Queued) =>
       device.locks.request(copyLock(terminal.id), () =>
-        store.updateTill(queueAction(action, { staffId, terminalCode: terminal.code }, Date.now())),
+        store.updateTill(queueAction(device.modules)(action, { staffId, terminalCode: terminal.code }, Date.now())),
       ),
     onSuccess: async (_, { pairing }) => {
       await queryClient.invalidateQueries({ queryKey: terminalKeys.till() });

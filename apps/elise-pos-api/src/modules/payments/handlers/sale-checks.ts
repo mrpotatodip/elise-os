@@ -4,6 +4,7 @@ import { checkSale, type SaleRefusal, settleOrder } from "@repo/pos";
 import type { CreatePaymentBody } from "@repo/contracts";
 import type { findTenderType, TerminalRef, Tx } from "@repo/db";
 
+import type { ApiModule } from "#/lib/api-module";
 import { type DbError, NotFound, Refused } from "#/lib/effect-runner";
 import { lockOrderCharges, orderIdsInLockOrder } from "#/lib/order-charges";
 
@@ -38,6 +39,7 @@ export const checkTender = (tender: TenderRow, body: SaleBody) => {
 // Returns what each order's status becomes.
 // -----
 export const settleOrders = (
+  modules: readonly ApiModule[],
   tx: Tx,
   terminal: TerminalRef,
   { allocations }: SaleBody,
@@ -52,7 +54,7 @@ export const settleOrders = (
         const message = "A paid or void order takes no payment";
         return yield* new Refused({ status: 409, code: "ORDER_CLOSED", message });
       }
-      const blocked = yield* paymentRefusalSvc(tx, terminal, orderId);
+      const blocked = yield* paymentRefusalSvc(modules, tx, terminal, orderId);
       if (blocked !== null) return yield* new Refused({ status: 409, ...blocked });
       const mine = allocations.filter((allocation) => allocation.orderId === orderId);
       if (mine.some((allocation) => allocation.version !== order.version)) {

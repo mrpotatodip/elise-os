@@ -5,9 +5,10 @@ import { Button } from "#/components/ui/button";
 
 import { isRoundOver } from "@repo/golf";
 
-import { GolfBagTagForm, GolfCaddieSelect, GolfLockerKey, GolfRound } from "#/modules/golf";
+import { GolfBagTagForm, GolfCaddieSelect, GolfLockerKey, GolfRound, passportOf } from "#/modules/golf";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
+import { useTerminalDevice } from "../hooks/use-terminal-device.ts";
 import { cashTender, changeOf } from "../utils/terminal-actions.ts";
 import { skuName } from "../utils/terminal-catalogue.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
@@ -41,7 +42,9 @@ const cashSuggestions = (due: number) => [
 
 export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: TerminalOrderProps) {
   const due = dueOf(order);
-  const refusal = paymentRefusalOf(order);
+  const { modules } = useTerminalDevice();
+  const refusal = paymentRefusalOf(modules, copy, order);
+  const passport = passportOf(order);
   const orderId = order.id;
   const [voiding, setVoiding] = useState<string | null>(null);
   // -----
@@ -53,27 +56,27 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b border-dashed p-5">
         <h2 className="text-xl font-semibold">Order {order.number}</h2>
-        {order.passport === null ? null : (
+        {passport === null ? null : (
           <p className="break-all text-sm">
-            Passport {order.passport.number} · Paper serial {order.passport.paperSerial}
+            Passport {passport.number} · Paper serial {passport.paperSerial}
           </p>
         )}
-        {order.passport === null || copy.golf === null ? null : (
+        {passport === null || copy.golf === null ? null : (
           <GolfCaddieSelect
             caddies={copy.golf.caddies}
-            value={order.passport.caddieId ?? ""}
-            disabled={queue.isPending || isRoundOver(order.passport.state)}
+            value={passport.caddieId ?? ""}
+            disabled={queue.isPending || isRoundOver(passport.state)}
             onChange={(caddieId) => {
               if (caddieId !== "") queue.mutate({ type: "passport.set_caddie", orderId: order.id, caddieId });
             }}
           />
         )}
-        {order.passport === null ? null : (
+        {passport === null ? null : (
           <GolfRound
-            state={order.passport.state}
-            holes={order.passport.holes}
-            holesPlayed={order.passport.holesPlayed}
-            rating={order.passport.rating}
+            state={passport.state}
+            holes={passport.holes}
+            holesPlayed={passport.holesPlayed}
+            rating={passport.rating}
             pending={queue.isPending}
             onExtend={(holes) => queue.mutate({ type: "passport.extend_round", orderId, holes })}
             onMark={(body) => queue.mutate({ type: "passport.set_round", orderId: order.id, body })}
@@ -82,10 +85,10 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
         )}
         {order.externalId === null ? null : (
           <p className="break-all text-sm">
-            {order.passport === null ? "External ID" : "Bag tag"} {order.externalId}
+            {passport === null ? "External ID" : "Bag tag"} {order.externalId}
           </p>
         )}
-        {order.passport === null ? null : (
+        {passport === null ? null : (
           <GolfBagTagForm
             key={order.externalId}
             bagTag={order.externalId ?? ""}
@@ -93,9 +96,9 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
             onSave={(bagTag) => queue.mutate({ type: "passport.tag", orderId: order.id, bagTag })}
           />
         )}
-        {order.passport === null ? null : (
+        {passport === null ? null : (
           <GolfLockerKey
-            lockerKey={order.passport.lockerKey}
+            lockerKey={passport.lockerKey}
             pending={queue.isPending}
             onLend={(keyNumber) => queue.mutate({ type: "key.lend", orderId, keyNumber })}
             onReturn={() => queue.mutate({ type: "key.return", orderId })}
@@ -112,7 +115,7 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
                 {lineName(copy, line)}
                 {line.note === null ? null : (
                   <span className="block text-xs text-muted-foreground">
-                    {order.passport === null ? line.note : `Slip ${line.note}`}
+                    {passport === null ? line.note : `Slip ${line.note}`}
                   </span>
                 )}
               </span>

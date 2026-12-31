@@ -1,6 +1,6 @@
 # 0036: One module registry, and shared code that names no module
 
-**Status:** accepted, 2026-12-31. The manifest, the list (`@repo/modules`), the database package's wiring of setup, the server's routes, sync actions, line hooks, terminal copy parts and payment checks, and switching a module on are built; the other wiring and switching off are not.
+**Status:** accepted, 2026-12-31. The manifest, the list (`@repo/modules`), the database package's wiring of setup, the server's routes, sync actions, line hooks, terminal copy parts and payment checks, the terminal's actions, order view and payment check, and switching a module on are built; the other wiring and switching off are not.
 
 ## Decision
 
@@ -25,6 +25,17 @@ A module's entry in the API's wiring file, `apps/elise-pos-api/src/wiring.ts`, c
 - **Terminal copy part:** a top level key of the copy with the module's name, with its Zod shape in the contracts' wiring file. The key is null while the module is off.
 - **Payment check** (ADR 0024): may refuse payment of an order with a message, and only while the module is on. It is asked for direct payments and for payments synced from a terminal.
 - **Order line hooks** (ADR 0037): told of added and split lines, and only while the module is on.
+
+## Terminal extension points
+
+A module's entry in the web app's wiring file, `apps/elise-os-web/src/wiring.ts`, connects these. Their shape is `TerminalModule`, in `apps/elise-os-web/src/lib/terminal-module.ts`. The terminal is built with a set of entries, so a test adds a module of its own.
+
+- **Actions:** the module's screens ask for them; it turns one into a queued action of its own type, offline, and may refuse it. It says how a queued action changes the order view.
+- **Order view:** what it keeps about an order, under its name, read from its part of the terminal copy. It may keep a paid or void order on the register.
+- **Payment check** (ADR 0024): the same answer and message as the server's. The first refusal in list order answers, and a module whose copy part is null is not asked.
+- **Order line hook** (ADR 0037): told of added lines while the module is on. The register splits no lines, so it has no split hook.
+- **Words** for its refusal and flag codes, and the message for an external ID another order holds.
+- **A value kept on the device** between actions, such as golf's passport count.
 
 ## Why
 

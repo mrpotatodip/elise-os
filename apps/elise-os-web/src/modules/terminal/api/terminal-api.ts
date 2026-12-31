@@ -6,13 +6,17 @@ import {
   StaffSessionSchema,
   TerminalStaffListItemSchema,
   SyncAnswerSchema,
-  SyncBodySchema,
-  TerminalCopySchema,
+  type QueuedCommand,
   type SignInStaffBody,
-  type SyncBody,
 } from "@repo/contracts";
 
 import { apiClient } from "#/lib/api-client";
+import type { WebModules } from "#/lib/terminal-module";
+import { WEB_MODULES } from "#/wiring";
+
+import { terminalSchemas } from "../utils/terminal-module-set.ts";
+
+type SyncRequest = { readonly heldPriceVersion?: number | undefined; readonly commands: readonly QueuedCommand[] };
 
 const bearer = (credential: string) => ({ authorization: `Bearer ${credential}` });
 
@@ -30,17 +34,18 @@ const COPY_TIMEOUT = 10_000;
 const SIGN_IN_TIMEOUT = 10_000;
 const SEND_TIMEOUT = 30_000;
 
-export function terminalApi(send: typeof fetch) {
+export function terminalApi(send: typeof fetch, modules: WebModules = WEB_MODULES) {
   const call = apiClient(send);
+  const schemas = terminalSchemas(modules);
   return {
     copy: (credential: string) =>
-      call(TerminalCopySchema, "/terminal/copy", {
+      call(schemas.copy, "/terminal/copy", {
         headers: bearer(credential),
         signal: AbortSignal.timeout(COPY_TIMEOUT),
       }),
-    sync: (credential: string, body: SyncBody) =>
+    sync: (credential: string, body: SyncRequest) =>
       call(SyncAnswerSchema, "/terminal/sync", {
-        ...post(JSON.stringify(SyncBodySchema.parse(body)), bearer(credential)),
+        ...post(JSON.stringify(schemas.syncBody.parse(body)), bearer(credential)),
         signal: AbortSignal.timeout(SEND_TIMEOUT),
       }),
     pair: (code: string) =>

@@ -1,77 +1,44 @@
-import type { LockerKey, TerminalCopy } from "@repo/contracts";
+import type { PosSyncCommand, TerminalCopy } from "@repo/contracts";
 import { lineNet, orderTotal } from "@repo/pos";
 
 import {
-  closedPassportOrders,
-  feeLineIds,
-  type LockerKeyCommand,
-  passportIn,
-  queuedLockerKey,
-  queuedPassport,
-  staysWhenClosed,
-  type TillPassport,
-} from "#/modules/golf";
+  counterChannel,
+  newOrder,
+  onOrder,
+  type OrderParts,
+  type TerminalModule,
+  type TillLine,
+  type TillOrder,
+  type TillView,
+  type WebModules,
+  withLines,
+} from "#/lib/terminal-module";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
+import { isPosCommand, modulesOn, terminalModules } from "./terminal-module-set.ts";
 
-export type TillLine = {
-  readonly id: string;
-  readonly skuId: string;
-  readonly quantity: number;
-  readonly net: number;
-  readonly status: "active" | "void";
-  readonly modifierSkuIds: readonly string[];
-  readonly note: string | null;
-  // -----
-  // Added after the order closed, so the server puts it on an unpaid linked
-  // order.
-  // -----
-  readonly afterClose?: boolean;
-};
-
-export type TillOrder = {
-  readonly id: string;
-  readonly number: string;
-  readonly customerId: string | null;
-  readonly externalId: string | null;
-  readonly channelId: string | null;
-  readonly version: number;
-  readonly paid: number;
-  readonly lines: readonly TillLine[];
-  readonly passport: TillPassport | null;
-  readonly linkedOrderId: string | null;
-  // -----
-  // The locker key that blocks payment: this order's, or one of an order it is
-  // linked to.
-  // -----
-  readonly heldKey: LockerKey | null;
-  // -----
-  // Paid or void, and kept at the register. What is added to a paid one goes on
-  // a linked order; a void one takes nothing.
-  // -----
-  readonly closed: boolean;
-  readonly voided: boolean;
-};
-
-export type TillView = {
-  readonly shiftId: string | null;
-  readonly orders: readonly TillOrder[];
-  readonly customers: TerminalCopy["customers"];
-};
+export type { TillLine, TillOrder, TillView };
 
 export const totalOf = (order: TillOrder) => orderTotal(order.lines);
 export const dueOf = (order: TillOrder) => totalOf(order) - order.paid;
 
-const counterChannel = (copy: TerminalCopy) =>
-  copy.catalogue.channels.find((channel) => channel.key === "counter")?.id ?? null;
-
 const choiceSkus = (copy: TerminalCopy) =>
   new Map(copy.catalogue.modifierGroups.flatMap((group) => group.choices.map((choice) => [choice.id, choice.skuId])));
 
-const fromCopy = (copy: TerminalCopy): TillView => ({
+type Modules = readonly (readonly [string, TerminalModule])[];
+
+const partsOf = (modules: Modules, copy: TerminalCopy, orderId: string): OrderParts =>
+  Object.fromEntries(
+    modules.flatMap(([name, module]) => {
+      const part = module.read?.(copy, orderId) ?? null;
+      return part === null ? [] : [[name, part]];
+    }),
+  );
+
+const fromCopy = (modules: Modules, copy: TerminalCopy): TillView => ({
   shiftId: copy.openShift?.id ?? null,
   customers: copy.customers,
-  orders: [...copy.openOrders, ...closedPassportOrders(copy)].map((order) => ({
+  orders: [...copy.openOrders, ...modules.flatMap(([, module]) => module.keptOrders?.(copy) ?? [])].map((order) => ({
     closed: order.status !== "open",
     voided: order.status === "void",
     id: order.id,
@@ -82,8 +49,7 @@ const fromCopy = (copy: TerminalCopy): TillView => ({
     version: order.version,
     paid: order.paid,
     linkedOrderId: order.linkedOrderId,
-    heldKey: null,
-    passport: passportIn(copy, order.id),
+    parts: partsOf(modules, copy, order.id),
     lines: order.lines.map(({ id, skuId, quantity, net, status, note, modifiers }) => ({
       id,
       skuId,
@@ -96,73 +62,19 @@ const fromCopy = (copy: TerminalCopy): TillView => ({
   })),
 });
 
-const onOrder = (view: TillView, orderId: string, change: (order: TillOrder) => TillOrder): TillView => ({
-  ...view,
-  orders: view.orders.map((order) => (order.id === orderId ? change(order) : order)),
-});
+type Replay = { readonly copy: TerminalCopy; readonly modules: WebModules };
 
-const onPassport = (view: TillView, orderId: string, change: Partial<TillPassport>) =>
-  onOrder(view, orderId, (order) => ({
-    ...order,
-    passport: order.passport === null ? null : { ...order.passport, ...change },
-  }));
-
-// -----
-// A void passport stays at the register until its round ends, as a paid one does.
-// -----
-const voidOrderView = (view: TillView, orderId: string): TillView => ({
-  ...view,
-  orders: view.orders.flatMap((order) => {
-    if (order.id !== orderId) return [order];
-    return order.passport === null ? [] : [{ ...order, closed: true, voided: true }];
-  }),
-});
-
-const withLines = (view: TillView, orderId: string, lines: readonly TillLine[]) =>
-  onOrder(view, orderId, (order) => ({ ...order, version: order.version + 1, lines: [...order.lines, ...lines] }));
-
-const withLockerKey = (view: TillView, command: LockerKeyCommand) =>
-  onOrder(view, command.orderId, (order) => {
-    const { passport } = order;
-    if (passport === null) return order;
-    return { ...order, passport: { ...passport, lockerKey: queuedLockerKey(passport.lockerKey, command) } };
-  });
-
-const passportOrderOf = (orders: readonly TillOrder[], orderId: string | null): TillOrder | null => {
-  const order = orders.find((each) => each.id === orderId);
-  if (order === undefined) return null;
-  return order.passport === null ? passportOrderOf(orders, order.linkedOrderId) : order;
-};
-
-// -----
-// Cancelling voids the round's lines on every order no money was taken for, as
-// the server does.
-// -----
-const voidRoundLines = (view: TillView, orderId: string): TillView => {
-  const fees = new Set(view.orders.find((order) => order.id === orderId)?.passport?.roundLineIds);
-  const orders = view.orders.map((order) => {
-    const unpaid = !order.closed && order.paid === 0;
-    const voids = (line: TillLine) =>
-      fees.has(line.id) && line.status === "active" && (unpaid || line.afterClose === true);
-    if (!order.lines.some(voids)) return order;
-    const lines = order.lines.map((line) => (voids(line) ? { ...line, status: "void" as const } : line));
-    return { ...order, version: order.version + 1, lines };
-  });
-  return { ...view, orders };
-};
-
-const withSoldLines = (copy: TerminalCopy, view: TillView, orderId: string, lines: readonly TillLine[]) => {
+const sell = ({ copy, modules }: Replay, view: TillView, orderId: string, lines: readonly TillLine[]): TillView => {
   const afterClose = view.orders.find((order) => order.id === orderId)?.closed === true;
   const added = withLines(
     view,
     orderId,
     lines.map((line) => ({ ...line, afterClose })),
   );
-  const round = passportOrderOf(added.orders, orderId);
-  if (round === null) return added;
-  const before = round.passport?.roundLineIds ?? [];
-  const joined = onPassport(added, round.id, { roundLineIds: [...before, ...feeLineIds(copy, lines)] });
-  return round.passport?.state === "cancelled" ? voidRoundLines(joined, round.id) : joined;
+  return modulesOn(modules, copy).reduce(
+    (seen, [, module]) => module.lines?.added(copy, seen, orderId, lines) ?? seen,
+    added,
+  );
 };
 
 // -----
@@ -176,7 +88,8 @@ const addedCustomer = (copy: TerminalCopy, id: string, name: string): TerminalCo
   customerGroupId: copy.customerGroups.find((group) => group.isDefault)?.id ?? null,
 });
 
-const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): TillView => {
+const applyPos = (replay: Replay, view: TillView, command: PosSyncCommand): TillView => {
+  const { copy } = replay;
   switch (command.type) {
     case "customer.add": {
       const { partyId, name } = command.body;
@@ -187,7 +100,7 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
     case "shift.close":
       return view.shiftId === command.shiftId ? { ...view, shiftId: null } : view;
     case "order.void":
-      return voidOrderView(view, command.orderId);
+      return onOrder(view, command.orderId, (order) => ({ ...order, closed: true, voided: true }));
     case "order.void_line":
       return onOrder(view, command.orderId, (order) => ({
         ...order,
@@ -196,41 +109,9 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
       }));
     case "order.open": {
       const { id, number, customerId, externalId, channelId = counterChannel(copy) } = command.body;
-      const order = { id, number, customerId, externalId, channelId, version: 1, paid: 0, lines: [], passport: null };
-      const unlinked = { linkedOrderId: null, heldKey: null, closed: false, voided: false };
-      return { ...view, orders: [...view.orders, { ...order, ...unlinked }] };
+      const order = { ...newOrder(id, number, channelId), customerId, externalId };
+      return { ...view, orders: [...view.orders, order] };
     }
-    case "golf.open_passport": {
-      const { id, number, playerId: customerId } = command.body;
-      const passport = queuedPassport(command);
-      const opened = { id, number, customerId, externalId: null, channelId: counterChannel(copy), passport };
-      const unlinked = { linkedOrderId: null, heldKey: null, closed: false, voided: false };
-      const fresh = { ...opened, version: 1, paid: 0, lines: [], ...unlinked };
-      return { ...view, orders: [...view.orders, fresh] };
-    }
-    case "golf.lend_locker_key":
-    case "golf.return_locker_key":
-      return withLockerKey(view, command);
-    case "golf.lose_locker_key": {
-      const { id, skuId, unitPrice } = command.body;
-      const net = lineNet(unitPrice, [], 1);
-      const line = { id, skuId, quantity: 1, net, status: "active" as const, modifierSkuIds: [], note: null };
-      return withLines(withLockerKey(view, command), command.orderId, [line]);
-    }
-    case "golf.set_round": {
-      const { body } = command;
-      const holesPlayed = body.state === "partial" ? body.holesPlayed : null;
-      const marked = onPassport(view, command.orderId, { state: body.state, holesPlayed });
-      return body.state === "cancelled" ? voidRoundLines(marked, command.orderId) : marked;
-    }
-    case "golf.extend_round":
-      return onPassport(view, command.orderId, { holes: command.body.holes });
-    case "golf.set_rating":
-      return onPassport(view, command.orderId, { rating: command.body.rating });
-    case "golf.set_caddie":
-      return onPassport(view, command.orderId, { caddieId: command.body.caddieId });
-    case "golf.set_bag_tag":
-      return onOrder(view, command.orderId, (order) => ({ ...order, externalId: command.body.bagTag }));
     case "order.add_line": {
       const { id, skuId, quantity, unitPrice, modifiers, note = null } = command.body;
       const skus = choiceSkus(copy);
@@ -241,7 +122,7 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
       );
       const modifierSkuIds = modifiers.map((modifier) => skus.get(modifier.choiceId) ?? "");
       const line = { id, skuId, quantity, net, status: "active" as const, modifierSkuIds, note };
-      return withSoldLines(copy, view, command.orderId, [line]);
+      return sell(replay, view, command.orderId, [line]);
     }
     case "order.sell_bundle": {
       const { note = null } = command.body;
@@ -254,7 +135,7 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         status: "active" as const,
         modifierSkuIds: [],
       }));
-      return withSoldLines(copy, view, command.orderId, lines);
+      return sell(replay, view, command.orderId, lines);
     }
     case "payment.record": {
       const { body } = command;
@@ -269,10 +150,9 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
         }));
       }
       const paid = new Set(body.allocations.map((allocation) => allocation.orderId));
-      const orders = paying.orders.flatMap((order) => {
-        if (!paid.has(order.id) || dueOf(order) > 0) return [order];
-        return order.passport === null ? [] : [{ ...order, closed: true }];
-      });
+      const orders = paying.orders.map((order) =>
+        paid.has(order.id) && dueOf(order) <= 0 ? { ...order, closed: true } : order,
+      );
       return { ...paying, orders };
     }
     default:
@@ -280,30 +160,36 @@ const apply = (copy: TerminalCopy, view: TillView, { command }: QueueEntry): Til
   }
 };
 
-const linkedKey = (orders: readonly TillOrder[], order: TillOrder): LockerKey | null => {
-  const key = order.passport?.lockerKey ?? null;
-  if (key?.status === "out") return key;
-  const linked = orders.find((each) => each.id === order.linkedOrderId);
-  return linked === undefined ? null : linkedKey(orders, linked);
+const apply = (replay: Replay, view: TillView, { command }: QueueEntry): TillView => {
+  if (isPosCommand(command)) return applyPos(replay, view, command);
+  const [, module] = terminalModules(replay.modules).find(([name]) => command.type.startsWith(`${name}.`)) ?? [];
+  const context = {
+    copy: replay.copy,
+    sell: (seen: TillView, orderId: string, lines: readonly TillLine[]) => sell(replay, seen, orderId, lines),
+  };
+  return module?.apply?.(context, view, command) ?? view;
 };
 
 // -----
-// A closed passport with nothing left to end or take back leaves the register.
+// A paid or void order no module keeps leaves the register.
 // -----
-const settled = (view: TillView): TillView => {
-  const orders = view.orders.filter(
-    ({ closed, passport }) => !closed || (passport !== null && staysWhenClosed(passport)),
-  );
-  return { ...view, orders: orders.map((order) => ({ ...order, heldKey: linkedKey(orders, order) })) };
+const settled = (modules: Modules, view: TillView): TillView => {
+  const kept = view.orders.filter((order) => !order.closed || modules.some(([, module]) => module.stays?.(order)));
+  const orders = modules.reduce<readonly TillOrder[]>((found, [, module]) => module.settle?.(found) ?? found, kept);
+  return { ...view, orders };
 };
 
 // -----
 // The terminal copy with the actions it does not hold yet replayed on it. A
 // refused action changed nothing on the server, so it changes nothing here.
 // -----
-export const tillView = (copy: TerminalCopy, queue: readonly QueueEntry[]): TillView =>
-  settled(
+export const tillView = (copy: TerminalCopy, queue: readonly QueueEntry[], modules: WebModules): TillView => {
+  const found = terminalModules(modules);
+  const replay = { copy, modules };
+  return settled(
+    found,
     queue
       .filter((entry) => !entry.inCopy && entry.status !== "refused")
-      .reduce((view, entry) => apply(copy, view, entry), fromCopy(copy)),
+      .reduce((view, entry) => apply(replay, view, entry), fromCopy(found, copy)),
   );
+};

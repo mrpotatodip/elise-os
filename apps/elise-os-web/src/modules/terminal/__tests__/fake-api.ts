@@ -7,9 +7,15 @@ import {
   StaffSessionSchema,
   TerminalStaffListItemSchema,
   SyncAnswerSchema,
-  SyncBodySchema,
+  MODULE_CONTRACTS,
+  syncBodySchema,
+  syncCommandSchema,
+  SyncCommandSchema,
+  type ModuleSyncCommandSchema,
   type PairedTerminal,
+  type QueuedCommand,
   type SyncCommand,
+  type TerminalCopy,
 } from "@repo/contracts";
 
 import { accepted, fakeCopy } from "./fake-copy.ts";
@@ -50,7 +56,17 @@ const notFound = () => refuse(404, "NOT_FOUND", "Not found");
 
 const pinLocked = () => refuse(423, "PIN_LOCKED", "Too many wrong tries: a manager has to unlock this staff PIN");
 
-export function fakeApi() {
+// -----
+// A module the server also has: its commands, and what the next terminal copy
+// holds after one of them. It answers null for another module's command.
+// -----
+export type FakeServerModule = {
+  readonly commands: readonly ModuleSyncCommandSchema[];
+  readonly accepted: (copy: TerminalCopy, command: QueuedCommand) => TerminalCopy | null;
+};
+
+export function fakeApi(added?: FakeServerModule) {
+  const commandSchema = syncCommandSchema([...MODULE_CONTRACTS.golf.syncCommands, ...(added?.commands ?? [])]);
   let pairingCode: string | null = PAIRING_CODE;
   const ana = staffMember("01900000-0000-7000-8000-00000000000a", "Ana Reyes", "4821");
   const ben = staffMember("01900000-0000-7000-8000-00000000000b", "Ben Cruz", "135790", ["staff.manage"]);
@@ -130,17 +146,22 @@ export function fakeApi() {
   const data = { copy: fakeCopy() };
   const received: SyncCommand[] = [];
   const heldVersions: (number | undefined)[] = [];
-  const refusals = new Map<SyncCommand["type"], string>();
+  const refusals = new Map<string, string>();
+  const others: string[] = [];
 
   const sync = async (request: Request) => {
     if (!isPaired(request)) return unpaired();
-    const { heldPriceVersion, commands } = SyncBodySchema.parse(await request.json());
+    const { heldPriceVersion, commands } = syncBodySchema(commandSchema).parse(await request.json());
     heldVersions.push(heldPriceVersion);
-    received.push(...commands);
     const results = commands.map((command) => {
       const { commandId, type } = command;
+      const own = SyncCommandSchema.safeParse(command);
+      if (own.success) received.push(own.data);
+      else others.push(type);
       const code = refusals.get(type) ?? null;
-      if (code === null) data.copy = accepted(data.copy, command);
+      if (code === null) {
+        data.copy = own.success ? accepted(data.copy, own.data) : (added?.accepted(data.copy, command) ?? data.copy);
+      }
       return { commandId, outcome: code === null ? "sent" : "refused", code, flags: [] };
     });
     return answer(200, SyncAnswerSchema.parse(results));
@@ -172,5 +193,19 @@ export function fakeApi() {
     return notFound();
   };
 
-  return { send, ana, ben, network, revoke, allow, data, received, heldVersions, refusals, serverLock, unlockRefusal };
+  return {
+    send,
+    ana,
+    ben,
+    network,
+    revoke,
+    allow,
+    data,
+    received,
+    heldVersions,
+    refusals,
+    serverLock,
+    unlockRefusal,
+    others,
+  };
 }

@@ -250,7 +250,7 @@ function mainBranchNotice(file, verb) {
   const marker = path.join(os.tmpdir(), `lint-edited-main-${input.session_id}-${top.replace(/\W+/g, "-")}`);
   if (fs.existsSync(marker)) return null;
   fs.writeFileSync(marker, "");
-  return `${verb} a tracked file on \`main\` in ${top}. If this change is headed for a PR, make a worktree first (\`git worktree add .claude/worktrees/<name> -b <project>/<type>/<description> origin/main\`). Otherwise carry on; this is said once.`;
+  return `${verb} a tracked file on \`main\` in ${top}. If this change is headed for a PR, make a worktree first (\`git worktree add .claude/worktrees/<name> -b <project>/<type>/<description> origin/main\`). If you don't know, ask the user now. This is said once.`;
 }
 
 const notice =

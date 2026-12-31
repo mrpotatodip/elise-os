@@ -139,7 +139,7 @@ Only the module root has a barrel. Inside the module, import a file by its relat
 
 **7.3 `[House]` Colors come from the tokens in `src/styles/globals.css`.** No hex values and no palette classes such as `text-red-600`. Lint refuses both (`no-raw-colors`).
 
-**7.4 `[House]` A thing a finger presses on the terminal is at least 48px tall** (`min-h-12`). The terminal runs on a tablet, and is a shadcn project of its own (ADR 0042, `apps/elise-pos-web/components.json`), its components in `apps/elise-pos-web/src/components/ui`. Its button sizes are `default`, `key` and `tile`.
+**7.4 `[House]` A thing a finger presses on the terminal is at least 48px tall** (`min-h-12`). The terminal runs on a tablet, and is a shadcn project of its own (ADR 0042, `apps/elise-pos-web/components.json`), its components in `apps/elise-pos-web/src/components/ui`. Its button sizes are `default`, `key`, `tile` and `compact`. `compact` is 40px: the one exception, for the single action of a screen before sign-in.
 
 **7.5 `[House]` Inline `style` only for what a class can't express.**
 
@@ -149,6 +149,8 @@ Only the module root has a barrel. Inside the module, import a file by its relat
 - restyle it to match the components beside it, with theme tokens only
 
 A file in `src/components/ui` may export the parts of one component together (`Card`, `CardHeader`, `CardContent`), as shadcn writes them: 5.2 does not apply there.
+
+**7.7 `[House]` A terminal screen before sign-in sits in `TerminalColumn`,** which sets the one width and centring. `TerminalScreen` is the frame after sign-in. Look at a changed screen with `pnpm --filter elise-pos-web screens`.
 
 ---
 

@@ -2,13 +2,14 @@ import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 
 import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
+import { TerminalColumn } from "./terminal-column.tsx";
 
 export type TerminalUnpairedProps = { readonly unsent: number };
 
 export function TerminalUnpaired({ unsent }: TerminalUnpairedProps) {
   const { forget } = useTerminalActions();
   return (
-    <div className="mx-auto my-auto w-full max-w-md space-y-6 text-center text-balance">
+    <TerminalColumn className="my-auto space-y-6">
       <div className="space-y-2">
         <h1 className="text-3xl font-medium tracking-tight">This terminal is no longer paired</h1>
         <p className="text-muted-foreground">
@@ -24,6 +25,6 @@ export function TerminalUnpaired({ unsent }: TerminalUnpairedProps) {
       <Button size="compact" disabled={unsent > 0 || forget.isPending} onClick={() => forget.mutate()}>
         Pair again
       </Button>
-    </div>
+    </TerminalColumn>
   );
 }

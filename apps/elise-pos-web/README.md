@@ -17,6 +17,14 @@ The app is on `http://localhost:3001`. A manager makes a pairing code on the das
 
 Each `dev` script sets `CLOUDFLARE_DEV_REGISTRY_PATH` to `.wrangler/dev-registry` at the repo root. Without it, `vite dev` and `wrangler dev` look for running Workers in different places, and the app answers that `elise-os-api` is not found. A Worker started another way needs the same variable.
 
+In a worktree, that path is inside the worktree. To reach an API that runs from the main checkout, start the app with the main checkout's registry:
+
+```bash
+cd apps/elise-pos-web && CLOUDFLARE_DEV_REGISTRY_PATH="$(git rev-parse --path-format=absolute --git-common-dir)/../.wrangler/dev-registry" pnpm exec vite dev --port 3001 --strictPort
+```
+
+To look at the screens before sign-in with no API, database or paired device, run `pnpm --filter elise-pos-web screens` and open `http://localhost:3002`. Each screen is drawn from the tests' fake API (`gallery/main.tsx`); add one there when you add a screen.
+
 The service worker is only built, not run by `dev`. To try installing and opening with no connection:
 
 ```bash

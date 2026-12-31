@@ -7,6 +7,9 @@
   "exports": {
     ".": "./index.ts"
   },
+  "scripts": {
+    "test": "vitest run"
+  },
   "dependencies": {
     "@oxlint/plugins": "1.79.0"
   }

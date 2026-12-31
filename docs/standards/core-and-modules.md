@@ -78,6 +78,6 @@
    Each package that imports the module's package, such as `@repo/db` or an app, lists it in its own `package.json`.
 5. `@repo/contracts`: its schemas in `src/<name>/`, re-exported by the barrel; its sync actions and terminal copy part in `src/wiring/index.ts`.
 6. The API: `src/modules/<name>/`, and its routes, sync actions, line hooks, terminal copy part and payment check in `src/wiring.ts`.
-7. The web app: `src/modules/<name>/`, its terminal and dashboard parts in `src/wiring.ts`, and a route file for each dashboard screen.
+7. The web apps: `src/modules/<name>/` and `src/wiring.ts` in each, the terminal part in `apps/elise-pos-web` and the dashboard part, with a route file for each screen, in `apps/elise-os-web`.
 
 The server extension points and the terminal's are in `docs/adr/0036-module-registry.md`.

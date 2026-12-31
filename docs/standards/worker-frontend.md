@@ -1,8 +1,8 @@
 # Worker frontend
 
-Ported from ts-elise-lab (ADR 0004) and fitted to `apps/elise-os-web`.
+Ported from ts-elise-lab (ADR 0004) and fitted to `apps/elise-os-web` and `apps/elise-pos-web`.
 
-**Covers:** the web app as a Cloudflare Worker and as an installed app: bindings, what it keeps to sign in, and the service worker.
+**Covers:** the web apps as Cloudflare Workers, and the terminal as an installed app: bindings, what it keeps to sign in, and the service worker.
 
 **Doesn't cover:** the React rules for components, routes and queries (React). Those apply as well.
 
@@ -38,7 +38,7 @@ Ported from ts-elise-lab (ADR 0004) and fitted to `apps/elise-os-web`.
 
 ## 3. Worker frontend: The installed app and offline
 
-**3.1 `[House]` The service worker caches the app's own page and built files, never an `/api/` answer** (`src/service-worker/shell-cache.ts`). A cached answer would be one terminal's state at one past moment. The dashboard is online only, so the worker leaves `/dashboard` pages to the network too.
+**3.1 `[House]` The service worker caches the app's own page and built files, never an `/api/` answer** (`src/service-worker/shell-cache.ts`). A cached answer would be one terminal's state at one past moment. The worker is `apps/elise-pos-web`'s. The dashboard is online only and installs none; its `sw.js` only retires the one the terminal left at its address (ADR 0040).
 
 **3.2 `[House]` The service worker is built after the app,** by `vite.service-worker.config.ts`, with the list of files that build made. A file the app needs offline goes through the build or into `public/`.
 

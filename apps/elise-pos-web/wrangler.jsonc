@@ -1,0 +1,10 @@
+{
+  "name": "elise-pos-web",
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_date": "2026-09-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // The elise-os API, reached over a service binding and never over the public internet. Locally it is the
+  // `elise-os-api` Worker that `pnpm --filter elise-os-api dev` runs.
+  "services": [{ "binding": "API", "service": "elise-os-api" }],
+}

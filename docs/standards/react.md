@@ -1,8 +1,8 @@
 # React
 
-Ported from ts-elise-lab (ADR 0004) and fitted to `apps/elise-os-web`.
+Ported from ts-elise-lab (ADR 0004) and fitted to `apps/elise-os-web` and `apps/elise-pos-web`.
 
-**Covers:** the web app's `src/`: feature modules (`src/modules/`), routes (`src/routes/`), and the app-wide folders `src/components/ui`, `src/lib` and `src/styles`. It holds the terminal's screens (`modules/terminal`) and the dashboard (`modules/dashboard`, under `/dashboard`).
+**Covers:** each web app's `src/`: feature modules (`src/modules/`), routes (`src/routes/`), and the app-wide folders `src/components/ui`, `src/lib` and `src/styles`. The terminal's screens (`modules/terminal`) are in `apps/elise-pos-web`, and the dashboard (`modules/dashboard`, under `/dashboard`) is in `apps/elise-os-web`. What both use is in `packages/web` (Shared packages).
 
 **Doesn't cover:** the Worker side, the session and the service worker (Worker frontend).
 

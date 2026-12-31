@@ -6,7 +6,10 @@ elise-os is a business platform that grows by modules. The core holds what every
 
 ```
 apps/elise-os-api   the API: Hono on Workers, Effect 4, better-auth. Supplies the clock, IDs and I/O
-apps/elise-os-web   TanStack Start on Workers: dashboard and the offline-first terminal
+apps/elise-os-web   TanStack Start on Workers: the dashboard
+apps/elise-pos-web  TanStack Start on Workers: the offline-first terminal
+  ↓ use
+@repo/web           what the two web apps share: API client, money format, basic components
   ↓ use
 @repo/contracts     Zod shapes shared by API and web
 @repo/db            Drizzle schema, migrations, the tenant transaction helper (Neon, Hyperdrive)
@@ -63,7 +66,7 @@ A tenant can run with no modules, or with bookings and no POS.
 
 ### Wiring (ADR 0036)
 
-Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them: `packages/db/src/module-wiring.ts`, `packages/contracts/src/wiring/index.ts`, `apps/elise-os-api/src/wiring.ts` and `apps/elise-os-web/src/wiring.ts`. Lint refuses an import of a higher module anywhere else (`docs/standards/core-and-modules.md` 2.6, which also says how to add a module). Tenant creation and the switch-on command run each module's setup, and the switch-off command runs its check for unfinished work.
+Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them: `packages/db/src/module-wiring.ts`, `packages/contracts/src/wiring/index.ts`, `apps/elise-os-api/src/wiring.ts`, `apps/elise-os-web/src/wiring.ts` and `apps/elise-pos-web/src/wiring.ts`. Lint refuses an import of a higher module anywhere else (`docs/standards/core-and-modules.md` 2.6, which also says how to add a module). Tenant creation and the switch-on command run each module's setup, and the switch-off command runs its check for unfinished work.
 
 | Where | What a module connects |
 |---|---|

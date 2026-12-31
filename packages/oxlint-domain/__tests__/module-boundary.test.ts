@@ -172,7 +172,10 @@ beforeAll(() => {
   for (const plugin of ["oxlint-anti-slop", "oxlint-effect", "oxlint-domain"]) {
     symlinkSync(join(ROOT, "packages", plugin), join(copy, "packages", plugin));
   }
-  execFileSync("git", ["init", "--quiet", copy]);
+  // A git hook sets GIT_DIR. With it, `git init` rewrites the config of the
+  // repo being committed to (core.bare = true) and leaves the copy without one.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
+  execFileSync("git", ["init", "--quiet", copy], { env });
   const run = spawnSync(join(ROOT, "node_modules/.bin/oxlint"), ["--format=json", "apps", "packages"], {
     cwd: copy,
     encoding: "utf8",

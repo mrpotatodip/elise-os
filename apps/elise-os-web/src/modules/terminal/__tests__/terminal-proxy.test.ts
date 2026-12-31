@@ -79,6 +79,13 @@ describe("the web app's way to the API", () => {
     },
   );
 
+  it("forwards the dashboard routes of every module it is given", async () => {
+    const { api, received } = apiThatRecords();
+    const response = await forwardToApi(api, from("/api/fake/ping"), ["pos", "fake"]);
+    expect(response.status).toBe(201);
+    expect(received.map((request) => new URL(request.url).pathname)).toEqual(["/fake/ping"]);
+  });
+
   it("answers with the session cookie the API sets", async () => {
     const api = {
       fetch: async () => new Response("{}", { headers: { "set-cookie": "session=1; HttpOnly" } }),

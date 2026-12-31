@@ -39,25 +39,22 @@ const REFUSALS: ReadonlyMap<string, { readonly code: string; readonly message: s
   ["pos_shifts_open_per_terminal", { code: "SHIFT_ALREADY_OPEN", message: "This terminal already has an open shift" }],
   ["pos_tender_types_tenantId_key_unique", { code: "TENDER_TYPE_KEY_TAKEN", message: "A tender type has this key" }],
   ["pos_payments_tenant_id_id_pk", { code: "PAYMENT_ID_TAKEN", message: "A payment has this ID" }],
-  ["golf_passports_paper_serial", { code: "PAPER_SERIAL_TAKEN", message: "A passport has this paper serial" }],
-  ["golf_outlets_name", { code: "OUTLET_NAME_TAKEN", message: "An outlet of this store has this name" }],
-  ["golf_passports_number", { code: "PASSPORT_NUMBER_TAKEN", message: "A passport has this number" }],
-  ["golf_caddies_active_number", { code: "CADDIE_NUMBER_TAKEN", message: "An active caddie has this number" }],
-  ["golf_locker_keys_out", { code: "LOCKER_KEY_ALREADY_OUT", message: "This passport has a locker key out" }],
 ]);
+
+type Refusals = typeof REFUSALS;
 
 // -----
 // The database does the checks (Effect 2.4): a unique index answers a taken
 // business key, a check answers a broken rule, and a foreign key, which includes
 // the tenant, answers an ID that this tenant has no row for.
 // -----
-const refusalOf = (failure: DbError): Effect.Effect<never, DbError | NotFound | Refused> => {
+const refusalOf = (failure: DbError, more?: Refusals): Effect.Effect<never, DbError | NotFound | Refused> => {
   const found = DatabaseErrorSchema.safeParse(failure.cause);
   if (!found.success) return Effect.fail(failure);
   const { code, constraint } = found.data.cause;
   if (code === FOREIGN_KEY_VIOLATION) return Effect.fail(new NotFound());
   const broken = code === UNIQUE_VIOLATION || code === CHECK_VIOLATION;
-  const refusal = broken ? REFUSALS.get(constraint ?? "") : undefined;
+  const refusal = broken ? (REFUSALS.get(constraint ?? "") ?? more?.get(constraint ?? "")) : undefined;
   return Effect.fail(refusal === undefined ? failure : new Refused({ status: 409, ...refusal }));
 };
 
@@ -72,5 +69,8 @@ export const isBadData = (failure: DbError): boolean => {
 
 export type WriteError = DbError | NotFound | Refused;
 
-export const writeQuery = <Result>(run: () => Promise<Result>): Effect.Effect<Result, WriteError> =>
-  dbQuery(run).pipe(Effect.catchTag("DbError", refusalOf));
+// -----
+// A module passes what its own constraints answer.
+// -----
+export const writeQuery = <Result>(run: () => Promise<Result>, more?: Refusals): Effect.Effect<Result, WriteError> =>
+  dbQuery(run).pipe(Effect.catchTag("DbError", (failure) => refusalOf(failure, more)));

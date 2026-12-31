@@ -61,7 +61,7 @@ golf       needs pos, and may later need bookings
 
 A tenant can run with no modules, or with bookings and no POS.
 
-### Wiring (ADR 0036, not built)
+### Wiring (ADR 0036; built for the API's routes, sync actions and order line hooks)
 
 Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them:
 
@@ -69,7 +69,7 @@ Shared code and lower modules never name a higher module. Each app, `@repo/contr
 |---|---|
 | Contracts | Its sync actions and its part of the terminal copy |
 | Database | Its setup when switched on, and its check for unfinished work |
-| API | Its routes, its handlers for sync actions and the terminal copy, and its payment check |
+| API | Its routes, its handlers for sync actions and the terminal copy, its payment check, and its order line hooks (ADR 0037) |
 | Dashboard | Its screens, in its own menu group. The platform core and the POS keep the task groups (Selling, Trading, People, Store) |
 | Terminal | Its parts of the slots (start an order, order details, order search) or a full screen, and its payment check |
 

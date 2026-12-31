@@ -9,7 +9,6 @@ import {
   AddOrderLineBodySchema,
   VoidReasonSchema,
 } from "../order/index.ts";
-import { GOLF_SYNC_COMMANDS } from "../passport/commands.ts";
 import { CreatePaymentBodySchema } from "../payment/index.ts";
 import { OpenShiftBodySchema } from "../shift/index.ts";
 import { syncEnvelope } from "./envelope.ts";
@@ -24,7 +23,7 @@ const amount = () => z.int().nonnegative();
 // -----
 const snapshot = { standardPrice: amount(), unitPrice: amount(), priceRowId: z.uuidv7() };
 
-const SyncLineBodySchema = AddOrderLineBodySchema.omit({ price: true, modifiers: true }).extend({
+export const SyncLineBodySchema = AddOrderLineBodySchema.omit({ price: true, modifiers: true }).extend({
   ...snapshot,
   priceRowId: z.uuidv7().nullable(),
   modifiers: z.array(z.strictObject({ choiceId: z.uuidv7(), ...snapshot })).default([]),
@@ -50,7 +49,10 @@ const onOrder = { ...syncEnvelope, orderId: z.uuidv7() };
 const onLine = { ...onOrder, lineId: z.uuidv7() };
 const splitFields = { version, newLineId: z.uuidv7() };
 
-export const SyncCommandSchema = z.discriminatedUnion("type", [
+// -----
+// The POS's own queued commands. A module's are added by the builder below.
+// -----
+export const POS_SYNC_COMMANDS = [
   z.strictObject({ ...syncEnvelope, type: z.literal("shift.open"), body: OpenShiftBodySchema }),
   z.strictObject({
     ...syncEnvelope,
@@ -96,17 +98,22 @@ export const SyncCommandSchema = z.discriminatedUnion("type", [
     shiftId: z.uuidv7(),
     body: CreatePaymentBodySchema,
   }),
-  ...GOLF_SYNC_COMMANDS,
-]);
+] as const;
+
+type ActionSchema = z.ZodObject<typeof syncEnvelope & { type: z.ZodLiteral<string> }, z.core.$strict>;
+
+export const syncCommandSchema = <const Commands extends readonly ActionSchema[]>(moduleCommands: Commands) =>
+  z.discriminatedUnion("type", [...POS_SYNC_COMMANDS, ...moduleCommands]);
 
 // -----
 // `heldPriceVersion` is the price data version of the terminal copy the device
 // has saved, so a download that never arrived does not count.
 // -----
-export const SyncBodySchema = z.strictObject({
-  heldPriceVersion: z.int().nonnegative().optional(),
-  commands: z.array(SyncCommandSchema).max(200),
-});
+export const syncBodySchema = <Command extends z.ZodType>(command: Command) =>
+  z.strictObject({
+    heldPriceVersion: z.int().nonnegative().optional(),
+    commands: z.array(command).max(200),
+  });
 
 export const SyncResultSchema = z.object({
   commandId: z.uuid(),
@@ -144,8 +151,13 @@ export const ResolvedSyncActionSchema = z.object({
   resolvedAt: z.iso.datetime(),
 });
 
-export type SyncCommand = z.infer<typeof SyncCommandSchema>;
-export type SyncBody = z.infer<typeof SyncBodySchema>;
+export type ModuleSyncCommandSchema = ActionSchema;
+export type PosSyncCommand = z.infer<(typeof POS_SYNC_COMMANDS)[number]>;
+// -----
+// What every queued command holds, whichever module it belongs to.
+// -----
+export type QueuedCommand = z.infer<z.ZodObject<typeof syncEnvelope & { type: z.ZodString }>>;
+export type SyncLineBody = z.infer<typeof SyncLineBodySchema>;
 export type SyncResult = z.infer<typeof SyncResultSchema>;
 export type SyncAction = z.infer<typeof SyncActionSchema>;
 export type ResolveSyncActionBody = z.infer<typeof ResolveSyncActionBodySchema>;

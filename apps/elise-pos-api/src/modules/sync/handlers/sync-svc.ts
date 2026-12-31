@@ -10,7 +10,7 @@ import {
   setSyncedPriceVersion,
 } from "@repo/db";
 
-import type { SyncBody, SyncCommand, SyncResult } from "@repo/contracts";
+import type { QueuedCommand, SyncResult } from "@repo/contracts";
 import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
@@ -27,7 +27,9 @@ const FAILED = "COMMAND_FAILED";
 // Money taken or counted is recorded whoever signed it: its signer is only
 // flagged.
 // -----
-const MONEY: ReadonlySet<SyncCommand["type"]> = new Set(["shift.open", "shift.close", "payment.record"]);
+const MONEY: ReadonlySet<string> = new Set(["shift.open", "shift.close", "payment.record"]);
+
+type SyncBatch = { readonly heldPriceVersion?: number | undefined; readonly commands: readonly QueuedCommand[] };
 
 const refusedWith = (code: string): Verdict => ({ outcome: "refused", code, flags: [] });
 
@@ -35,7 +37,7 @@ const refusedWith = (code: string): Verdict => ({ outcome: "refused", code, flag
 // Who signed the command, judged at the time they signed it. A code here names
 // why the signer could not.
 // -----
-const signerOf = (tx: Tx, { tenantId, storeId }: TerminalRef, command: SyncCommand, at: number) =>
+const signerOf = (tx: Tx, { tenantId, storeId }: TerminalRef, command: QueuedCommand, at: number) =>
   Effect.gen(function* () {
     const found = yield* dbQuery(() => findSigningStaff(tx, tenantId, command.staffId));
     if (found === null) return { staff: null, code: "STAFF_NOT_ALLOWED" };
@@ -50,12 +52,15 @@ const signerOf = (tx: Tx, { tenantId, storeId }: TerminalRef, command: SyncComma
     return { staff, code: isStaffActive(endedAt, parseInstant(at)) ? null : "STAFF_ENDED" };
   });
 
-const staleData = (command: SyncCommand, synced: number | null) =>
-  (command.type === "order.add_line" ||
-    command.type === "order.sell_bundle" ||
-    command.type === "golf.lose_locker_key") &&
-  synced !== null &&
-  command.body.priceDataVersion < synced;
+// -----
+// A command that sells carries the price data version the device sold on.
+// -----
+const PricedSchema = z.object({ body: z.object({ priceDataVersion: z.int() }) });
+
+const staleData = (command: QueuedCommand, synced: number | null) => {
+  const priced = PricedSchema.safeParse(command);
+  return priced.success && synced !== null && priced.data.body.priceDataVersion < synced;
+};
 
 type Apply = (savepoint: Tx) => Effect.Effect<string[], WriteError>;
 
@@ -83,7 +88,7 @@ const judge = (
   tx: Tx,
   terminal: TerminalRef,
   synced: number | null,
-  command: SyncCommand,
+  command: QueuedCommand,
   at: number,
 ): Effect.Effect<Verdict, WriteError> =>
   Effect.gen(function* () {
@@ -105,7 +110,7 @@ const judge = (
 // -----
 const NulFreeSchema = z.string().transform((text) => text.replaceAll("\u0000", ""));
 
-const storable = (command: SyncCommand) =>
+const storable = (command: QueuedCommand) =>
   z
     .record(z.string(), z.json())
     .parse(
@@ -119,7 +124,7 @@ const sendOne = (
   tx: Tx,
   terminal: TerminalRef,
   synced: number | null,
-  command: SyncCommand,
+  command: QueuedCommand,
 ): Effect.Effect<SyncResult, WriteError> =>
   Effect.gen(function* () {
     const { tenantId, storeId } = terminal;
@@ -151,7 +156,7 @@ export const sendCommandsSvc = (
   deps: AppDeps,
   tx: Tx,
   terminal: TerminalRef,
-  { heldPriceVersion, commands }: SyncBody,
+  { heldPriceVersion, commands }: SyncBatch,
 ): Effect.Effect<SyncResult[], WriteError> =>
   Effect.gen(function* () {
     const locked = yield* dbQuery(() => lockSyncingTerminal(tx, terminal));

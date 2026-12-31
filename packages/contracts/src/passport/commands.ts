@@ -48,3 +48,5 @@ export const GOLF_SYNC_COMMANDS = [
   }),
   z.strictObject({ ...onPassport, type: z.literal("golf.extend_round"), body: ExtendRoundBodySchema }),
 ] as const;
+
+export type GolfSyncCommand = z.infer<(typeof GOLF_SYNC_COMMANDS)[number]>;

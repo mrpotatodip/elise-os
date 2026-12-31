@@ -1,6 +1,6 @@
 # 0036: One module registry, and shared code that names no module
 
-**Status:** accepted, 2026-12-31. The manifest and the list (`@repo/modules`) are built; wiring and switching are not.
+**Status:** accepted, 2026-12-31. The manifest, the list (`@repo/modules`) and the server's routes, sync actions and line hooks are built; the rest of the wiring and switching are not.
 
 ## Decision
 
@@ -15,6 +15,14 @@ A module ships with the platform and is on or off for a whole tenant. There are 
   - Off: refused while another module that is on needs it, or while it has unfinished work, which the command lists. Data is kept and hidden. An action still queued on an offline terminal becomes a refused action.
 - **The platform core works alone:** a tenant can run without the POS, and gets no POS setup.
 - **One API:** every module's routes live in the one API Worker.
+
+## Server extension points
+
+A module's entry in the API's wiring file, `apps/elise-pos-api/src/wiring.ts`, connects these. The app is built with a set of entries, so a test adds a module of its own.
+
+- **Routes:** a terminal route is under `/terminal/<name>/` and needs the module and all it needs. A dashboard route is under `/<name>/` and needs the module.
+- **Sync actions:** their Zod shapes (in `packages/contracts/src/wiring/index.ts`) and one handler. Each type starts with the module's name. The handler runs in the action's transaction and can sell a POS line. With the module off, the action alone is refused as `MODULE_OFF`.
+- **Order line hooks** (ADR 0037): told of added and split lines, and only while the module is on.
 
 ## Why
 

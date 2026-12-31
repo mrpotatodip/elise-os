@@ -11,28 +11,32 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import type { z } from "zod";
 
 import { buildApp } from "#/app";
-import type { AppDeps } from "#/lib/app-deps";
+import type { ApiModule } from "#/lib/api-module";
+import type { EnvDeps } from "#/lib/app-deps";
 
 export const NOW = parseInstant(Date.UTC(2027, 0, 15, 2));
 export const PASSWORD = "correct horse battery";
 
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), "../../../../packages/db/migrations");
 
-export async function openTestApp(addRoutes: (app: ReturnType<typeof buildApp>) => void = () => undefined) {
+export async function openTestApp(
+  addRoutes: (app: ReturnType<typeof buildApp>) => void = () => undefined,
+  apiModules?: readonly ApiModule[],
+) {
   const client = new PGlite();
   const db = drizzle(client, { schema, casing: "snake_case" });
   await migrate(db, { migrationsFolder });
   await client.exec("set role elise_app");
 
   let serial = 0;
-  const newId: AppDeps["newId"] = () => {
+  const newId: EnvDeps["newId"] = () => {
     serial += 1;
     const bytes = new Uint8Array(10);
     new DataView(bytes.buffer).setUint32(6, serial);
     return idAt(NOW, bytes);
   };
   const passwordHash = await hashPassword(PASSWORD);
-  const deps: AppDeps = {
+  const deps: EnvDeps = {
     tenantDb: (run) => run(db),
     authDb: (run) => run(db),
     authSecret: "t".repeat(32),
@@ -41,7 +45,7 @@ export async function openTestApp(addRoutes: (app: ReturnType<typeof buildApp>) 
     now: () => NOW,
     newId,
   };
-  const app = buildApp(() => deps);
+  const app = buildApp(() => deps, apiModules);
   addRoutes(app);
 
   const asOwner = async <Result>(run: () => Promise<Result>) => {

@@ -24,10 +24,11 @@ import type { PassportRow, StaffContext, TerminalRef, Tx } from "@repo/db";
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { toOrder } from "#/lib/order-reads";
-import { type WriteError, writeQuery } from "#/lib/write-query";
+import type { WriteError } from "#/lib/write-query";
 import { openOrderSvc } from "#/modules/orders/handlers/orders-svc";
 
 import { requireActiveCaddie } from "./caddie-svc";
+import { writeQuery } from "./golf-write-query";
 
 type LockerKeyRow = Awaited<ReturnType<typeof listLockerKeys>>[number];
 type RoundLineRow = Awaited<ReturnType<typeof listRoundLines>>[number];

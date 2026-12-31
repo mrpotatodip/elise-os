@@ -77,7 +77,7 @@ export function DashboardFrame({ me, tenantId, onSwitchTenant, wired, children }
                 />
               </div>
             </header>
-            <main className="mx-auto grid w-full max-w-7xl content-start gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:gap-8">
+            <main className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:gap-8">
               {signOut.error === null ? null : <Alert variant="destructive">{dashboardProblem(signOut.error)}</Alert>}
               {mayOpenScreen(pathname, permissions, modules, wired) ? (
                 children

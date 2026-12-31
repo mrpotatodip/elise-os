@@ -16,7 +16,7 @@ export function SelectTrigger({ className, children, ...props }: SelectPrimitive
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        "flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-input bg-background/60 px-3 py-2 text-left text-sm shadow-control transition-colors hover:border-foreground/25 aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-destructive/30 data-[placeholder]:text-muted-foreground/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+        "flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-input bg-background/60 px-3 py-2 text-left text-sm shadow-control transition-colors hover:border-foreground/25 aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-destructive/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
         className,
       )}
       {...props}
@@ -111,7 +111,7 @@ export function OptionSelect({ options, value, onValueChange, disabled, ...trigg
       {...(disabled === undefined ? {} : { disabled })}
     >
       <SelectTrigger {...trigger}>
-        <SelectValue />
+        <SelectValue>{() => options.find((option) => option.value === value)?.label ?? ""}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (

@@ -17,7 +17,7 @@ export function DialogContent({ className, children, ...props }: DialogPrimitive
       />
       <DialogPrimitive.Popup
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100svh-3rem)] w-[calc(100vw-3rem)] max-w-[40rem] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-foreground shadow-raised transition-[opacity,transform] duration-200 data-[ending-style]:scale-[0.98] data-[starting-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
+          "fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100svh-3rem)] w-[calc(100vw-3rem)] max-w-[40rem] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-foreground shadow-raised outline-none transition-[opacity,transform] duration-200 data-[ending-style]:scale-[0.98] data-[starting-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
           className,
         )}
         {...props}

@@ -35,6 +35,18 @@ describe("OptionSelect", () => {
     expect(screen.getByRole("combobox", { name: "Role" }).textContent).toBe("Manager");
   });
 
+  it("shows nothing for a value whose option has not loaded", () => {
+    render(
+      <OptionSelect
+        aria-label="SKU"
+        options={[]}
+        value="01900000-0000-7000-8000-000000000002"
+        onValueChange={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("combobox", { name: "SKU" }).textContent).toBe("");
+  });
+
   it("hands back the picked option's value", async () => {
     const picked: string[] = [];
     inDialog(picked);

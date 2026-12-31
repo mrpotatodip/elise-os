@@ -112,9 +112,9 @@ function Summary({ storeId, date }: { readonly storeId: string; readonly date: s
     { label: "Sold, unpaid", value: <DashboardAmount minor={totalOf(sold, (row) => row.open.net)} /> },
   ];
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
       <DashboardStats stats={stats} />
-      <div className="grid items-start gap-8 2xl:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 2xl:grid-cols-2">
         <Section title="Money">
           <MoneyTable money={money} />
         </Section>

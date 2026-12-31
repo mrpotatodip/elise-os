@@ -19,7 +19,7 @@ export function DashboardStorePicker({ stores, error, selected, onSelect, onRetr
     return error === null ? (
       <div role="status">
         <span className="sr-only">Loading stores…</span>
-        <Skeleton className="h-9 w-56" />
+        <Skeleton className="h-10 w-56" />
       </div>
     ) : (
       <div className="flex items-center gap-2">

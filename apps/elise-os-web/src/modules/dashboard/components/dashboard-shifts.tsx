@@ -128,7 +128,7 @@ function Day({ store, date }: { readonly store: Store; readonly date: string }) 
     { label: "Variance", value: <DashboardVarianceTotals variances={closed.map((shift) => shift.variance)} /> },
   ];
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
       <DashboardStats stats={stats} />
       {open.length === 0 ? null : (
         <section aria-label="Open">

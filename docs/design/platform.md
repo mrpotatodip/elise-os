@@ -63,7 +63,7 @@ A tenant can run with no modules, or with bookings and no POS.
 
 ### Wiring (ADR 0036)
 
-Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them. Built so far: each module's setup, in `packages/db/src/module-wiring.ts`, which tenant creation and the switch-on command run for the modules they turn on, and its check for unfinished work, in the same file, which the switch-off command runs; and the API's routes, sync actions, order line hooks, terminal copy parts and payment checks, in `apps/elise-pos-api/src/wiring.ts` with their shapes in `packages/contracts/src/wiring/index.ts`; and the terminal's actions, order view and payment check, in `apps/elise-os-web/src/wiring.ts`.
+Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them. Built so far: each module's setup, in `packages/db/src/module-wiring.ts`, which tenant creation and the switch-on command run for the modules they turn on, and its check for unfinished work, in the same file, which the switch-off command runs; and the API's routes, sync actions, order line hooks, terminal copy parts and payment checks, in `apps/elise-pos-api/src/wiring.ts` with their shapes in `packages/contracts/src/wiring/index.ts`; and the terminal's actions, order view, payment check, register slots and full screens, in `apps/elise-os-web/src/wiring.ts`, typed by `TerminalModule`.
 
 | Where | What a module connects |
 |---|---|
@@ -71,7 +71,7 @@ Shared code and lower modules never name a higher module. Each app, `@repo/contr
 | Database | Its setup when switched on, and its check for unfinished work |
 | API | Its routes, its handlers for sync actions and the terminal copy, its payment check, and its order line hooks (ADR 0037) |
 | Dashboard | Its screens, in its own menu group. The platform core and the POS keep the task groups (Selling, Trading, People, Store) |
-| Terminal | Its parts of the slots (start an order, order details, order search) or a full screen, and its payment check |
+| Terminal | Its parts of the slots (start an order, order details, order search) or a full screen, its words for its orders (a line's note, a paid or void order), and its payment check |
 
 ### Switching a module on or off (ADR 0036)
 

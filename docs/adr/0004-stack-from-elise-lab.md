@@ -9,7 +9,7 @@ elise-os uses the stack ts-elise-lab runs in production:
 | Part | Choice |
 |---|---|
 | Runtime and hosting | Cloudflare Workers (Wrangler) |
-| API (`apps/elise-pos-api` first) | Hono with `hono-openapi` and Zod; Effect 4 for services, typed errors and the runner |
+| API (`apps/elise-os-api` first) | Hono with `hono-openapi` and Zod; Effect 4 for services, typed errors and the runner |
 | Sign-in | better-auth |
 | Database (`packages/db`) | PostgreSQL on Neon; Drizzle ORM 0.45.2 and drizzle-kit; Hyperdrive with query caching off; pglite for tests |
 | Shared shapes (`packages/contracts`) | Zod 4.4.3 schemas used by API and frontend |

@@ -4,7 +4,7 @@
   "compatibility_date": "2026-09-15",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // The POS API, reached over a service binding and never over the public internet. Locally it is the
-  // `elise-pos-api` Worker that `pnpm --filter elise-pos-api dev` runs.
-  "services": [{ "binding": "API", "service": "elise-pos-api" }],
+  // The elise-os API, reached over a service binding and never over the public internet. Locally it is the
+  // `elise-os-api` Worker that `pnpm --filter elise-os-api dev` runs.
+  "services": [{ "binding": "API", "service": "elise-os-api" }],
 }

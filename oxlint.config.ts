@@ -249,7 +249,7 @@ export default defineConfig({
     // The shared runner is the one file that runs an effect (Effect 3.1).
     // -----
     {
-      files: ["apps/elise-pos-api/src/lib/effect-runner.ts"],
+      files: ["apps/elise-os-api/src/lib/effect-runner.ts"],
       rules: { "anti-slop-effect/no-effect-run-outside-runner": "off" },
     },
     // -----
@@ -257,7 +257,7 @@ export default defineConfig({
     // once, with a schema (General 1.5).
     // -----
     {
-      files: ["apps/elise-pos-api/src/cli/**"],
+      files: ["apps/elise-os-api/src/cli/**"],
       rules: { "node/no-process-env": "off" },
     },
     {

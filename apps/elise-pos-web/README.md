@@ -6,16 +6,16 @@ The dashboard is `apps/elise-os-web` (ADR 0040).
 
 ## Local development
 
-The app reaches the POS API over the `API` service binding, so run both:
+The app reaches the elise-os API over the `API` service binding, so run both:
 
 ```bash
-pnpm --filter elise-pos-api dev
+pnpm --filter elise-os-api dev
 pnpm --filter elise-pos-web dev
 ```
 
 The app is on `http://localhost:3001`. A manager makes a pairing code on the dashboard's Terminals screen (`apps/elise-os-web`).
 
-Each `dev` script sets `CLOUDFLARE_DEV_REGISTRY_PATH` to `.wrangler/dev-registry` at the repo root. Without it, `vite dev` and `wrangler dev` look for running Workers in different places, and the app answers that `elise-pos-api` is not found. A Worker started another way needs the same variable.
+Each `dev` script sets `CLOUDFLARE_DEV_REGISTRY_PATH` to `.wrangler/dev-registry` at the repo root. Without it, `vite dev` and `wrangler dev` look for running Workers in different places, and the app answers that `elise-os-api` is not found. A Worker started another way needs the same variable.
 
 The service worker is only built, not run by `dev`. To try installing and opening with no connection:
 

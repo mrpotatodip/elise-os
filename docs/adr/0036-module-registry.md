@@ -18,7 +18,7 @@ A module ships with the platform and is on or off for a whole tenant. There are 
 
 ## Server extension points
 
-A module's entry in the API's wiring file, `apps/elise-pos-api/src/wiring.ts`, connects these. The app is built with a set of entries, so a test adds a module of its own.
+A module's entry in the API's wiring file, `apps/elise-os-api/src/wiring.ts`, connects these. The app is built with a set of entries, so a test adds a module of its own.
 
 - **Routes:** a terminal route is under `/terminal/<name>/` and needs the module and all it needs. A dashboard route is under `/<name>/` and needs the module.
 - **Sync actions:** their Zod shapes (in `packages/contracts/src/wiring/index.ts`) and one handler. Each type starts with the module's name. The handler runs in the action's transaction and can sell a POS line. With the module off, the action alone is refused as `MODULE_OFF`.

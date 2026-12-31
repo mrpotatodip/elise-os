@@ -22,7 +22,7 @@ export async function forwardRequest(
   const body = request.method === "GET" ? null : await request.arrayBuffer();
   const { search } = new URL(request.url);
   const answer = await api.fetch(
-    new Request(`https://elise-pos-api${route}${search}`, { method: request.method, headers, body }),
+    new Request(`https://elise-os-api${route}${search}`, { method: request.method, headers, body }),
   );
   const response = new Response(answer.body, answer);
   response.headers.set("cache-control", "no-store");

@@ -1,6 +1,6 @@
-# elise-pos-api
+# elise-os-api
 
-The POS API: Hono on Cloudflare Workers.
+The API for every module: Hono on Cloudflare Workers.
 
 ## Database users
 
@@ -25,8 +25,8 @@ A superuser switches any tenant's modules there, under the same rules as `switch
 4. Grant the right.
 
 ```bash
-pnpm --filter elise-pos-api superuser grant --email ana@example.com
-pnpm --filter elise-pos-api superuser revoke --email ana@example.com
+pnpm --filter elise-os-api superuser grant --email ana@example.com
+pnpm --filter elise-os-api superuser revoke --email ana@example.com
 ```
 
 `PLATFORM_DATABASE_URL` comes from the environment. An email no login has is refused. A revoke applies on the next request. The login must be active staff of a tenant to get into the dashboard. Its password is the only check, so make it a strong one.
@@ -36,7 +36,7 @@ pnpm --filter elise-pos-api superuser revoke --email ana@example.com
 Put `AUTH_SECRET`, `API_URL` and `WEB_URL` in `.dev.vars` (see `.env.schema`), point the two `localConnectionString` users in `wrangler.jsonc` at your database, then:
 
 ```bash
-pnpm --filter elise-pos-api dev
+pnpm --filter elise-os-api dev
 ```
 
 ## Making a tenant
@@ -44,7 +44,7 @@ pnpm --filter elise-pos-api dev
 `PLATFORM_DATABASE_URL` and `MANAGER_PASSWORD` (12 characters or more) come from the environment, so neither shows in a process list.
 
 ```bash
-pnpm --filter elise-pos-api create-tenant \
+pnpm --filter elise-os-api create-tenant \
   --name "Harbour Shop" --currency PHP --store Main --timezone Asia/Manila --day-cutoff 240 \
   --module pos --manager-name "Ana Reyes" --manager-email ana@example.com
 ```
@@ -58,7 +58,7 @@ A manager email that already has a login gets the new tenant on that login, and 
 `PLATFORM_DATABASE_URL` comes from the environment. `--tenant` is the ID that `create-tenant` printed.
 
 ```bash
-pnpm --filter elise-pos-api switch-module on \
+pnpm --filter elise-os-api switch-module on \
   --tenant 0190f3a2-7c4e-7b1a-9c2d-000100000000 --module golf --role Manager
 ```
 
@@ -69,7 +69,7 @@ The module's setup runs in the same transaction and makes only what the tenant l
 ## Switching a module off
 
 ```bash
-pnpm --filter elise-pos-api switch-module off \
+pnpm --filter elise-os-api switch-module off \
   --tenant 0190f3a2-7c4e-7b1a-9c2d-000100000000 --module golf
 ```
 
@@ -84,7 +84,7 @@ Run it while the tenant is not trading: work started during the command is not s
 `PLATFORM_DATABASE_URL` and `NEW_PASSWORD` (12 characters or more) come from the environment.
 
 ```bash
-pnpm --filter elise-pos-api reset-password --email ana@example.com
+pnpm --filter elise-os-api reset-password --email ana@example.com
 ```
 
 It sets the password, ends every session of that login and clears its sign-in count.

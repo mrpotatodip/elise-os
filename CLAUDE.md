@@ -11,7 +11,7 @@ elise-os: a pnpm workspace for a multi-tenant business platform that grows by mo
 - `packages/modules` (`@repo/modules`): the list of every module with its dependencies and permissions (ADR 0036). No routes, screens or tables
 - `packages/oxlint-anti-slop`, `packages/oxlint-effect`: generic lint rules, ported from ts-elise-lab
 - `packages/oxlint-domain`: rules for the core and every module (integer money, no clock or random source)
-- `apps/elise-pos-api`: the POS API, a Hono Worker with Effect 4: dashboard sign-in (better-auth), the tenant request pipeline (ADR 0010) and the envelope for every answer. Setup and `create-tenant` are in its `README.md`. The stack is ts-elise-lab's: `docs/adr/0004-stack-from-elise-lab.md`
+- `apps/elise-os-api`: the API for every module, a Hono Worker with Effect 4: dashboard sign-in (better-auth), the tenant request pipeline (ADR 0010) and the envelope for every answer. Setup and `create-tenant` are in its `README.md`. The stack is ts-elise-lab's: `docs/adr/0004-stack-from-elise-lab.md`
 - `apps/elise-os-web`: the dashboard, TanStack Start on Workers, under `/dashboard`. Setup is in its `README.md`
 - `apps/elise-pos-web`: the terminal, TanStack Start on Workers: installed, offline-first, with staff PIN sign-in (ADR 0040). Setup is in its `README.md`
 - `packages/web` (`@repo/web`): what the two web apps share. Each calls the API through its own `/api` over a service binding (React 3)
@@ -34,7 +34,7 @@ pnpm install
 pnpm check          # format, lint, standards, typecheck and tests; the pre-commit hook and CI run the same
 pnpm format         # oxfmt rewrites TS, TSX, JS, MJS and CSS (root `.oxfmtrc.json`)
 pnpm lint           # oxlint on apps and packages (root `oxlint.config.ts`)
-pnpm env:check apps/elise-pos-api  # local env values against the project's `.env.schema` (`docs/standards/env.md`)
+pnpm env:check apps/elise-os-api  # local env values against the project's `.env.schema` (`docs/standards/env.md`)
 ```
 
 ## Rules

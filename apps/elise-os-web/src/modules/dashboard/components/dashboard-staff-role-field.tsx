@@ -28,7 +28,7 @@ export function DashboardStaffRoleField({ value, onChange, message }: DashboardS
           aria-describedby={message === undefined ? undefined : "staff-role-error"}
         />
       </Field>
-      {roles.error === null ? null : <Alert>{dashboardProblem(roles.error)}</Alert>}
+      {roles.error === null ? null : <Alert variant="destructive">{dashboardProblem(roles.error)}</Alert>}
     </>
   );
 }

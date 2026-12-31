@@ -26,7 +26,7 @@ type GroupRow = {
 };
 
 function GroupDefault({ group, pending, onMakeDefault }: GroupRow) {
-  if (group.isDefault) return <Badge>Default</Badge>;
+  if (group.isDefault) return <Badge variant="neutral">Default</Badge>;
   if (onMakeDefault === undefined) return null;
   return (
     <Button variant="ghost" disabled={pending} onClick={() => onMakeDefault(group.id)}>
@@ -72,7 +72,9 @@ export function DashboardCustomerGroups() {
       >
         {mayManage ? <Button onClick={() => setAdding(true)}>Add group</Button> : null}
       </DashboardPageHeader>
-      {makeDefaultGroup.error === null ? null : <Alert>{dashboardProblem(makeDefaultGroup.error)}</Alert>}
+      {makeDefaultGroup.error === null ? null : (
+        <Alert variant="destructive">{dashboardProblem(makeDefaultGroup.error)}</Alert>
+      )}
       <Card>
         {groups.data === undefined ? (
           <DashboardLoadState error={groups.error} onRetry={() => void groups.refetch()} />

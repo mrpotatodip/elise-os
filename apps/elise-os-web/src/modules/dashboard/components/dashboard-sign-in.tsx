@@ -55,7 +55,7 @@ export function DashboardSignIn({ onBack }: DashboardSignInProps) {
             }}
           </form.Field>
         ))}
-        {signIn.error === null ? null : <Alert>{dashboardProblem(signIn.error)}</Alert>}
+        {signIn.error === null ? null : <Alert variant="destructive">{dashboardProblem(signIn.error)}</Alert>}
         <Button type="submit" size="lg" className="w-full" disabled={signIn.isPending}>
           {signIn.isPending ? "Please wait…" : "Sign in"}
         </Button>

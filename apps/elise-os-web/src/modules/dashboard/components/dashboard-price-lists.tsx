@@ -24,8 +24,18 @@ import { DashboardPriceListDialog } from "./dashboard-price-list-dialog.tsx";
 type PriceListRow = { readonly list: PriceList; readonly actions: readonly MenuAction[] | undefined };
 
 function Status({ list }: { readonly list: PriceList }) {
-  if (list.archived) return <Badge variant="warning">Archived</Badge>;
-  return list.active ? <Badge variant="success">Active</Badge> : <Badge>Inactive</Badge>;
+  if (list.archived) {
+    return (
+      <Badge status variant="warning">
+        Archived
+      </Badge>
+    );
+  }
+  return (
+    <Badge status variant={list.active ? "success" : "neutral"}>
+      {list.active ? "Active" : "Inactive"}
+    </Badge>
+  );
 }
 
 const column = dataTableColumns<PriceListRow>();

@@ -131,7 +131,7 @@ export function DashboardImport() {
               />
             )}
           </form.Field>
-          {error === null ? null : <Alert>{dashboardProblem(error)}</Alert>}
+          {error === null ? null : <Alert variant="destructive">{dashboardProblem(error)}</Alert>}
           <div className="flex flex-wrap gap-3">
             <Button type="submit" size="lg" variant="outline" disabled={preview.isPending}>
               {preview.isPending ? "Please wait…" : "Preview"}

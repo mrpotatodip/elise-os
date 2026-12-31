@@ -42,7 +42,7 @@ function GolfStoreOutlets({ send, storeId }: GolfOutletsProps & { readonly store
       >
         <Button onClick={() => setAdding(true)}>Add outlet</Button>
       </DashboardPageHeader>
-      {assignTerminal.error === null ? null : <Alert>{assignTerminal.error.message}</Alert>}
+      {assignTerminal.error === null ? null : <Alert variant="destructive">{assignTerminal.error.message}</Alert>}
       {read.data === undefined ? (
         <DashboardLoadState error={read.error} onRetry={() => void read.refetch()} />
       ) : (

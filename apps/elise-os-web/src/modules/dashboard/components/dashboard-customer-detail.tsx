@@ -95,7 +95,11 @@ export function DashboardCustomerDetail({ partyId }: DashboardCustomerDetailProp
     <>
       <DashboardBreadcrumb parent="Customers" to="/dashboard/customers" current={name} />
       <DashboardPageHeader title={name} description={person ? "Person" : "Organisation"}>
-        {archived ? <Badge variant="warning">Archived</Badge> : null}
+        {archived ? (
+          <Badge status variant="warning">
+            Archived
+          </Badge>
+        ) : null}
         <Button variant="outline" onClick={() => setTask("details")}>
           Edit
         </Button>
@@ -107,7 +111,9 @@ export function DashboardCustomerDetail({ partyId }: DashboardCustomerDetailProp
           {archived ? "Unarchive" : "Archive"}
         </Button>
       </DashboardPageHeader>
-      {updateCustomer.error === null || archiving ? null : <Alert>{dashboardProblem(updateCustomer.error)}</Alert>}
+      {updateCustomer.error === null || archiving ? null : (
+        <Alert variant="destructive">{dashboardProblem(updateCustomer.error)}</Alert>
+      )}
       <div className="grid items-start gap-6 lg:grid-cols-2">
         {facts.length === 0 ? null : (
           <Card>

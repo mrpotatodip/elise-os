@@ -40,7 +40,9 @@ function ProductPrice({ product, prices, onPrice }: ProductRow) {
       {priceRange(prices, money)}
       {unpriced === undefined ? null : (
         <>
-          <Badge variant="warning">No price</Badge>
+          <Badge status variant="warning">
+            No price
+          </Badge>
           {onPrice === undefined ? null : (
             <Button variant="outline" className="relative z-10" onClick={() => onPrice(unpriced.id)}>
               Set price

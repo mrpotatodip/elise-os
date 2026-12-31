@@ -13,7 +13,10 @@ export function Tooltip({ label, side, children }: TooltipProps) {
       <TooltipPrimitive.Trigger render={children} delay={150} />
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Positioner side={side} sideOffset={8} className="z-50">
-          <TooltipPrimitive.Popup className="rounded-lg border bg-popover px-3 py-2 text-xs shadow-raised">
+          <TooltipPrimitive.Popup
+            data-slot="tooltip-content"
+            className="rounded-lg border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-raised transition-opacity duration-150 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
+          >
             {label}
           </TooltipPrimitive.Popup>
         </TooltipPrimitive.Positioner>

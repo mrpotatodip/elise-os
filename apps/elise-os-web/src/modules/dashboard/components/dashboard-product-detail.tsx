@@ -73,7 +73,9 @@ function SkuPrice({ sku, price, onPrice }: SkuRow) {
   if (price !== undefined) return money(price);
   return (
     <span className="relative z-10 inline-flex items-center gap-2">
-      <Badge variant="warning">No price</Badge>
+      <Badge status variant="warning">
+        No price
+      </Badge>
       {onPrice === undefined ? null : (
         <Button variant="outline" onClick={() => onPrice(sku)}>
           Set price
@@ -86,10 +88,14 @@ function SkuPrice({ sku, price, onPrice }: SkuRow) {
 function SkuFlags({ sku }: { readonly sku: Sku }) {
   return (
     <div className="flex flex-wrap gap-1.5">
-      {sku.archived ? <Badge variant="warning">Archived</Badge> : null}
-      {sku.discountable ? null : <Badge>No discount</Badge>}
-      {sku.soldAlone ? null : <Badge>Add-on only</Badge>}
-      {sku.openPrice ? <Badge>Open price</Badge> : null}
+      {sku.archived ? (
+        <Badge status variant="warning">
+          Archived
+        </Badge>
+      ) : null}
+      {sku.discountable ? null : <Badge variant="neutral">No discount</Badge>}
+      {sku.soldAlone ? null : <Badge variant="neutral">Add-on only</Badge>}
+      {sku.openPrice ? <Badge variant="neutral">Open price</Badge> : null}
     </div>
   );
 }
@@ -196,7 +202,11 @@ function Loaded({ product, addingSku = false, onAddingSkuDone }: LoadedProps) {
     <>
       <DashboardBreadcrumb parent="Catalogue" to="/dashboard/catalogue" current={name} />
       <DashboardPageHeader title={name} description={category}>
-        {archived ? <Badge variant="warning">Archived</Badge> : null}
+        {archived ? (
+          <Badge status variant="warning">
+            Archived
+          </Badge>
+        ) : null}
         {mayEdit ? (
           <>
             <Button variant="outline" onClick={() => setEditing(true)}>

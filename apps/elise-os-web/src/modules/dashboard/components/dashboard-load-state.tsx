@@ -23,7 +23,7 @@ export function DashboardLoadState({ error, onRetry }: DashboardLoadStateProps) 
   }
   return (
     <div className="grid justify-items-start gap-3 p-5">
-      <Alert>{dashboardProblem(error)}</Alert>
+      <Alert variant="destructive">{dashboardProblem(error)}</Alert>
       <Button variant="outline" onClick={onRetry}>
         Try again
       </Button>

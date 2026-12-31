@@ -44,7 +44,7 @@ export function DashboardCustomerGroup({ party }: DashboardCustomerGroupProps) {
             ) : (
               <p>{groups.data.find((group) => group.id === groupId)?.name ?? unset}</p>
             )}
-            {setGroup.error === null ? null : <Alert>{dashboardProblem(setGroup.error)}</Alert>}
+            {setGroup.error === null ? null : <Alert variant="destructive">{dashboardProblem(setGroup.error)}</Alert>}
           </div>
         )}
       </CardContent>

@@ -105,7 +105,7 @@ const COLUMNS = column.columns([
     id: "status",
     header: "Status",
     cell: ({ row }) => (
-      <Badge variant={row.original.staff.status === "active" ? "success" : "neutral"}>
+      <Badge status variant={row.original.staff.status === "active" ? "success" : "neutral"}>
         {row.original.staff.status === "active" ? "Active" : "Ended"}
       </Badge>
     ),
@@ -115,7 +115,9 @@ const COLUMNS = column.columns([
     header: "PIN",
     cell: ({ row: { original } }) =>
       original.staff.status !== "ended" && original.staff.pinLocked ? (
-        <Badge variant="destructive">Locked</Badge>
+        <Badge status variant="destructive">
+          Locked
+        </Badge>
       ) : null,
   }),
   column.display({

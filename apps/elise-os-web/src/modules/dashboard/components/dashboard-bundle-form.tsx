@@ -4,6 +4,7 @@ import { BundlePricingSchema } from "@repo/contracts";
 
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
+import { DialogBody, DialogFooter } from "#/components/ui/dialog";
 
 import { useDashboardCatalogueActions } from "../hooks/use-dashboard-catalogue-actions.ts";
 import { useDashboardProducts } from "../hooks/use-dashboard-catalogue.ts";
@@ -18,7 +19,7 @@ import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
-export type DashboardBundleFormProps = { readonly skuId: string; readonly onCancel?: () => void };
+export type DashboardBundleFormProps = { readonly skuId: string; readonly onCancel: () => void };
 
 const NEW_COMPONENT = { skuId: "", quantity: "1", pricing: "share" } as const;
 const EMPTY: BundleForm = { allOrNothing: false, components: [NEW_COMPONENT] };
@@ -45,96 +46,100 @@ export function DashboardBundleForm({ skuId, onCancel }: DashboardBundleFormProp
   return (
     <form
       noValidate
-      className="grid gap-5"
+      className="flex min-h-0 flex-1 flex-col"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
       }}
     >
-      <p className="text-sm text-muted-foreground">
-        Components never change once saved. This SKU sells at its own price, which needs a standard price, as its parts
-        do.
-      </p>
-      {products.data === undefined ? (
-        <DashboardLoadState error={products.error} onRetry={() => void products.refetch()} />
-      ) : null}
-      <form.Field name="components" mode="array">
-        {(components) => (
-          <div className="grid gap-4">
-            {components.state.value.map((_, index) => (
-              <div key={index} className="grid gap-3 border-b pb-4 sm:grid-cols-[1fr_5rem_11rem]">
-                <form.Field name={`components[${index}].skuId`}>
-                  {(field) => (
-                    <DashboardSelectField
-                      id={`component-${index}-sku`}
-                      label={`Component ${index + 1}`}
-                      value={field.state.value}
-                      options={options}
-                      message={field.state.meta.errors[0]?.message}
-                      onChange={field.handleChange}
-                    />
-                  )}
-                </form.Field>
-                <form.Field name={`components[${index}].quantity`}>
-                  {(field) => (
-                    <DashboardTextField
-                      id={`component-${index}-quantity`}
-                      label="Quantity"
-                      value={field.state.value}
-                      message={field.state.meta.errors[0]?.message}
-                      onChange={field.handleChange}
-                    />
-                  )}
-                </form.Field>
-                <form.Field name={`components[${index}].pricing`}>
-                  {(field) => (
-                    <DashboardSelectField
-                      id={`component-${index}-pricing`}
-                      label="Priced"
-                      value={field.state.value}
-                      options={PRICING}
-                      onChange={(value) => field.handleChange(BundlePricingSchema.parse(value))}
-                    />
-                  )}
-                </form.Field>
-                {components.state.value.length > 1 ? (
-                  <Button variant="ghost" className="justify-self-start" onClick={() => components.removeValue(index)}>
-                    Remove
-                  </Button>
-                ) : null}
-              </div>
-            ))}
-            <Button
-              variant="outline"
-              className="justify-self-start"
-              onClick={() => components.pushValue(NEW_COMPONENT)}
-            >
-              Add component
-            </Button>
-          </div>
-        )}
-      </form.Field>
-      <form.Field name="allOrNothing">
-        {(field) => (
-          <DashboardCheckboxField
-            id="bundle-all-or-nothing"
-            label="Only the whole bundle can be credited"
-            checked={field.state.value}
-            onChange={field.handleChange}
-          />
-        )}
-      </form.Field>
-      {addBundle.error === null ? null : <Alert>{dashboardProblem(addBundle.error)}</Alert>}
-      <div className="flex justify-end gap-2">
-        {onCancel === undefined ? null : (
-          <Button type="button" variant="ghost" onClick={onCancel}>
-            Cancel
-          </Button>
-        )}
+      <DialogBody className="grid content-start gap-5">
+        <p className="text-sm text-muted-foreground">
+          Components never change once saved. This SKU sells at its own price, which needs a standard price, as its
+          parts do.
+        </p>
+        {products.data === undefined ? (
+          <DashboardLoadState error={products.error} onRetry={() => void products.refetch()} />
+        ) : null}
+        <form.Field name="components" mode="array">
+          {(components) => (
+            <div className="grid gap-4">
+              {components.state.value.map((_, index) => (
+                <div key={index} className="grid gap-3 border-b pb-4 sm:grid-cols-[1fr_5rem_11rem]">
+                  <form.Field name={`components[${index}].skuId`}>
+                    {(field) => (
+                      <DashboardSelectField
+                        id={`component-${index}-sku`}
+                        label={`Component ${index + 1}`}
+                        value={field.state.value}
+                        options={options}
+                        message={field.state.meta.errors[0]?.message}
+                        onChange={field.handleChange}
+                      />
+                    )}
+                  </form.Field>
+                  <form.Field name={`components[${index}].quantity`}>
+                    {(field) => (
+                      <DashboardTextField
+                        id={`component-${index}-quantity`}
+                        label="Quantity"
+                        value={field.state.value}
+                        message={field.state.meta.errors[0]?.message}
+                        onChange={field.handleChange}
+                      />
+                    )}
+                  </form.Field>
+                  <form.Field name={`components[${index}].pricing`}>
+                    {(field) => (
+                      <DashboardSelectField
+                        id={`component-${index}-pricing`}
+                        label="Priced"
+                        value={field.state.value}
+                        options={PRICING}
+                        onChange={(value) => field.handleChange(BundlePricingSchema.parse(value))}
+                      />
+                    )}
+                  </form.Field>
+                  {components.state.value.length > 1 ? (
+                    <Button
+                      variant="ghost"
+                      className="justify-self-start"
+                      onClick={() => components.removeValue(index)}
+                    >
+                      Remove
+                    </Button>
+                  ) : null}
+                </div>
+              ))}
+              <Button
+                variant="outline"
+                className="justify-self-start"
+                onClick={() => components.pushValue(NEW_COMPONENT)}
+              >
+                Add component
+              </Button>
+            </div>
+          )}
+        </form.Field>
+        <form.Field name="allOrNothing">
+          {(field) => (
+            <DashboardCheckboxField
+              id="bundle-all-or-nothing"
+              label="Only the whole bundle can be credited"
+              checked={field.state.value}
+              onChange={field.handleChange}
+            />
+          )}
+        </form.Field>
+        {addBundle.error === null ? null : <Alert variant="destructive">{dashboardProblem(addBundle.error)}</Alert>}
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
         <Button type="submit" disabled={addBundle.isPending}>
           {addBundle.isPending ? "Please wait…" : "Save bundle for good"}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

@@ -1,14 +1,16 @@
-import { createContext, use } from "react";
+import { toast } from "sonner";
 
-import type { DashboardToasts } from "../utils/dashboard-toasts.ts";
-
-export const DashboardToastContext = createContext<DashboardToasts | null>(null);
+const SHOWN_MS = 6000;
 
 // -----
-// A screen rendered without the provider, as in a test of one dialog, says
-// nothing.
+// One message at a time: a screen's own words replace the plain "Saved".
 // -----
-export const useDashboardToast = () => {
-  const toasts = use(DashboardToastContext);
-  return (text: string, undo?: () => void) => toasts?.show(text, undo);
+const showToast = (text: string, undo?: () => void) => {
+  toast.success(text, {
+    id: "dashboard",
+    duration: SHOWN_MS,
+    action: undo === undefined ? null : { label: "Undo", onClick: undo },
+  });
 };
+
+export const useDashboardToast = () => showToast;

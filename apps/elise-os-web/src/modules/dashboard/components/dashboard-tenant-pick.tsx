@@ -36,7 +36,7 @@ export function DashboardTenantPick({ me, onPicked }: DashboardTenantPickProps) 
           </li>
         ))}
       </ul>
-      {failed === null ? null : <Alert>{dashboardProblem(failed)}</Alert>}
+      {failed === null ? null : <Alert variant="destructive">{dashboardProblem(failed)}</Alert>}
       <Button variant="ghost" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
         Sign out
       </Button>

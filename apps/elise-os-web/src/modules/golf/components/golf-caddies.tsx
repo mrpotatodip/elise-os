@@ -69,7 +69,7 @@ const COLUMNS = column.columns([
     id: "status",
     header: "Status",
     cell: ({ row }) => (
-      <Badge variant={row.original.caddie.status === "active" ? "success" : "neutral"}>
+      <Badge status variant={row.original.caddie.status === "active" ? "success" : "neutral"}>
         {row.original.caddie.status === "active" ? "Active" : "Ended"}
       </Badge>
     ),
@@ -106,7 +106,7 @@ export function GolfCaddies({ send }: GolfCaddiesProps) {
         <Button onClick={() => setOpen("new")}>Add caddie</Button>
       </DashboardPageHeader>
       {changeCaddie.error === null || ending !== undefined ? null : (
-        <Alert>{dashboardProblem(changeCaddie.error)}</Alert>
+        <Alert variant="destructive">{dashboardProblem(changeCaddie.error)}</Alert>
       )}
       <Card>
         {caddies.data === undefined ? (

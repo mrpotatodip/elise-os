@@ -36,7 +36,9 @@ export function DashboardStaff() {
       <DashboardPageHeader title="Staff" description="Who works here, what they may do and where.">
         {add}
       </DashboardPageHeader>
-      {unlockStaffPin.error === null ? null : <Alert>{dashboardProblem(unlockStaffPin.error)}</Alert>}
+      {unlockStaffPin.error === null ? null : (
+        <Alert variant="destructive">{dashboardProblem(unlockStaffPin.error)}</Alert>
+      )}
       <Card>
         {staff.error !== null && staff.data !== undefined ? (
           <DashboardLoadState error={staff.error} onRetry={() => void staff.refetch()} />

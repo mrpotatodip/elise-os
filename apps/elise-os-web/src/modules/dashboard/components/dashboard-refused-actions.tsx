@@ -139,9 +139,13 @@ function ActionCard({ action, timeZone, onResolve }: ActionCardProps) {
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {action.code === null ? null : <Badge variant="destructive">Refused</Badge>}
+          {action.code === null ? null : (
+            <Badge status variant="destructive">
+              Refused
+            </Badge>
+          )}
           {action.flags.map((flag) => (
-            <Badge key={flag} variant="warning">
+            <Badge key={flag} status variant="warning">
               {codeWords(flag)}
             </Badge>
           ))}

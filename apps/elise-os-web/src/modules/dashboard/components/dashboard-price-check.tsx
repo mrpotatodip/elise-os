@@ -137,7 +137,7 @@ export function DashboardPriceCheck() {
         </form>
         <div aria-live="polite" className="border-t px-5 py-4 text-sm empty:hidden">
           {quote.error !== null ? (
-            <Alert>{dashboardProblem(quote.error)}</Alert>
+            <Alert variant="destructive">{dashboardProblem(quote.error)}</Alert>
           ) : quote.data ? (
             <p>
               <span className="text-2xl font-semibold tabular-nums">{money(quote.data.unitPrice)}</span>

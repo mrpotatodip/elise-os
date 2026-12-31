@@ -1,6 +1,7 @@
 import type { Bundle, Sku } from "@repo/contracts";
 
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "#/components/ui/dialog";
+import { Button } from "#/components/ui/button";
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "#/components/ui/dialog";
 import { DataTable } from "#/components/ui/data-table";
 import { dataTableColumns } from "#/lib/data-table";
 
@@ -21,17 +22,26 @@ export function DashboardBundleDialog({ sku, onClose }: DashboardBundleDialogPro
         <DialogHeader>
           <DialogTitle>Bundle: {sku.code}</DialogTitle>
         </DialogHeader>
-        <DialogBody>
-          {bundle.data === undefined ? (
-            <DashboardLoadState error={bundle.error} onRetry={() => void bundle.refetch()} />
-          ) : bundle.data !== null ? (
-            <Components bundle={bundle.data} />
-          ) : mayEdit ? (
-            <DashboardBundleForm skuId={sku.id} onCancel={onClose} />
-          ) : (
-            <p className="text-sm text-muted-foreground">This SKU is not a bundle.</p>
-          )}
-        </DialogBody>
+        {bundle.data === null && mayEdit ? (
+          <DashboardBundleForm skuId={sku.id} onCancel={onClose} />
+        ) : (
+          <>
+            <DialogBody>
+              {bundle.data === undefined ? (
+                <DashboardLoadState error={bundle.error} onRetry={() => void bundle.refetch()} />
+              ) : bundle.data === null ? (
+                <p className="text-sm text-muted-foreground">This SKU is not a bundle.</p>
+              ) : (
+                <Components bundle={bundle.data} />
+              )}
+            </DialogBody>
+            <DialogFooter>
+              <Button variant="ghost" onClick={onClose}>
+                Done
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

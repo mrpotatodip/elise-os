@@ -46,7 +46,9 @@ const COLUMNS = column.columns([
     id: "status",
     header: "Status",
     cell: ({ row }) => (
-      <Badge variant={STATUS[row.original.terminal.status].variant}>{STATUS[row.original.terminal.status].label}</Badge>
+      <Badge status variant={STATUS[row.original.terminal.status].variant}>
+        {STATUS[row.original.terminal.status].label}
+      </Badge>
     ),
   }),
   column.display({

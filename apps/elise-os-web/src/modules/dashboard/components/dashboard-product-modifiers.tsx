@@ -74,7 +74,9 @@ export function DashboardProductModifiers({ productId, offeredIds }: DashboardPr
             >
               Offer
             </Button>
-            {offerModifierGroup.error === null ? null : <Alert>{dashboardProblem(offerModifierGroup.error)}</Alert>}
+            {offerModifierGroup.error === null ? null : (
+              <Alert variant="destructive">{dashboardProblem(offerModifierGroup.error)}</Alert>
+            )}
           </div>
         ) : null}
       </CardContent>

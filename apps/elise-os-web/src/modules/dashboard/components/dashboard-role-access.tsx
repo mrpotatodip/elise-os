@@ -20,7 +20,7 @@ export function DashboardRoleAccess({ permissions, grantable }: DashboardRoleAcc
         {held.length} of {grantable.length}
       </span>
       {permissionAreas(held).map(([area, inArea]) => (
-        <Badge key={area}>
+        <Badge key={area} variant="neutral">
           {area}
           {inArea.length > 1 ? ` ${inArea.length}` : ""}
         </Badge>

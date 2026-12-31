@@ -64,7 +64,7 @@ export function DashboardFormDialog(props: DashboardFormDialogProps) {
           {hasBody ? (
             <DialogBody className="grid content-start gap-5">
               {children}
-              {error === null ? null : <Alert>{dashboardProblem(error)}</Alert>}
+              {error === null ? null : <Alert variant="destructive">{dashboardProblem(error)}</Alert>}
             </DialogBody>
           ) : null}
           <DialogFooter>

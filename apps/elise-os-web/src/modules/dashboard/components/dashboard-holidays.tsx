@@ -109,7 +109,7 @@ function StoreHolidays({ storeId }: { readonly storeId: string }) {
       <DashboardPageHeader title={TITLE} description="Holiday price lists apply at this store on these dates.">
         {mayEdit ? <Button onClick={() => setOpen("new")}>Add holiday</Button> : null}
       </DashboardPageHeader>
-      {setHoliday.error === null ? null : <Alert>{dashboardProblem(setHoliday.error)}</Alert>}
+      {setHoliday.error === null ? null : <Alert variant="destructive">{dashboardProblem(setHoliday.error)}</Alert>}
       <Card>
         {store.data === undefined ? (
           <DashboardLoadState error={store.error} onRetry={() => void store.refetch()} />

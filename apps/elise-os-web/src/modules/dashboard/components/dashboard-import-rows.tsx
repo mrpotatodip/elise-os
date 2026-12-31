@@ -20,7 +20,9 @@ const COLUMNS = column.columns([
     id: "result",
     header: "Result",
     cell: ({ row }) => (
-      <Badge variant={OUTCOMES[row.original.outcome].variant}>{OUTCOMES[row.original.outcome].label}</Badge>
+      <Badge status variant={OUTCOMES[row.original.outcome].variant}>
+        {OUTCOMES[row.original.outcome].label}
+      </Badge>
     ),
   }),
   column.display({

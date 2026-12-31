@@ -45,7 +45,12 @@ type ChargeRow = {
 };
 
 function ChargeSkus({ charge, skus, onClear }: ChargeRow) {
-  if (skus.length === 0) return <Badge variant="warning">No SKU yet</Badge>;
+  if (skus.length === 0)
+    return (
+      <Badge status variant="warning">
+        No SKU yet
+      </Badge>
+    );
   return (
     <ul className="grid gap-1">
       {skus.map(({ skuId, productId, label, name }) => (
@@ -134,7 +139,7 @@ export function GolfChargeTypes({ send }: GolfChargeTypesProps) {
         <Button onClick={() => setSetting("any")}>Set golf charge</Button>
       </DashboardPageHeader>
       {setChargeType.error === null || setting !== undefined || clearing !== undefined ? null : (
-        <Alert>{dashboardProblem(setChargeType.error)}</Alert>
+        <Alert variant="destructive">{dashboardProblem(setChargeType.error)}</Alert>
       )}
       <Card>
         {read.data === undefined ? (

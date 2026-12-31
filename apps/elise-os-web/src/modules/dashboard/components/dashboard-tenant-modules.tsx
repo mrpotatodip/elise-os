@@ -5,7 +5,8 @@ import { MODULE_NAMES } from "@repo/modules";
 
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { DataTable } from "#/components/ui/data-table";
+import { dataTableColumns } from "#/lib/data-table";
 
 import { useDashboardTenantModules } from "../hooks/use-dashboard-tenant-modules.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
@@ -13,6 +14,41 @@ import { DashboardModuleSwitchDialog } from "./dashboard-module-switch-dialog.ts
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 
 type Switch = { readonly tenant: TenantModuleListItem; readonly module: string; readonly on: boolean };
+
+type TenantRow = { readonly tenant: TenantModuleListItem; readonly onAsk: (asked: Switch) => void };
+
+const column = dataTableColumns<TenantRow>();
+const COLUMNS = column.columns([
+  column.display({
+    id: "tenant",
+    header: "Tenant",
+    meta: { cell: "font-medium" },
+    cell: ({ row }) => row.original.tenant.name,
+  }),
+  ...MODULE_NAMES.map((module) =>
+    column.display({
+      id: `module:${module}`,
+      header: module,
+      cell: ({ row }) => {
+        const { tenant, onAsk } = row.original;
+        const enabled = tenant.modules.includes(module);
+        const on = !enabled;
+        return (
+          <>
+            <span className="mr-3">{enabled ? "On" : "Off"}</span>
+            <Button
+              variant="ghost"
+              aria-label={`Switch ${module} ${on ? "on" : "off"} for ${tenant.name}`}
+              onClick={() => onAsk({ tenant, module, on })}
+            >
+              {on ? "Switch on" : "Switch off"}
+            </Button>
+          </>
+        );
+      },
+    }),
+  ),
+]);
 
 export function DashboardTenantModules() {
   const tenants = useDashboardTenantModules();
@@ -25,40 +61,11 @@ export function DashboardTenantModules() {
         {tenants.data === undefined ? (
           <DashboardLoadState error={tenants.error} onRetry={() => void tenants.refetch()} />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tenant</TableHead>
-                {MODULE_NAMES.map((module) => (
-                  <TableHead key={module}>{module}</TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {tenants.data.map((tenant) => (
-                <TableRow key={tenant.id}>
-                  <TableCell className="font-medium">{tenant.name}</TableCell>
-                  {MODULE_NAMES.map((module) => {
-                    const enabled = tenant.modules.includes(module);
-                    const on = !enabled;
-                    return (
-                      <TableCell key={module}>
-                        <span className="mr-3">{enabled ? "On" : "Off"}</span>
-                        <Button
-                          size="compact"
-                          variant="ghost"
-                          aria-label={`Switch ${module} ${on ? "on" : "off"} for ${tenant.name}`}
-                          onClick={() => setAsked({ tenant, module, on })}
-                        >
-                          {on ? "Switch on" : "Switch off"}
-                        </Button>
-                      </TableCell>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={COLUMNS}
+            data={tenants.data.map((tenant) => ({ tenant, onAsk: setAsked }))}
+            rowId={(row) => row.tenant.id}
+          />
         )}
       </Card>
       {asked === undefined ? null : <DashboardModuleSwitchDialog {...asked} onClose={() => setAsked(undefined)} />}

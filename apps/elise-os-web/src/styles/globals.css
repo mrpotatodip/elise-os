@@ -1,6 +1,54 @@
 @import "@repo/web/styles.css";
 
 /* -----
+   The elise-lab tokens the shared styles do not define, which only the
+   dashboard's components read.
+   ----- */
+@theme inline {
+  --color-card-foreground: var(--card-foreground);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary-ink: var(--primary-ink);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --shadow-primary: var(--primary-shadow);
+}
+
+/* -----
+   A soft band sweeps across a skeleton. It holds still when motion is reduced.
+   ----- */
+@keyframes skeleton-sweep {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+[data-slot="skeleton"] {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklch, var(--foreground) 7%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-sweep 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="skeleton"] {
+    animation: none;
+  }
+}
+
+/* -----
    The dashboard wears the Default theme of the elise-lab dashboard: its larger
    radii, its raised shadow and a soft glow at the top right. `:has` puts them on
    the root, so a tooltip rendered outside the dashboard's own element gets them
@@ -10,9 +58,14 @@
   /* A control's border and the focus ring stay at least 3:1 on every surface. */
   --input: oklch(0.62 0.012 258);
   --ring: oklch(0.45 0.05 258);
-  --radius-md: 0.625rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
+  --card-foreground: oklch(0.22 0.012 258);
+  --popover-foreground: oklch(0.22 0.012 258);
+  --primary-ink: oklch(0.3 0.012 258);
+  --secondary-foreground: oklch(0.26 0.012 258);
+  --accent-foreground: oklch(0.2 0.012 258);
+  --destructive-foreground: oklch(0.99 0 0);
+  --radius: 0.75rem;
+  --primary-shadow: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 1px 2px oklch(0 0 0 / 0.3), 0 6px 14px -6px oklch(0 0 0 / 0.4);
   --raised: inset 0 1px 0 oklch(1 0 0 / 0.9), 0 1px 2px oklch(0 0 0 / 0.08), 0 18px 38px -16px oklch(0 0 0 / 0.28);
   /* The elise-lab dashboard's font stacks: system fonts only, no web fonts. */
   --font-sans:

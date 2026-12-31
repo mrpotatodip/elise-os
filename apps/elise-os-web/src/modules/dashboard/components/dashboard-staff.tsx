@@ -29,18 +29,16 @@ export function DashboardStaff() {
   const { unlockStaffPin } = useDashboardStaffActions();
   const [open, setOpen] = useState<Open>();
   const close = () => setOpen(undefined);
-  const add = (
-    <Button size="compact" onClick={() => setOpen({ task: "add" })}>
-      Add staff
-    </Button>
-  );
+  const add = <Button onClick={() => setOpen({ task: "add" })}>Add staff</Button>;
 
   return (
     <>
       <DashboardPageHeader title="Staff" description="Who works here, what they may do and where.">
         {add}
       </DashboardPageHeader>
-      {unlockStaffPin.error === null ? null : <Alert>{dashboardProblem(unlockStaffPin.error)}</Alert>}
+      {unlockStaffPin.error === null ? null : (
+        <Alert variant="destructive">{dashboardProblem(unlockStaffPin.error)}</Alert>
+      )}
       <Card>
         {staff.error !== null && staff.data !== undefined ? (
           <DashboardLoadState error={staff.error} onRetry={() => void staff.refetch()} />

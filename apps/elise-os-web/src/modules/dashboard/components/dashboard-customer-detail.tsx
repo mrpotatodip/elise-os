@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Alert } from "#/components/ui/alert";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import { Card } from "#/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 
 import { useDashboardCustomerActions } from "../hooks/use-dashboard-customer-actions.ts";
 import { useDashboardCustomer } from "../hooks/use-dashboard-customers.ts";
@@ -95,32 +95,41 @@ export function DashboardCustomerDetail({ partyId }: DashboardCustomerDetailProp
     <>
       <DashboardBreadcrumb parent="Customers" to="/dashboard/customers" current={name} />
       <DashboardPageHeader title={name} description={person ? "Person" : "Organisation"}>
-        {archived ? <Badge variant="warning">Archived</Badge> : null}
-        <Button size="compact" variant="secondary" onClick={() => setTask("details")}>
+        {archived ? (
+          <Badge status variant="warning">
+            Archived
+          </Badge>
+        ) : null}
+        <Button variant="outline" onClick={() => setTask("details")}>
           Edit
         </Button>
         <Button
-          size="compact"
-          variant="secondary"
+          variant="outline"
           disabled={updateCustomer.isPending}
           onClick={() => (archived ? setArchived(false, false) : setArchiving(true))}
         >
           {archived ? "Unarchive" : "Archive"}
         </Button>
       </DashboardPageHeader>
-      {updateCustomer.error === null || archiving ? null : <Alert>{dashboardProblem(updateCustomer.error)}</Alert>}
+      {updateCustomer.error === null || archiving ? null : (
+        <Alert variant="destructive">{dashboardProblem(updateCustomer.error)}</Alert>
+      )}
       <div className="grid items-start gap-6 lg:grid-cols-2">
         {facts.length === 0 ? null : (
           <Card>
-            <h2 className="border-b px-5 py-3 text-sm font-semibold">Details</h2>
-            <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 p-5 text-sm">
-              {facts.map(([label, value]) => (
-                <div key={label} className="contents">
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
+            <CardHeader>
+              <CardTitle>Details</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
+                {facts.map(([label, value]) => (
+                  <div key={label} className="contents">
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </CardContent>
           </Card>
         )}
         <DashboardCustomerGroup party={party} />
@@ -140,7 +149,7 @@ export function DashboardCustomerDetail({ partyId }: DashboardCustomerDetailProp
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <span>Not recorded yet:</span>
           {empty.map((section) => (
-            <Button key={section.title} size="compact" variant="secondary" onClick={() => setTask(section.task)}>
+            <Button key={section.title} variant="outline" onClick={() => setTask(section.task)}>
               {section.action}
             </Button>
           ))}

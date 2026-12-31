@@ -46,7 +46,7 @@ const PICKERS = [
     screen: "a new price",
     ui: <DashboardPriceRowDialog priceListId={ID} groups={[]} channels={[]} onClose={() => {}} />,
   },
-  { screen: "a new bundle", ui: <DashboardBundleForm skuId={ID} /> },
+  { screen: "a new bundle", ui: <DashboardBundleForm skuId={ID} onCancel={() => {}} /> },
   { screen: "a new modifier group", ui: <DashboardModifierGroupDialog onClose={() => {}} /> },
 ];
 

@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { chooseOption } from "#/components/ui/__tests__/choose-option";
+
 import { DashboardMain } from "../components/dashboard-main.tsx";
 import { DashboardTenantModules } from "../components/dashboard-tenant-modules.tsx";
 import { type Answer, fakeSend, me, renderDashboard, withRouter } from "./fake-dashboard.tsx";
@@ -35,7 +37,7 @@ describe("the Modules screen", () => {
     expect(await dialog.findByText("Pick the role that receives the permissions")).toBeTruthy();
     expect(writes).toEqual([]);
 
-    fireEvent.change(dialog.getByRole("combobox"), { target: { value: "Manager" } });
+    await chooseOption(dialog.getByRole("combobox"), "Manager");
     fireEvent.click(dialog.getByRole("button", { name: "Switch on" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(writes.map((body) => JSON.parse(body))).toEqual([{ on: true, role: "Manager" }]);
@@ -62,7 +64,7 @@ describe("the Modules screen", () => {
     const refusal = Response.json({ data: null, error: { code: "SWITCH_REFUSED", message } }, { status: 409 });
     renderDashboard(<DashboardTenantModules />, answers(refusal));
     const dialog = await askTo("Switch golf on for Harbour");
-    fireEvent.change(dialog.getByRole("combobox"), { target: { value: "Manager" } });
+    await chooseOption(dialog.getByRole("combobox"), "Manager");
     fireEvent.click(dialog.getByRole("button", { name: "Switch on" }));
     expect(await dialog.findByText(message)).toBeTruthy();
   });

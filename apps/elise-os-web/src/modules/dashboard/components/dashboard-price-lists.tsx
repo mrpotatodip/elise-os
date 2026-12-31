@@ -6,8 +6,9 @@ import type { PriceList } from "@repo/contracts";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
-import { Menu } from "#/components/ui/menu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { DataTable } from "#/components/ui/data-table";
+import { Menu, type MenuAction } from "#/components/ui/menu";
+import { dataTableColumns } from "#/lib/data-table";
 
 import { useDashboardPriceActions } from "../hooks/use-dashboard-price-actions.ts";
 import { useDashboardPriceLists } from "../hooks/use-dashboard-prices.ts";
@@ -19,6 +20,58 @@ import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardPageLink } from "./dashboard-page-link.tsx";
 import { DashboardPriceListDialog } from "./dashboard-price-list-dialog.tsx";
+
+type PriceListRow = { readonly list: PriceList; readonly actions: readonly MenuAction[] | undefined };
+
+function Status({ list }: { readonly list: PriceList }) {
+  if (list.archived) {
+    return (
+      <Badge status variant="warning">
+        Archived
+      </Badge>
+    );
+  }
+  return (
+    <Badge status variant={list.active ? "success" : "neutral"}>
+      {list.active ? "Active" : "Inactive"}
+    </Badge>
+  );
+}
+
+const column = dataTableColumns<PriceListRow>();
+const COLUMNS = column.columns([
+  column.display({
+    id: "name",
+    header: "Price list",
+    cell: ({ row }) => (
+      <Link
+        to="/dashboard/price-lists/$priceListId"
+        params={{ priceListId: row.original.list.id }}
+        className="font-medium underline-offset-4 after:absolute after:inset-0 hover:underline"
+      >
+        {row.original.list.name}
+      </Link>
+    ),
+  }),
+  column.display({
+    id: "priority",
+    header: "Priority",
+    meta: { cell: "tabular-nums" },
+    cell: ({ row }) => row.original.list.priority,
+  }),
+  column.display({ id: "applies", header: "Applies", cell: ({ row }) => listWhen(row.original.list) }),
+  column.display({ id: "status", header: "Status", cell: ({ row }) => <Status list={row.original.list} /> }),
+  column.display({
+    id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
+    cell: ({ row }) =>
+      row.original.actions === undefined ? null : (
+        <div className="relative z-10 flex justify-end">
+          <Menu label={`Actions for ${row.original.list.name}`} actions={row.original.actions} />
+        </div>
+      ),
+  }),
+]);
 
 export function DashboardPriceLists() {
   const lists = useDashboardPriceLists();
@@ -55,60 +108,18 @@ export function DashboardPriceLists() {
       <DashboardPageHeader title="Price lists" description="The higher priority wins when two lists apply.">
         <DashboardPageLink to="/dashboard/price-lists/channels">Channels</DashboardPageLink>
         <DashboardPageLink to="/dashboard/price-lists/check">Price check</DashboardPageLink>
-        {mayEdit ? (
-          <Button size="compact" onClick={() => setOpen("new")}>
-            Add price list
-          </Button>
-        ) : null}
+        {mayEdit ? <Button onClick={() => setOpen("new")}>Add price list</Button> : null}
       </DashboardPageHeader>
       <Card>
         {lists.data === undefined ? (
           <DashboardLoadState error={lists.error} onRetry={() => void lists.refetch()} />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Price list</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Applies</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead aria-label="Actions" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {lists.data.map((list) => (
-                <TableRow key={list.id} className="relative">
-                  <TableCell>
-                    <Link
-                      to="/dashboard/price-lists/$priceListId"
-                      params={{ priceListId: list.id }}
-                      className="font-medium underline-offset-4 after:absolute after:inset-0 hover:underline"
-                    >
-                      {list.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="tabular-nums">{list.priority}</TableCell>
-                  <TableCell>{listWhen(list)}</TableCell>
-                  <TableCell>
-                    {list.archived ? (
-                      <Badge variant="warning">Archived</Badge>
-                    ) : list.active ? (
-                      <Badge variant="success">Active</Badge>
-                    ) : (
-                      <Badge>Inactive</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {mayEdit ? (
-                      <div className="relative z-10 flex justify-end">
-                        <Menu label={`Actions for ${list.name}`} actions={actionsFor(list)} />
-                      </div>
-                    ) : null}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={COLUMNS}
+            data={lists.data.map((list) => ({ list, actions: mayEdit ? actionsFor(list) : undefined }))}
+            rowId={(row) => row.list.id}
+            rowClassName={() => "relative"}
+          />
         )}
       </Card>
       {archiving === undefined ? null : (

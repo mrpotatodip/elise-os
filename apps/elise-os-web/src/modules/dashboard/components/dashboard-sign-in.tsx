@@ -41,7 +41,6 @@ export function DashboardSignIn({ onBack }: DashboardSignInProps) {
                 <Field id={name} label={name === "email" ? "Email" : "Password"} message={message}>
                   <Input
                     id={name}
-                    density="compact"
                     name={field.name}
                     type={name}
                     autoComplete={name === "email" ? "email" : "current-password"}
@@ -56,13 +55,13 @@ export function DashboardSignIn({ onBack }: DashboardSignInProps) {
             }}
           </form.Field>
         ))}
-        {signIn.error === null ? null : <Alert>{dashboardProblem(signIn.error)}</Alert>}
-        <Button type="submit" size="large" className="w-full" disabled={signIn.isPending}>
+        {signIn.error === null ? null : <Alert variant="destructive">{dashboardProblem(signIn.error)}</Alert>}
+        <Button type="submit" size="lg" className="w-full" disabled={signIn.isPending}>
           {signIn.isPending ? "Please wait…" : "Sign in"}
         </Button>
       </form>
       {onBack === undefined ? null : (
-        <Button variant="ghost" size="compact" onClick={onBack}>
+        <Button variant="ghost" onClick={onBack}>
           Back to the invite
         </Button>
       )}

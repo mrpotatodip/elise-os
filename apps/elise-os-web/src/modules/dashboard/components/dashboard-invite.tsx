@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Alert } from "#/components/ui/alert";
-import { Button } from "#/components/ui/button";
+import { Button, buttonVariants } from "#/components/ui/button";
 
 import { useDashboardActions } from "../hooks/use-dashboard-actions.ts";
 import { useDashboardInviteActions } from "../hooks/use-dashboard-invite-actions.ts";
@@ -28,7 +28,7 @@ export function DashboardInvite({ token }: DashboardInviteProps) {
   if (dead !== null) {
     return (
       <DashboardAuthPage title="Invite not accepted" description="Ask your manager for a new link.">
-        <Alert>{dead}</Alert>
+        <Alert variant="destructive">{dead}</Alert>
       </DashboardAuthPage>
     );
   }
@@ -38,7 +38,9 @@ export function DashboardInvite({ token }: DashboardInviteProps) {
         title="Invite accepted"
         description={me.data ? "Your login now has access." : "Sign in with your email and new password."}
       >
-        <Button size="large" nativeButton={false} render={<a href="/dashboard">Open the dashboard</a>} />
+        <a href="/dashboard" className={buttonVariants({ size: "lg" })}>
+          Open the dashboard
+        </a>
       </DashboardAuthPage>
     );
   }
@@ -47,8 +49,8 @@ export function DashboardInvite({ token }: DashboardInviteProps) {
       <DashboardAuthPage title={TITLE} description={me.error === null ? "Loading…" : "It did not open."}>
         {me.error === null ? null : (
           <>
-            <Alert>{dashboardProblem(me.error)}</Alert>
-            <Button size="large" onClick={() => void me.refetch()}>
+            <Alert variant="destructive">{dashboardProblem(me.error)}</Alert>
+            <Button size="lg" onClick={() => void me.refetch()}>
               Try again
             </Button>
           </>
@@ -67,7 +69,6 @@ export function DashboardInvite({ token }: DashboardInviteProps) {
         />
         <Button
           variant="ghost"
-          size="compact"
           onClick={() => {
             acceptInvite.reset();
             setSigningIn(true);
@@ -81,13 +82,12 @@ export function DashboardInvite({ token }: DashboardInviteProps) {
   const failed = acceptInvite.error ?? signOut.error;
   return (
     <DashboardAuthPage title={TITLE} description={`Signed in as ${me.data.login.email}.`}>
-      {failed === null ? null : <Alert>{dashboardProblem(failed)}</Alert>}
-      <Button size="large" disabled={acceptInvite.isPending} onClick={() => acceptInvite.mutate({ token })}>
+      {failed === null ? null : <Alert variant="destructive">{dashboardProblem(failed)}</Alert>}
+      <Button size="lg" disabled={acceptInvite.isPending} onClick={() => acceptInvite.mutate({ token })}>
         {acceptInvite.isPending ? "Please wait…" : "Link this login"}
       </Button>
       <Button
         variant="ghost"
-        size="compact"
         disabled={signOut.isPending}
         onClick={() => {
           acceptInvite.reset();

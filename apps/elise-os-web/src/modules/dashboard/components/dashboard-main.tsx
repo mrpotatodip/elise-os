@@ -39,8 +39,8 @@ function DashboardGate({ wired, children }: { readonly wired: DashboardModules; 
       <DashboardAuthPage title="Dashboard" description={me.error === null ? "Loading…" : "It did not open."}>
         {me.error === null ? null : (
           <>
-            <Alert>{dashboardProblem(me.error)}</Alert>
-            <Button size="large" onClick={() => void me.refetch()}>
+            <Alert variant="destructive">{dashboardProblem(me.error)}</Alert>
+            <Button size="lg" onClick={() => void me.refetch()}>
               Try again
             </Button>
           </>

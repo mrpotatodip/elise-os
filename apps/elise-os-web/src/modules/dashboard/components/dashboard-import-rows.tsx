@@ -1,7 +1,9 @@
 import type { ImportRow } from "@repo/contracts";
 
 import { Badge } from "#/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { DataTable } from "#/components/ui/data-table";
+import { dataTableColumns } from "#/lib/data-table";
 
 const OUTCOMES = {
   created: { label: "New", variant: "success" },
@@ -9,6 +11,30 @@ const OUTCOMES = {
   unchanged: { label: "Unchanged", variant: "outline" },
   refused: { label: "Refused", variant: "warning" },
 } as const;
+
+const column = dataTableColumns<ImportRow>();
+const COLUMNS = column.columns([
+  column.display({ id: "line", header: "Line", cell: ({ row }) => row.original.line }),
+  column.display({ id: "key", header: "SKU code", cell: ({ row }) => row.original.key }),
+  column.display({
+    id: "result",
+    header: "Result",
+    cell: ({ row }) => (
+      <Badge status variant={OUTCOMES[row.original.outcome].variant}>
+        {OUTCOMES[row.original.outcome].label}
+      </Badge>
+    ),
+  }),
+  column.display({
+    id: "notes",
+    header: "Notes",
+    cell: ({ row: { original } }) => (
+      <span className={original.outcome === "refused" ? "text-status-danger" : undefined}>
+        {original.notes.join(". ")}
+      </span>
+    ),
+  }),
+]);
 
 export type DashboardImportRowsProps = { readonly rows: readonly ImportRow[] };
 
@@ -18,31 +44,13 @@ export function DashboardImportRows({ rows }: DashboardImportRowsProps) {
   );
   return (
     <>
-      <p className="border-b px-5 py-3 text-sm font-medium">{counts.join(" · ")}</p>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Line</TableHead>
-            <TableHead>SKU code</TableHead>
-            <TableHead>Result</TableHead>
-            <TableHead>Notes</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.line}>
-              <TableCell>{row.line}</TableCell>
-              <TableCell>{row.key}</TableCell>
-              <TableCell>
-                <Badge variant={OUTCOMES[row.outcome].variant}>{OUTCOMES[row.outcome].label}</Badge>
-              </TableCell>
-              <TableCell className={row.outcome === "refused" ? "text-status-danger" : undefined}>
-                {row.notes.join(". ")}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <CardHeader>
+        <CardTitle>Rows in the file</CardTitle>
+        <CardDescription>{counts.join(" · ")}</CardDescription>
+      </CardHeader>
+      <CardContent className="overflow-hidden p-0">
+        <DataTable columns={COLUMNS} data={rows} rowId={(row) => String(row.line)} />
+      </CardContent>
     </>
   );
 }

@@ -1,17 +1,24 @@
+import { Inbox } from "lucide-react";
 import type { ReactNode } from "react";
+
+import { Empty, EmptyContent, EmptyDescription, EmptyMedia, EmptyTitle } from "#/components/ui/empty";
 
 export type DashboardEmptyProps = {
   readonly title: string;
-  readonly hint?: string;
+  readonly hint: string;
+  readonly className?: string;
   readonly children?: ReactNode;
 };
 
-export function DashboardEmpty({ title, hint, children }: DashboardEmptyProps) {
+export function DashboardEmpty({ title, hint, className, children }: DashboardEmptyProps) {
   return (
-    <div className="grid justify-items-center gap-2 px-5 py-10 text-center">
-      <p className="text-sm font-medium">{title}</p>
-      {hint === undefined ? null : <p className="max-w-[48ch] text-sm text-muted-foreground">{hint}</p>}
-      {children ? <div className="mt-2">{children}</div> : null}
-    </div>
+    <Empty className={className}>
+      <EmptyMedia>
+        <Inbox />
+      </EmptyMedia>
+      <EmptyTitle>{title}</EmptyTitle>
+      <EmptyDescription>{hint}</EmptyDescription>
+      {children ? <EmptyContent>{children}</EmptyContent> : null}
+    </Empty>
   );
 }

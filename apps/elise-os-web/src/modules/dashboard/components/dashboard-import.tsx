@@ -5,7 +5,7 @@ import { Button, buttonVariants } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Field } from "#/components/ui/field";
 import { Input } from "#/components/ui/input";
-import { Select } from "#/components/ui/select";
+import { OptionSelect } from "#/components/ui/select";
 
 import { useDashboardImport } from "../hooks/use-dashboard-import.ts";
 import { DashboardImportFormSchema, type DashboardImportForm } from "../schemas/dashboard-import-form.ts";
@@ -69,21 +69,15 @@ export function DashboardImport() {
           <form.Field name="kind">
             {(field) => (
               <Field id="import-kind" label="What the file holds" message={undefined}>
-                <Select
+                <OptionSelect
                   id="import-kind"
-                  density="compact"
+                  options={Object.entries(KINDS).map(([kind, { label }]) => ({ value: kind, label }))}
                   value={field.state.value}
-                  onChange={(event) => {
+                  onValueChange={(value) => {
                     forget();
-                    field.handleChange(event.target.value === "prices" ? "prices" : "catalogue");
+                    field.handleChange(value === "prices" ? "prices" : "catalogue");
                   }}
-                >
-                  {Object.entries(KINDS).map(([kind, { label }]) => (
-                    <option key={kind} value={kind}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
+                />
               </Field>
             )}
           </form.Field>
@@ -96,7 +90,7 @@ export function DashboardImport() {
                 <a
                   href={templateHref(KINDS[kind].template)}
                   download={`${kind}-template.csv`}
-                  className={buttonVariants({ variant: "secondary", size: "compact" })}
+                  className={buttonVariants({ variant: "outline" })}
                 >
                   Download template
                 </a>
@@ -109,7 +103,6 @@ export function DashboardImport() {
                 <Input
                   id="import-file"
                   type="file"
-                  density="compact"
                   className="py-2 file:mr-3 file:border-0 file:bg-transparent file:p-0 file:font-medium"
                   accept=".csv,text/csv"
                   aria-invalid={field.state.meta.errors.length > 0}
@@ -138,14 +131,14 @@ export function DashboardImport() {
               />
             )}
           </form.Field>
-          {error === null ? null : <Alert>{dashboardProblem(error)}</Alert>}
+          {error === null ? null : <Alert variant="destructive">{dashboardProblem(error)}</Alert>}
           <div className="flex flex-wrap gap-3">
-            <Button type="submit" size="large" variant="secondary" disabled={preview.isPending}>
+            <Button type="submit" size="lg" variant="outline" disabled={preview.isPending}>
               {preview.isPending ? "Please wait…" : "Preview"}
             </Button>
             {preview.data === undefined || apply.data !== undefined ? null : (
               <Button
-                size="large"
+                size="lg"
                 disabled={!mayApply || apply.isPending}
                 onClick={() => apply.mutate(toBody(form.state.values))}
               >

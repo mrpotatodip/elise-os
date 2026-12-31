@@ -4,9 +4,10 @@ import type { StoreOutlets } from "@repo/contracts";
 
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
-import { Card } from "#/components/ui/card";
-import { Select } from "#/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
+import { DataTable } from "#/components/ui/data-table";
+import { OptionSelect } from "#/components/ui/select";
+import { dataTableColumns } from "#/lib/data-table";
 import {
   DashboardEmpty,
   DashboardLoadState,
@@ -39,11 +40,9 @@ function GolfStoreOutlets({ send, storeId }: GolfOutletsProps & { readonly store
         title={TITLE}
         description="The terminals that make up each place that sells, such as a tee house."
       >
-        <Button size="compact" onClick={() => setAdding(true)}>
-          Add outlet
-        </Button>
+        <Button onClick={() => setAdding(true)}>Add outlet</Button>
       </DashboardPageHeader>
-      {assignTerminal.error === null ? null : <Alert>{assignTerminal.error.message}</Alert>}
+      {assignTerminal.error === null ? null : <Alert variant="destructive">{assignTerminal.error.message}</Alert>}
       {read.data === undefined ? (
         <DashboardLoadState error={read.error} onRetry={() => void read.refetch()} />
       ) : (
@@ -71,6 +70,55 @@ type SectionsProps = {
   readonly onAssign: (terminalId: string, outletId: string | null) => void;
 };
 
+type OutletRow = StoreOutlets["outlets"][number] & { readonly codes: string };
+
+const outletColumn = dataTableColumns<OutletRow>();
+const OUTLET_COLUMNS = outletColumn.columns([
+  outletColumn.display({
+    id: "outlet",
+    header: "Outlet",
+    meta: { cell: "font-medium" },
+    cell: ({ row }) => row.original.name,
+  }),
+  outletColumn.display({ id: "terminals", header: "Terminals", cell: ({ row }) => row.original.codes || "None yet" }),
+]);
+
+type TerminalRow = StoreOutlets["terminals"][number] &
+  Omit<SectionsProps, "data"> & {
+    readonly outlets: StoreOutlets["outlets"];
+  };
+
+function OutletPicker({ terminal }: { readonly terminal: TerminalRow }) {
+  return (
+    <OptionSelect
+      className="w-56"
+      aria-label={`Outlet of ${terminal.code}`}
+      disabled={terminal.assigning}
+      options={[
+        { value: "", label: "No outlet" },
+        ...terminal.outlets.map((outlet) => ({ value: outlet.id, label: outlet.name })),
+      ]}
+      value={terminal.outletId ?? ""}
+      onValueChange={(value) => terminal.onAssign(terminal.id, value === "" ? null : value)}
+    />
+  );
+}
+
+const terminalColumn = dataTableColumns<TerminalRow>();
+const TERMINAL_COLUMNS = terminalColumn.columns([
+  terminalColumn.display({
+    id: "terminal",
+    header: "Terminal",
+    meta: { cell: "font-medium" },
+    cell: ({ row }) => row.original.code,
+  }),
+  terminalColumn.display({
+    id: "outlet",
+    header: "Outlet",
+    cell: ({ row }) => <OutletPicker terminal={row.original} />,
+  }),
+]);
+
 function Sections({ data: { outlets, terminals }, assigning, onAssign }: SectionsProps) {
   const codesOf = (outletId: string) =>
     terminals
@@ -79,72 +127,40 @@ function Sections({ data: { outlets, terminals }, assigning, onAssign }: Section
       .join(", ");
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
-      <section className="grid gap-2" aria-label="Outlets of this store">
-        <h2 className="text-sm font-medium">Outlets</h2>
+      <section aria-label="Outlets of this store">
         <Card>
-          {outlets.length === 0 ? (
-            <DashboardEmpty title="No outlet yet." hint="Add one, then put terminals in it." />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Outlet</TableHead>
-                  <TableHead>Terminals</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {outlets.map((outlet) => (
-                  <TableRow key={outlet.id}>
-                    <TableCell className="font-medium">{outlet.name}</TableCell>
-                    <TableCell>{codesOf(outlet.id) || "None yet"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+          <CardHeader>
+            <CardTitle>Outlets</CardTitle>
+          </CardHeader>
+          <CardContent className="overflow-hidden p-0">
+            {outlets.length === 0 ? (
+              <DashboardEmpty title="No outlet yet." hint="Add one, then put terminals in it." />
+            ) : (
+              <DataTable
+                columns={OUTLET_COLUMNS}
+                data={outlets.map((outlet) => ({ ...outlet, codes: codesOf(outlet.id) }))}
+                rowId={(outlet) => outlet.id}
+              />
+            )}
+          </CardContent>
         </Card>
       </section>
-      <section className="grid gap-2" aria-label="Terminal assignment">
-        <h2 className="text-sm font-medium">Terminal / Outlet</h2>
+      <section aria-label="Terminal assignment">
         <Card>
-          {terminals.length === 0 ? (
-            <DashboardEmpty title="This store has no terminal yet." />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Terminal</TableHead>
-                  <TableHead>Outlet</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {terminals.map((terminal) => (
-                  <TableRow key={terminal.id}>
-                    <TableCell className="font-medium">{terminal.code}</TableCell>
-                    <TableCell>
-                      <Select
-                        density="compact"
-                        className="w-56"
-                        aria-label={`Outlet of ${terminal.code}`}
-                        disabled={assigning}
-                        value={terminal.outletId ?? ""}
-                        onChange={(event) =>
-                          onAssign(terminal.id, event.target.value === "" ? null : event.target.value)
-                        }
-                      >
-                        <option value="">No outlet</option>
-                        {outlets.map((outlet) => (
-                          <option key={outlet.id} value={outlet.id}>
-                            {outlet.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+          <CardHeader>
+            <CardTitle>Terminal / Outlet</CardTitle>
+          </CardHeader>
+          <CardContent className="overflow-hidden p-0">
+            {terminals.length === 0 ? (
+              <DashboardEmpty title="This store has no terminal yet." hint="Add one on the Terminals page." />
+            ) : (
+              <DataTable
+                columns={TERMINAL_COLUMNS}
+                data={terminals.map((terminal) => ({ ...terminal, outlets, assigning, onAssign }))}
+                rowId={(terminal) => terminal.id}
+              />
+            )}
+          </CardContent>
         </Card>
       </section>
     </div>

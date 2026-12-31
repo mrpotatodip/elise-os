@@ -131,13 +131,13 @@ export function DashboardPriceCheck() {
               />
             )}
           </form.Field>
-          <Button type="submit" size="compact" className="col-span-full justify-self-start">
+          <Button type="submit" className="col-span-full justify-self-start">
             Check price
           </Button>
         </form>
         <div aria-live="polite" className="border-t px-5 py-4 text-sm empty:hidden">
           {quote.error !== null ? (
-            <Alert>{dashboardProblem(quote.error)}</Alert>
+            <Alert variant="destructive">{dashboardProblem(quote.error)}</Alert>
           ) : quote.data ? (
             <p>
               <span className="text-2xl font-semibold tabular-nums">{money(quote.data.unitPrice)}</span>

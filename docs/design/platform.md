@@ -9,7 +9,7 @@ apps/elise-os-api   the API: Hono on Workers, Effect 4, better-auth. Supplies th
 apps/elise-os-web   TanStack Start on Workers: the dashboard
 apps/elise-pos-web  TanStack Start on Workers: the offline-first terminal
   ↓ use
-@repo/web           what the two web apps share: API client, money format, basic components
+@repo/web           what the two web apps share: API client, money format, base styles
   ↓ use
 @repo/contracts     Zod shapes shared by API and web
 @repo/db            Drizzle schema, migrations, the tenant transaction helper (Neon, Hyperdrive)

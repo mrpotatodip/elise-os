@@ -2,8 +2,9 @@ import { Link } from "@tanstack/react-router";
 
 import type { ShiftReport, Store } from "@repo/contracts";
 
-import { Card } from "#/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
+import { DataTable } from "#/components/ui/data-table";
+import { dataTableColumns } from "#/lib/data-table";
 
 import { useDashboardShiftList } from "../hooks/use-dashboard-shifts.ts";
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
@@ -29,6 +30,68 @@ const DESCRIPTION = "Each shift of a business date, with its count and variance.
 const AMOUNT = "text-right tabular-nums";
 
 type Closed = Extract<ShiftReport, { status: "closed" }>;
+
+type ShiftRow<TShift extends ShiftReport> = { readonly shift: TShift; readonly timeZone: string };
+
+// -----
+// The link covers its whole row, so a click anywhere on it opens the shift.
+// -----
+const openedColumns = <TShift extends ShiftReport>() => {
+  const column = dataTableColumns<ShiftRow<TShift>>();
+  return [
+    column.display({
+      id: "opened",
+      header: "Opened",
+      cell: ({ row }) => (
+        <Link
+          to="/dashboard/shifts/$shiftId"
+          params={{ shiftId: row.original.shift.id }}
+          className="font-medium underline-offset-4 after:absolute after:inset-0 hover:underline"
+        >
+          {formatTime(row.original.shift.openedAt, row.original.timeZone)}
+        </Link>
+      ),
+    }),
+    column.display({ id: "terminal", header: "Terminal", cell: ({ row }) => row.original.shift.terminalCode }),
+    column.display({ id: "cashier", header: "Cashier", cell: ({ row }) => row.original.shift.openedByName }),
+  ];
+};
+
+const amount = { head: AMOUNT, cell: AMOUNT };
+
+const openColumn = dataTableColumns<ShiftRow<ShiftReport>>();
+const OPEN_COLUMNS = openColumn.columns([
+  ...openedColumns<ShiftReport>(),
+  openColumn.display({
+    id: "float",
+    header: "Opening float",
+    meta: amount,
+    cell: ({ row }) => <DashboardAmount minor={row.original.shift.openingFloat} />,
+  }),
+]);
+
+const closedColumn = dataTableColumns<ShiftRow<Closed>>();
+const CLOSED_COLUMNS = closedColumn.columns([
+  ...openedColumns<Closed>(),
+  closedColumn.display({
+    id: "expected",
+    header: "Expected",
+    meta: amount,
+    cell: ({ row }) => <DashboardAmount minor={row.original.shift.expectedCash} />,
+  }),
+  closedColumn.display({
+    id: "counted",
+    header: "Counted",
+    meta: amount,
+    cell: ({ row }) => <DashboardAmount minor={row.original.shift.countedCash} />,
+  }),
+  closedColumn.display({
+    id: "variance",
+    header: "Variance",
+    meta: amount,
+    cell: ({ row }) => <DashboardVariance minor={row.original.shift.variance} />,
+  }),
+]);
 
 export function DashboardShifts(props: DashboardShiftsProps) {
   const store = useDashboardStore();
@@ -65,91 +128,42 @@ function Day({ store, date }: { readonly store: Store; readonly date: string }) 
     { label: "Variance", value: <DashboardVarianceTotals variances={closed.map((shift) => shift.variance)} /> },
   ];
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
       <DashboardStats stats={stats} />
       {open.length === 0 ? null : (
-        <section className="grid gap-2">
-          <h2 className="text-sm font-medium">Open</h2>
+        <section aria-label="Open">
           <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Opened</TableHead>
-                  <TableHead>Terminal</TableHead>
-                  <TableHead>Cashier</TableHead>
-                  <TableHead className={AMOUNT}>Opening float</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {open.map((shift) => (
-                  <TableRow key={shift.id} className="relative">
-                    <Opened shift={shift} timeZone={store.timezone} />
-                    <TableCell className={AMOUNT}>
-                      <DashboardAmount minor={shift.openingFloat} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <CardHeader>
+              <CardTitle>Open</CardTitle>
+            </CardHeader>
+            <CardContent className="overflow-hidden p-0">
+              <DataTable
+                columns={OPEN_COLUMNS}
+                data={open.map((shift) => ({ shift, timeZone: store.timezone }))}
+                rowId={(row) => row.shift.id}
+                rowClassName={() => "relative"}
+              />
+            </CardContent>
           </Card>
         </section>
       )}
       {closed.length === 0 ? null : (
-        <section className="grid gap-2">
-          <h2 className="text-sm font-medium">Closed</h2>
+        <section aria-label="Closed">
           <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Opened</TableHead>
-                  <TableHead>Terminal</TableHead>
-                  <TableHead>Cashier</TableHead>
-                  <TableHead className={AMOUNT}>Expected</TableHead>
-                  <TableHead className={AMOUNT}>Counted</TableHead>
-                  <TableHead className={AMOUNT}>Variance</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {closed.map((shift) => (
-                  <TableRow key={shift.id} className="relative">
-                    <Opened shift={shift} timeZone={store.timezone} />
-                    <TableCell className={AMOUNT}>
-                      <DashboardAmount minor={shift.expectedCash} />
-                    </TableCell>
-                    <TableCell className={AMOUNT}>
-                      <DashboardAmount minor={shift.countedCash} />
-                    </TableCell>
-                    <TableCell className={AMOUNT}>
-                      <DashboardVariance minor={shift.variance} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <CardHeader>
+              <CardTitle>Closed</CardTitle>
+            </CardHeader>
+            <CardContent className="overflow-hidden p-0">
+              <DataTable
+                columns={CLOSED_COLUMNS}
+                data={closed.map((shift) => ({ shift, timeZone: store.timezone }))}
+                rowId={(row) => row.shift.id}
+                rowClassName={() => "relative"}
+              />
+            </CardContent>
           </Card>
         </section>
       )}
     </div>
-  );
-}
-
-// -----
-// The link covers its whole row, so a click anywhere on it opens the shift.
-// -----
-function Opened({ shift, timeZone }: { readonly shift: ShiftReport; readonly timeZone: string }) {
-  return (
-    <>
-      <TableCell>
-        <Link
-          to="/dashboard/shifts/$shiftId"
-          params={{ shiftId: shift.id }}
-          className="font-medium underline-offset-4 after:absolute after:inset-0 hover:underline"
-        >
-          {formatTime(shift.openedAt, timeZone)}
-        </Link>
-      </TableCell>
-      <TableCell>{shift.terminalCode}</TableCell>
-      <TableCell>{shift.openedByName}</TableCell>
-    </>
   );
 }

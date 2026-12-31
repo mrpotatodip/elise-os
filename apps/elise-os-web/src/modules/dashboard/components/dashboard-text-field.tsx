@@ -17,7 +17,6 @@ export function DashboardTextField({ id, label, value, message, disabled, type, 
       <Input
         id={id}
         type={type}
-        density="compact"
         autoComplete="off"
         value={value}
         disabled={disabled}

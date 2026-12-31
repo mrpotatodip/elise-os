@@ -2,8 +2,9 @@ import type { StaffListItem, StoreListItem } from "@repo/contracts";
 
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import { Menu } from "#/components/ui/menu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { DataTable } from "#/components/ui/data-table";
+import { Menu, type MenuAction } from "#/components/ui/menu";
+import { dataTableColumns } from "#/lib/data-table";
 
 export type DashboardStaffTask = "access" | "pin" | "invite" | "end";
 
@@ -37,63 +38,91 @@ export function DashboardStaffTable(props: DashboardStaffTableProps) {
   };
   const locked = staff.some((each) => each.status !== "ended" && each.pinLocked);
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Name</TableHead>
-          <TableHead>Role</TableHead>
-          <TableHead>Stores</TableHead>
-          <TableHead>Status</TableHead>
-          {locked ? <TableHead>PIN</TableHead> : null}
-          <TableHead>
-            <span className="sr-only">Actions</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {staff.map((each) => (
-          <TableRow key={each.id} className="relative">
-            <TableCell className="font-medium">
-              {each.status === "ended" ? (
-                each.name
-              ) : (
-                <button
-                  type="button"
-                  aria-label={`Edit ${each.name}`}
-                  className="font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
-                  onClick={() => onTask("access", each)}
-                >
-                  {each.name}
-                </button>
-              )}
-            </TableCell>
-            <TableCell>{each.roleName}</TableCell>
-            <TableCell>{storeNames(each.storeIds)}</TableCell>
-            <TableCell>
-              <Badge variant={each.status === "active" ? "success" : "neutral"}>
-                {each.status === "active" ? "Active" : "Ended"}
-              </Badge>
-            </TableCell>
-            {locked ? (
-              <TableCell>
-                {each.status !== "ended" && each.pinLocked ? <Badge variant="destructive">Locked</Badge> : null}
-              </TableCell>
-            ) : null}
-            <TableCell>
-              {each.status === "ended" ? null : (
-                <div className="relative z-10 flex items-center justify-end gap-2">
-                  {each.pinLocked ? (
-                    <Button size="compact" disabled={unlocking} onClick={() => onUnlock(each.id)}>
-                      Unlock
-                    </Button>
-                  ) : null}
-                  <Menu label={`Actions for ${each.name}`} actions={actionsFor(each)} />
-                </div>
-              )}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataTable
+      columns={locked ? COLUMNS : COLUMNS.filter((each) => each.id !== "pin")}
+      data={staff.map((each) => ({
+        staff: each,
+        stores: storeNames(each.storeIds),
+        actions: actionsFor(each),
+        unlocking,
+        onTask,
+        onUnlock,
+      }))}
+      rowId={(row) => row.staff.id}
+      rowClassName={() => "relative"}
+    />
   );
 }
+
+type StaffRow = {
+  readonly staff: StaffListItem;
+  readonly stores: string;
+  readonly actions: readonly MenuAction[];
+  readonly unlocking: boolean;
+  readonly onTask: DashboardStaffTableProps["onTask"];
+  readonly onUnlock: DashboardStaffTableProps["onUnlock"];
+};
+
+function StaffName({ staff, onTask }: StaffRow) {
+  if (staff.status === "ended") return staff.name;
+  return (
+    <button
+      type="button"
+      aria-label={`Edit ${staff.name}`}
+      className="font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
+      onClick={() => onTask("access", staff)}
+    >
+      {staff.name}
+    </button>
+  );
+}
+
+function StaffActions({ staff, actions, unlocking, onUnlock }: StaffRow) {
+  if (staff.status === "ended") return null;
+  return (
+    <div className="relative z-10 flex items-center justify-end gap-2">
+      {staff.pinLocked ? (
+        <Button disabled={unlocking} onClick={() => onUnlock(staff.id)}>
+          Unlock
+        </Button>
+      ) : null}
+      <Menu label={`Actions for ${staff.name}`} actions={actions} />
+    </div>
+  );
+}
+
+const column = dataTableColumns<StaffRow>();
+const COLUMNS = column.columns([
+  column.display({
+    id: "name",
+    header: "Name",
+    meta: { cell: "font-medium" },
+    cell: ({ row }) => <StaffName {...row.original} />,
+  }),
+  column.display({ id: "role", header: "Role", cell: ({ row }) => row.original.staff.roleName }),
+  column.display({ id: "stores", header: "Stores", cell: ({ row }) => row.original.stores }),
+  column.display({
+    id: "status",
+    header: "Status",
+    cell: ({ row }) => (
+      <Badge status variant={row.original.staff.status === "active" ? "success" : "neutral"}>
+        {row.original.staff.status === "active" ? "Active" : "Ended"}
+      </Badge>
+    ),
+  }),
+  column.display({
+    id: "pin",
+    header: "PIN",
+    cell: ({ row: { original } }) =>
+      original.staff.status !== "ended" && original.staff.pinLocked ? (
+        <Badge status variant="destructive">
+          Locked
+        </Badge>
+      ) : null,
+  }),
+  column.display({
+    id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
+    cell: ({ row }) => <StaffActions {...row.original} />,
+  }),
+]);

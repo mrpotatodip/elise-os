@@ -44,8 +44,8 @@ export function DashboardBusinessDate(props: DashboardBusinessDateProps) {
     <>
       <DashboardPageHeader title={props.title} description={props.description}>
         <Button
-          size="icon"
-          variant="secondary"
+          size="icon-sm"
+          variant="outline"
           aria-label="Previous day"
           onClick={() => props.onDateChange(shiftDate(shown, -1))}
         >
@@ -53,7 +53,6 @@ export function DashboardBusinessDate(props: DashboardBusinessDateProps) {
         </Button>
         <Input
           type="date"
-          density="compact"
           aria-label="Business date"
           className="w-44"
           value={shown}
@@ -62,8 +61,8 @@ export function DashboardBusinessDate(props: DashboardBusinessDateProps) {
           }}
         />
         <Button
-          size="icon"
-          variant="secondary"
+          size="icon-sm"
+          variant="outline"
           aria-label="Next day"
           onClick={() => props.onDateChange(shiftDate(shown, 1))}
         >

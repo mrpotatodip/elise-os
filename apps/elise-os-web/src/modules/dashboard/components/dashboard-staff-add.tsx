@@ -45,7 +45,6 @@ export function DashboardStaffAdd({ stores, onClose }: DashboardStaffAddProps) {
             <Field id="staff-name" label="Name" message={message}>
               <Input
                 id="staff-name"
-                density="compact"
                 autoComplete="off"
                 value={field.state.value}
                 onChange={(event) => field.handleChange(event.target.value)}

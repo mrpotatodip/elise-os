@@ -5,8 +5,9 @@ import type { Holiday } from "@repo/contracts";
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
+import { DataTable } from "#/components/ui/data-table";
 import { Menu } from "#/components/ui/menu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { dataTableColumns } from "#/lib/data-table";
 
 import { useDashboardStoreDetail } from "../hooks/use-dashboard-shifts.ts";
 import { useDashboardStoreSettingsActions } from "../hooks/use-dashboard-store-settings.ts";
@@ -23,6 +24,60 @@ import { DashboardNoStore } from "./dashboard-no-store.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 
 const TITLE = "Holidays";
+
+type HolidayRow = {
+  readonly holiday: Holiday;
+  // -----
+  // Undefined for someone who may not change the store.
+  // -----
+  readonly onRename: ((holiday: Holiday) => void) | undefined;
+  readonly onRemove: (holiday: Holiday) => void;
+};
+
+function HolidayName({ holiday, onRename }: HolidayRow) {
+  if (onRename === undefined) return holiday.name;
+  return (
+    <button
+      type="button"
+      aria-label={`Rename ${holiday.name}`}
+      className="font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
+      onClick={() => onRename(holiday)}
+    >
+      {holiday.name}
+    </button>
+  );
+}
+
+function HolidayActions({ holiday, onRename, onRemove }: HolidayRow) {
+  if (onRename === undefined) return null;
+  return (
+    <div className="relative z-10 flex justify-end">
+      <Menu
+        label={`Actions for ${holiday.name}`}
+        actions={[
+          { label: "Rename", onSelect: () => onRename(holiday) },
+          { label: "Remove", destructive: true, onSelect: () => onRemove(holiday) },
+        ]}
+      />
+    </div>
+  );
+}
+
+const column = dataTableColumns<HolidayRow>();
+const COLUMNS = column.columns([
+  column.display({
+    id: "date",
+    header: "Date",
+    meta: { cell: "whitespace-nowrap tabular-nums" },
+    cell: ({ row }) => formatDate(row.original.holiday.date),
+  }),
+  column.display({ id: "name", header: "Holiday", cell: ({ row }) => <HolidayName {...row.original} /> }),
+  column.display({
+    id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
+    cell: ({ row }) => <HolidayActions {...row.original} />,
+  }),
+]);
 
 export function DashboardHolidays() {
   const store = useDashboardStore();
@@ -52,62 +107,25 @@ function StoreHolidays({ storeId }: { readonly storeId: string }) {
   return (
     <>
       <DashboardPageHeader title={TITLE} description="Holiday price lists apply at this store on these dates.">
-        {mayEdit ? (
-          <Button size="compact" onClick={() => setOpen("new")}>
-            Add holiday
-          </Button>
-        ) : null}
+        {mayEdit ? <Button onClick={() => setOpen("new")}>Add holiday</Button> : null}
       </DashboardPageHeader>
-      {setHoliday.error === null ? null : <Alert>{dashboardProblem(setHoliday.error)}</Alert>}
+      {setHoliday.error === null ? null : <Alert variant="destructive">{dashboardProblem(setHoliday.error)}</Alert>}
       <Card>
         {store.data === undefined ? (
           <DashboardLoadState error={store.error} onRetry={() => void store.refetch()} />
         ) : store.data.holidays.length === 0 ? (
-          <DashboardEmpty title="No holidays yet." />
+          <DashboardEmpty title="No holidays yet." hint="Add the dates on which holiday price lists apply." />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Holiday</TableHead>
-                <TableHead aria-label="Actions" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {store.data.holidays.map((holiday) => (
-                <TableRow key={holiday.date} className="relative">
-                  <TableCell className="whitespace-nowrap tabular-nums">{formatDate(holiday.date)}</TableCell>
-                  <TableCell>
-                    {mayEdit ? (
-                      <button
-                        type="button"
-                        aria-label={`Rename ${holiday.name}`}
-                        className="font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
-                        onClick={() => setOpen(holiday)}
-                      >
-                        {holiday.name}
-                      </button>
-                    ) : (
-                      holiday.name
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {mayEdit ? (
-                      <div className="relative z-10 flex justify-end">
-                        <Menu
-                          label={`Actions for ${holiday.name}`}
-                          actions={[
-                            { label: "Rename", onSelect: () => setOpen(holiday) },
-                            { label: "Remove", destructive: true, onSelect: () => setRemoving(holiday) },
-                          ]}
-                        />
-                      </div>
-                    ) : null}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={COLUMNS}
+            data={store.data.holidays.map((holiday) => ({
+              holiday,
+              onRename: mayEdit ? setOpen : undefined,
+              onRemove: setRemoving,
+            }))}
+            rowId={(row) => row.holiday.date}
+            rowClassName={() => "relative"}
+          />
         )}
       </Card>
       {removing === undefined ? null : (

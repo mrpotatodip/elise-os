@@ -1,5 +1,6 @@
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
+import { Skeleton } from "#/components/ui/skeleton";
 import { cn } from "#/lib/cn";
 
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
@@ -15,15 +16,15 @@ export function DashboardLoadState({ error, onRetry }: DashboardLoadStateProps) 
       <div role="status" className="grid gap-4 p-5">
         <span className="sr-only">Loading…</span>
         {["w-2/3", "w-full", "w-5/6", "w-1/2"].map((width) => (
-          <span key={width} aria-hidden className={cn("h-4 animate-pulse rounded-md bg-secondary", width)} />
+          <Skeleton key={width} className={cn("h-4", width)} />
         ))}
       </div>
     );
   }
   return (
     <div className="grid justify-items-start gap-3 p-5">
-      <Alert>{dashboardProblem(error)}</Alert>
-      <Button size="compact" variant="secondary" onClick={onRetry}>
+      <Alert variant="destructive">{dashboardProblem(error)}</Alert>
+      <Button variant="outline" onClick={onRetry}>
         Try again
       </Button>
     </div>

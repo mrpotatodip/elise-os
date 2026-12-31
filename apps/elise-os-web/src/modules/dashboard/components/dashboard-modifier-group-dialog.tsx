@@ -94,18 +94,13 @@ export function DashboardModifierGroupDialog({ onClose }: DashboardModifierGroup
                   </form.Field>
                 </div>
                 {choices.state.value.length > 1 ? (
-                  <Button size="compact" variant="ghost" onClick={() => choices.removeValue(index)}>
+                  <Button variant="ghost" onClick={() => choices.removeValue(index)}>
                     Remove
                   </Button>
                 ) : null}
               </div>
             ))}
-            <Button
-              size="compact"
-              variant="secondary"
-              className="justify-self-start"
-              onClick={() => choices.pushValue({ skuId: "" })}
-            >
+            <Button variant="outline" className="justify-self-start" onClick={() => choices.pushValue({ skuId: "" })}>
               Add choice
             </Button>
           </div>

@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import type { RowData } from "@tanstack/react-table";
 import type { GolfDailyReport as Report, ReportPassport, RoundState } from "@repo/contracts";
 
-import { Card } from "#/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
+import { DataTable } from "#/components/ui/data-table";
+import { type DataTableColumns, dataTableColumns } from "#/lib/data-table";
 import {
   DashboardAmount,
   DashboardBusinessDate,
@@ -34,6 +35,63 @@ const ROUND = {
   partial: "Partial",
   cancelled: "Cancelled",
 } satisfies Record<RoundState, string>;
+
+const passport = dataTableColumns<ReportPassport>();
+const PASSPORT_COLUMNS = passport.columns([
+  passport.display({ id: "number", header: "Number", cell: ({ row }) => row.original.number }),
+  passport.display({ id: "serial", header: "Serial", cell: ({ row }) => row.original.paperSerial }),
+  passport.display({ id: "player", header: "Player", cell: ({ row }) => row.original.playerName }),
+  passport.display({ id: "payment", header: "Payment", cell: ({ row }) => STATUS[row.original.status] }),
+  passport.display({ id: "checkIn", header: "Check in", cell: ({ row }) => row.original.checkedInBy }),
+  passport.display({ id: "checkOut", header: "Check out", cell: ({ row }) => row.original.checkedOutBy ?? "" }),
+]);
+
+const round = dataTableColumns<Report["roundsNotEnded"][number]>();
+const ROUND_COLUMNS = round.columns([
+  round.display({ id: "number", header: "Number", cell: ({ row }) => row.original.number }),
+  round.display({ id: "serial", header: "Serial", cell: ({ row }) => row.original.paperSerial }),
+  round.display({ id: "player", header: "Player", cell: ({ row }) => row.original.playerName }),
+  round.display({ id: "round", header: "Round", cell: ({ row }) => ROUND[row.original.roundState] }),
+]);
+
+type Amounted = { readonly total: number };
+const sum = (rows: ReadonlyArray<{ readonly original: Amounted }>) =>
+  rows.reduce((total, row) => total + row.original.total, 0);
+
+const caddieFee = dataTableColumns<Report["caddieFees"][number]>();
+const CADDIE_FEE_COLUMNS = caddieFee.columns([
+  caddieFee.display({
+    id: "number",
+    header: "Number",
+    cell: ({ row }) => row.original.number ?? "",
+    footer: () => "Total",
+  }),
+  caddieFee.display({ id: "caddie", header: "Caddie", cell: ({ row }) => row.original.name ?? "No caddie" }),
+  caddieFee.display({
+    id: "total",
+    header: "Total",
+    meta: { head: AMOUNT, cell: AMOUNT },
+    cell: ({ row }) => <DashboardAmount minor={row.original.total} />,
+    footer: ({ table }) => <DashboardAmount minor={sum(table.getRowModel().rows)} />,
+  }),
+]);
+
+const outletSales = dataTableColumns<Report["outletSales"][number]>();
+const OUTLET_SALES_COLUMNS = outletSales.columns([
+  outletSales.display({
+    id: "outlet",
+    header: "Outlet",
+    cell: ({ row }) => row.original.name ?? "No outlet",
+    footer: () => "Total",
+  }),
+  outletSales.display({
+    id: "total",
+    header: "Total",
+    meta: { head: AMOUNT, cell: AMOUNT },
+    cell: ({ row }) => <DashboardAmount minor={row.original.total} />,
+    footer: ({ table }) => <DashboardAmount minor={sum(table.getRowModel().rows)} />,
+  }),
+]);
 
 export function GolfDailyReport({ send, date, onDateChange }: GolfDailyReportProps) {
   const store = useDashboardStore();
@@ -87,107 +145,64 @@ function Sections({ report }: { readonly report: Report }) {
       <Section
         title="Passports"
         empty="No passport was opened on this date."
-        columns={["Number", "Serial", "Player", "Payment", "Check in", "Check out"]}
-        rows={report.passports.map((each) => ({
-          key: each.orderId,
-          cells: [
-            each.number,
-            each.paperSerial,
-            each.playerName,
-            STATUS[each.status],
-            each.checkedInBy,
-            each.checkedOutBy ?? "",
-          ],
-        }))}
+        hint="A passport opened at a terminal shows here."
+        columns={PASSPORT_COLUMNS}
+        data={report.passports}
+        rowId={(row) => row.orderId}
       />
       <Section
         title="Rounds not ended"
         empty="Every round of this date has ended."
-        columns={["Number", "Serial", "Player", "Round"]}
-        rows={report.roundsNotEnded.map((each) => ({
-          key: each.orderId,
-          cells: [each.number, each.paperSerial, each.playerName, ROUND[each.roundState]],
-        }))}
+        hint="There is no round to follow up."
+        columns={ROUND_COLUMNS}
+        data={report.roundsNotEnded}
+        rowId={(row) => row.orderId}
       />
       <div className="grid items-start gap-8 xl:grid-cols-2">
         <Section
           title="Caddie fees"
           empty="No caddie fee was sold on this date."
-          columns={["Number", "Caddie", "Total"]}
-          total={caddieTotal}
-          rows={report.caddieFees.map((each) => ({
-            key: each.caddieId ?? "",
-            cells: [each.number ?? "", each.name ?? "No caddie", <DashboardAmount key="total" minor={each.total} />],
-          }))}
+          hint="Fees show here as the terminals sync them."
+          columns={CADDIE_FEE_COLUMNS}
+          data={report.caddieFees}
+          rowId={(row) => row.caddieId ?? ""}
         />
         <Section
           title="Sales by outlet"
           empty="Nothing was sold on this date."
-          columns={["Outlet", "Total"]}
-          total={salesTotal}
-          rows={report.outletSales.map((each) => ({
-            key: each.outletId ?? "",
-            cells: [each.name ?? "No outlet", <DashboardAmount key="total" minor={each.total} />],
-          }))}
+          hint="Sales show here as the terminals sync them."
+          columns={OUTLET_SALES_COLUMNS}
+          data={report.outletSales}
+          rowId={(row) => row.outletId ?? ""}
         />
       </div>
     </div>
   );
 }
 
-type SectionProps = {
+type SectionProps<TData extends RowData> = {
   readonly title: string;
   readonly empty: string;
-  readonly columns: readonly string[];
-  readonly rows: readonly { readonly key: string; readonly cells: readonly ReactNode[] }[];
-  // -----
-  // Given, the last column holds amounts and the table ends in their sum.
-  // -----
-  readonly total?: number;
+  readonly hint: string;
+  readonly columns: DataTableColumns<TData>;
+  readonly data: ReadonlyArray<TData>;
+  readonly rowId: (row: TData) => string;
 };
 
-function Section({ title, empty, columns, rows, total }: SectionProps) {
-  const style = (index: number) => (total !== undefined && index === columns.length - 1 ? AMOUNT : undefined);
+function Section<TData extends RowData>({ title, empty, hint, columns, data, rowId }: SectionProps<TData>) {
   return (
-    <section className="grid gap-2" aria-label={title}>
-      <h2 className="text-sm font-medium">{title}</h2>
+    <section aria-label={title}>
       <Card>
-        {rows.length === 0 ? (
-          <DashboardEmpty title={empty} />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {columns.map((column, index) => (
-                  <TableHead key={column} className={style(index)}>
-                    {column}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.key}>
-                  {columns.map((column, index) => (
-                    <TableCell key={column} className={style(index)}>
-                      {row.cells[index]}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-            {total === undefined ? null : (
-              <TableFooter>
-                <TableRow>
-                  <TableCell colSpan={columns.length - 1}>Total</TableCell>
-                  <TableCell className={AMOUNT}>
-                    <DashboardAmount minor={total} />
-                  </TableCell>
-                </TableRow>
-              </TableFooter>
-            )}
-          </Table>
-        )}
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-hidden p-0">
+          {data.length === 0 ? (
+            <DashboardEmpty title={empty} hint={hint} />
+          ) : (
+            <DataTable columns={columns} data={data} rowId={rowId} />
+          )}
+        </CardContent>
       </Card>
     </section>
   );

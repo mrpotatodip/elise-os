@@ -1,17 +1,34 @@
+import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 
 import { cn } from "#/lib/cn";
 
-export type AlertProps = ComponentProps<"div">;
+const alertVariants = cva(
+  "relative flex items-start gap-3 rounded-xl border p-4 text-sm leading-relaxed [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        default: "border-border bg-card text-card-foreground",
+        destructive: "border-status-danger/25 bg-status-danger-soft text-status-danger",
+        info: "border-status-info/25 bg-status-info-soft text-status-info",
+        warning: "border-status-warning/25 bg-status-warning-soft text-status-warning",
+      },
+    },
+    defaultVariants: { variant: "default" },
+  },
+);
 
-export function Alert({ className, ...props }: AlertProps) {
+export type AlertProps = ComponentProps<"div"> & VariantProps<typeof alertVariants>;
+
+// -----
+// Only a failure interrupts a screen reader.
+// -----
+export function Alert({ className, variant, ...props }: AlertProps) {
   return (
     <div
-      role="alert"
-      className={cn(
-        "flex items-start gap-3 rounded-xl border border-status-danger/25 bg-status-danger-soft p-4 text-sm leading-relaxed text-status-danger",
-        className,
-      )}
+      data-slot="alert"
+      role={variant === "destructive" ? "alert" : undefined}
+      className={cn(alertVariants({ variant }), className)}
       {...props}
     />
   );

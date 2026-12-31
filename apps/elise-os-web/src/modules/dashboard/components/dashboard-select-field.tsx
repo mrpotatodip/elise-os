@@ -1,5 +1,5 @@
 import { Field } from "#/components/ui/field";
-import { Select } from "#/components/ui/select";
+import { OptionSelect } from "#/components/ui/select";
 
 export type DashboardSelectFieldProps = {
   readonly id: string;
@@ -13,20 +13,14 @@ export type DashboardSelectFieldProps = {
 export function DashboardSelectField({ id, label, value, options, message, onChange }: DashboardSelectFieldProps) {
   return (
     <Field id={id} label={label} message={message}>
-      <Select
+      <OptionSelect
         id={id}
-        density="compact"
+        options={options}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onValueChange={onChange}
         aria-invalid={message !== undefined}
         aria-describedby={message === undefined ? undefined : `${id}-error`}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </Select>
+      />
     </Field>
   );
 }

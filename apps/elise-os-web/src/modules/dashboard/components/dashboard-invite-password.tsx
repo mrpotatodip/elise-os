@@ -60,7 +60,6 @@ export function DashboardInvitePassword({ pending, error, onSubmit }: DashboardI
               <Field id={id} label={FIELDS[name].label} message={message}>
                 <Input
                   id={id}
-                  density="compact"
                   name={field.name}
                   type={FIELDS[name].type}
                   autoComplete={FIELDS[name].autoComplete}
@@ -75,8 +74,8 @@ export function DashboardInvitePassword({ pending, error, onSubmit }: DashboardI
           }}
         </form.Field>
       ))}
-      {error === null ? null : <Alert>{dashboardProblem(error)}</Alert>}
-      <Button type="submit" size="large" className="w-full" disabled={pending}>
+      {error === null ? null : <Alert variant="destructive">{dashboardProblem(error)}</Alert>}
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending ? "Please wait…" : "Set password"}
       </Button>
     </form>

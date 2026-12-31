@@ -1,7 +1,8 @@
 import type { StoreListItem } from "@repo/contracts";
 
 import { Button } from "#/components/ui/button";
-import { Select } from "#/components/ui/select";
+import { OptionSelect } from "#/components/ui/select";
+import { Skeleton } from "#/components/ui/skeleton";
 
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 
@@ -16,15 +17,16 @@ export type DashboardStorePickerProps = {
 export function DashboardStorePicker({ stores, error, selected, onSelect, onRetry }: DashboardStorePickerProps) {
   if (stores === undefined) {
     return error === null ? (
-      <p role="status" className="text-sm text-muted-foreground">
-        Loading stores…
-      </p>
+      <div role="status">
+        <span className="sr-only">Loading stores…</span>
+        <Skeleton className="h-10 w-56" />
+      </div>
     ) : (
       <div className="flex items-center gap-2">
         <p role="alert" className="text-sm text-status-danger">
           {dashboardProblem(error)}
         </p>
-        <Button variant="secondary" size="compact" onClick={onRetry}>
+        <Button variant="outline" onClick={onRetry}>
           Try again
         </Button>
       </div>
@@ -36,19 +38,13 @@ export function DashboardStorePicker({ stores, error, selected, onSelect, onRetr
       <span aria-hidden className="text-sm text-muted-foreground">
         Store
       </span>
-      <Select
+      <OptionSelect
         aria-label="Store"
-        density="compact"
         className="w-56"
-        value={selected}
-        onChange={(event) => onSelect(event.target.value)}
-      >
-        {stores.map((store) => (
-          <option key={store.id} value={store.id}>
-            {store.name}
-          </option>
-        ))}
-      </Select>
+        options={stores.map((store) => ({ value: store.id, label: store.name }))}
+        value={selected ?? stores[0]?.id ?? ""}
+        onValueChange={onSelect}
+      />
     </div>
   );
 }

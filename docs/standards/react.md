@@ -113,6 +113,8 @@ Only the module root has a barrel. Inside the module, import a file by its relat
 
 **5.4 `[House]` Forms use TanStack Form with a Zod schema from `schemas/`** in `validators.onSubmit`, with the messages the person reads. Put `noValidate` on the `<form>` and show a bad field inline. The contract schema still parses what is sent.
 
+**5.5 `[House]` Dashboard tables use TanStack Table v9 through the shared data table** (`components/ui/data-table.tsx`). No screen writes table rows or cells. Define columns at module scope with `dataTableColumns` (`lib/data-table.ts`). A cell cannot close over component state, so put what it needs in the row, and give every row a stable unique id. A column with a `footer` adds a totals row. No table sorts, filters, selects or pages on the client.
+
 ---
 
 ## 6. React: Effects, state and the browser
@@ -135,11 +137,18 @@ Only the module root has a barrel. Inside the module, import a file by its relat
 
 **7.2 `[House]` Combine classes with `cn()`,** never a template literal in `className`.
 
-**7.3 `[House]` Colors come from the tokens in `src/styles/globals.css`.** No hex values and no palette classes such as `text-red-600`.
+**7.3 `[House]` Colors come from the tokens in `src/styles/globals.css`.** No hex values and no palette classes such as `text-red-600`. Lint refuses both (`no-raw-colors`).
 
-**7.4 `[House]` A thing a finger presses on the terminal is at least 48px tall** (`min-h-12`). The terminal runs on a tablet. The dashboard is made for a laptop and takes the smaller sizes of the primitives (`compact`, `large`, `icon`), with its larger radii scoped to `data-app="dashboard"`.
+**7.4 `[House]` A thing a finger presses on the terminal is at least 48px tall** (`min-h-12`). The terminal runs on a tablet, and its button, input and select are its own, in `apps/elise-pos-web/src/components/ui`. Its button sizes are `default`, `key` and `tile`.
 
 **7.5 `[House]` Inline `style` only for what a class can't express.**
+
+**7.6 `[House]` The dashboard is a shadcn project on Base UI** (ADR 0041, `apps/elise-os-web/components.json`, style `base-vega`), made for a laptop, with its larger radii scoped to `data-app="dashboard"`. Its button sizes are `default`, `sm`, `lg`, `icon` and `icon-sm`. To add a component, run `pnpm dlx shadcn@latest add <name>` in `apps/elise-os-web`, then:
+
+- import `cn` from `#/lib/cn`, and remove the `cn` package the command adds to `package.json`
+- restyle it to match the components beside it, with theme tokens only
+
+A file in `src/components/ui` may export the parts of one component together (`Card`, `CardHeader`, `CardContent`), as shadcn writes them: 5.2 does not apply there.
 
 ---
 

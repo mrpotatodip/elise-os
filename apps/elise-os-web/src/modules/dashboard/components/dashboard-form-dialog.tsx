@@ -64,16 +64,16 @@ export function DashboardFormDialog(props: DashboardFormDialogProps) {
           {hasBody ? (
             <DialogBody className="grid content-start gap-5">
               {children}
-              {error === null ? null : <Alert>{dashboardProblem(error)}</Alert>}
+              {error === null ? null : <Alert variant="destructive">{dashboardProblem(error)}</Alert>}
             </DialogBody>
           ) : null}
           <DialogFooter>
             {cancel === null ? null : (
-              <Button type="button" variant="ghost" size="compact" onClick={onClose}>
+              <Button type="button" variant="ghost" onClick={onClose}>
                 {cancel}
               </Button>
             )}
-            <Button type="submit" size="compact" variant={destructive ? "destructive" : "primary"} disabled={pending}>
+            <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={pending}>
               {pending ? "Please wait…" : action}
             </Button>
           </DialogFooter>

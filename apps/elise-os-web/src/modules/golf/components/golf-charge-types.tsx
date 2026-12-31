@@ -7,7 +7,8 @@ import { Alert } from "#/components/ui/alert";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { DataTable } from "#/components/ui/data-table";
+import { dataTableColumns } from "#/lib/data-table";
 import {
   DashboardConfirmDialog,
   DashboardLoadState,
@@ -28,6 +29,82 @@ type Charge = keyof typeof GOLF_CHARGE_LABELS;
 type Mark = { readonly skuId: string; readonly chargeType: Charge };
 
 const CHARGES: readonly Charge[] = ["green", "cart", "users", "caddie", "insurance", "environmental", "lost_key"];
+
+type MarkedSku = {
+  readonly skuId: string;
+  readonly productId: string | undefined;
+  readonly label: string;
+  readonly name: string;
+};
+
+type ChargeRow = {
+  readonly charge: Charge;
+  readonly skus: readonly MarkedSku[];
+  readonly onClear: (mark: Mark) => void;
+  readonly onAdd: (charge: Charge) => void;
+};
+
+function ChargeSkus({ charge, skus, onClear }: ChargeRow) {
+  if (skus.length === 0)
+    return (
+      <Badge status variant="warning">
+        No SKU yet
+      </Badge>
+    );
+  return (
+    <ul className="grid gap-1">
+      {skus.map(({ skuId, productId, label, name }) => (
+        <li key={skuId} className="flex items-center gap-3">
+          {productId === undefined ? (
+            <span>{label}</span>
+          ) : (
+            <Link
+              to="/dashboard/catalogue/$productId"
+              params={{ productId }}
+              className="underline-offset-4 hover:underline"
+            >
+              {label}
+            </Link>
+          )}
+          <Button variant="ghost" aria-label={`Clear ${name}`} onClick={() => onClear({ skuId, chargeType: charge })}>
+            Clear
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const column = dataTableColumns<ChargeRow>();
+const COLUMNS = column.columns([
+  column.display({
+    id: "charge",
+    header: "Golf charge",
+    meta: { cell: "whitespace-nowrap font-medium" },
+    cell: ({ row }) => GOLF_CHARGE_LABELS[row.original.charge],
+  }),
+  column.display({
+    id: "skus",
+    header: "SKUs",
+    meta: { cell: "w-full" },
+    cell: ({ row }) => <ChargeSkus {...row.original} />,
+  }),
+  column.display({
+    id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
+    meta: { cell: "text-right" },
+    cell: ({ row }) => (
+      <Button
+        variant="outline"
+        aria-label={`Add a SKU to ${GOLF_CHARGE_LABELS[row.original.charge]}`}
+        className="whitespace-nowrap"
+        onClick={() => row.original.onAdd(row.original.charge)}
+      >
+        Add SKU
+      </Button>
+    ),
+  }),
+]);
 
 export function GolfChargeTypes({ send }: GolfChargeTypesProps) {
   const read = useGolfChargeTypes(send);
@@ -59,81 +136,35 @@ export function GolfChargeTypes({ send }: GolfChargeTypesProps) {
         title="Golf charges"
         description="Which SKUs are golf fees or the lost-key charge. Only one SKU is the lost-key charge."
       >
-        <Button size="compact" onClick={() => setSetting("any")}>
-          Set golf charge
-        </Button>
+        <Button onClick={() => setSetting("any")}>Set golf charge</Button>
       </DashboardPageHeader>
       {setChargeType.error === null || setting !== undefined || clearing !== undefined ? null : (
-        <Alert>{dashboardProblem(setChargeType.error)}</Alert>
+        <Alert variant="destructive">{dashboardProblem(setChargeType.error)}</Alert>
       )}
       <Card>
         {read.data === undefined ? (
           <DashboardLoadState error={read.error} onRetry={() => void read.refetch()} />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Golf charge</TableHead>
-                <TableHead>SKUs</TableHead>
-                <TableHead aria-label="Actions" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {CHARGES.map((charge) => {
-                const skus = read.data.filter((each) => each.chargeType === charge);
-                return (
-                  <TableRow key={charge}>
-                    <TableCell className="whitespace-nowrap font-medium">{GOLF_CHARGE_LABELS[charge]}</TableCell>
-                    <TableCell className="w-full">
-                      {skus.length === 0 ? (
-                        <Badge variant="warning">No SKU yet</Badge>
-                      ) : (
-                        <ul className="grid gap-1">
-                          {skus.map(({ skuId }) => {
-                            const product = productOf(skuId);
-                            return (
-                              <li key={skuId} className="flex items-center gap-3">
-                                {product === undefined ? (
-                                  <span>{skuName(skuId)}</span>
-                                ) : (
-                                  <Link
-                                    to="/dashboard/catalogue/$productId"
-                                    params={{ productId: product.productId }}
-                                    className="underline-offset-4 hover:underline"
-                                  >
-                                    {product.name}
-                                  </Link>
-                                )}
-                                <Button
-                                  size="compact"
-                                  variant="ghost"
-                                  aria-label={`Clear ${nameOf(skuId)}`}
-                                  onClick={() => setClearing({ skuId, chargeType: charge })}
-                                >
-                                  Clear
-                                </Button>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        size="compact"
-                        variant="secondary"
-                        aria-label={`Add a SKU to ${GOLF_CHARGE_LABELS[charge]}`}
-                        className="whitespace-nowrap"
-                        onClick={() => setSetting(charge)}
-                      >
-                        Add SKU
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={COLUMNS}
+            data={CHARGES.map((charge) => ({
+              charge,
+              skus: read.data
+                .filter((each) => each.chargeType === charge)
+                .map(({ skuId }) => {
+                  const product = productOf(skuId);
+                  return {
+                    skuId,
+                    productId: product?.productId,
+                    label: product?.name ?? skuName(skuId),
+                    name: nameOf(skuId),
+                  };
+                }),
+              onClear: setClearing,
+              onAdd: setSetting,
+            }))}
+            rowId={(row) => row.charge}
+          />
         )}
       </Card>
       {setting === undefined ? null : (

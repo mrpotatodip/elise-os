@@ -3,8 +3,7 @@ import { useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
-import { Select } from "#/components/ui/select";
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { OptionSelect } from "#/components/ui/select";
 
 import { useDashboardCategories, useDashboardProducts } from "../hooks/use-dashboard-catalogue.ts";
 import { useDashboardCustomerGroups } from "../hooks/use-dashboard-customers.ts";
@@ -17,8 +16,8 @@ import { DashboardBreadcrumb } from "./dashboard-breadcrumb.tsx";
 import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
-import { DashboardPriceLine } from "./dashboard-price-line.tsx";
 import { DashboardPriceRowDialog } from "./dashboard-price-row-dialog.tsx";
+import { DashboardPriceTable } from "./dashboard-price-table.tsx";
 
 export type DashboardPriceListDetailProps = { readonly priceListId: string };
 
@@ -58,37 +57,28 @@ export function DashboardPriceListDetail({ priceListId }: DashboardPriceListDeta
             : `Applies: ${listWhen(list)}. A price is never edited: add a new one from a date.`
         }
       >
-        {mayEdit ? (
-          <Button size="compact" onClick={() => setAdding(true)}>
-            Add price
-          </Button>
-        ) : null}
+        {mayEdit ? <Button onClick={() => setAdding(true)}>Add price</Button> : null}
       </DashboardPageHeader>
       <Card>
         {rows.data === undefined ? (
           <DashboardLoadState error={rows.error} onRetry={() => void rows.refetch()} />
         ) : rows.data.length === 0 ? (
-          <DashboardEmpty title="No prices in this list yet." />
+          <DashboardEmpty title="No prices in this list yet." hint="Add a price for a SKU this list should change." />
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
-              <Select
-                density="compact"
+              <OptionSelect
                 className="w-auto"
                 aria-label="Category"
+                options={[
+                  { value: "", label: "All categories" },
+                  ...(categories.data ?? []).map((category) => ({ value: category.id, label: category.name })),
+                ]}
                 value={categoryId}
-                onChange={(event) => setCategoryId(event.target.value)}
-              >
-                <option value="">All categories</option>
-                {categories.data?.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </Select>
+                onValueChange={setCategoryId}
+              />
               <Input
                 type="search"
-                density="compact"
                 className="w-full sm:w-80"
                 aria-label="Search prices"
                 placeholder="Product or SKU code"
@@ -97,33 +87,17 @@ export function DashboardPriceListDetail({ priceListId }: DashboardPriceListDeta
               />
             </div>
             {lines.length === 0 ? (
-              <DashboardEmpty title="No price matches." />
+              <DashboardEmpty title="No price matches." hint="Try another category or search." />
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>SKU</TableHead>
-                    <TableHead>Product</TableHead>
-                    <TableHead>Group</TableHead>
-                    <TableHead>Channel</TableHead>
-                    {compares ? <TableHead className="text-right">Standard</TableHead> : null}
-                    <TableHead className="text-right">Price</TableHead>
-                    <TableHead>Dates</TableHead>
-                    <TableHead aria-label="History" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {lines.map((line) => (
-                    <DashboardPriceLine
-                      key={line.key}
-                      line={line}
-                      group={groups.data?.find((each) => each.id === line.first.customerGroupId)?.name}
-                      channel={channels.data?.find((each) => each.id === line.first.channelId)?.name}
-                      standard={compares ? (standard.prices?.get(line.first.skuId) ?? null) : undefined}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
+              <DashboardPriceTable
+                compares={compares}
+                lines={lines.map((line) => ({
+                  line,
+                  group: groups.data?.find((each) => each.id === line.first.customerGroupId)?.name,
+                  channel: channels.data?.find((each) => each.id === line.first.channelId)?.name,
+                  standard: standard.prices?.get(line.first.skuId) ?? null,
+                }))}
+              />
             )}
           </>
         )}

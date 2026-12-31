@@ -2,11 +2,11 @@ import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react
 import { useState, type ReactNode } from "react";
 import { z } from "zod";
 
+import { Toaster } from "#/components/ui/sonner";
+
 import { dashboardApi } from "../api/dashboard-api.ts";
 import { DashboardApiContext } from "../hooks/use-dashboard-api.ts";
-import { DashboardToastContext } from "../hooks/use-dashboard-toast.ts";
-import { dashboardToasts, type DashboardToasts } from "../utils/dashboard-toasts.ts";
-import { DashboardToast } from "./dashboard-toast.tsx";
+import { useDashboardToast } from "../hooks/use-dashboard-toast.ts";
 
 export type DashboardProviderProps = {
   readonly send: typeof fetch;
@@ -19,27 +19,25 @@ const SilentMetaSchema = z.object({ silent: z.literal(true) });
 // Every write says it was done, unless its screen already answers it
 // (`meta.silent`). A screen with better words replaces these.
 // -----
-const newQueryClient = (toasts: DashboardToasts) =>
+const newQueryClient = (toast: (text: string) => void) =>
   new QueryClient({
     mutationCache: new MutationCache({
       onSuccess: (_data, _variables, _context, mutation) => {
-        if (!SilentMetaSchema.safeParse(mutation.meta).success) toasts.show("Saved");
+        if (!SilentMetaSchema.safeParse(mutation.meta).success) toast("Saved");
       },
     }),
     defaultOptions: { queries: { networkMode: "always", retry: false }, mutations: { networkMode: "always" } },
   });
 
 export function DashboardProvider({ send, children }: DashboardProviderProps) {
-  const [toasts] = useState(dashboardToasts);
-  const [queryClient] = useState(() => newQueryClient(toasts));
+  const toast = useDashboardToast();
+  const [queryClient] = useState(() => newQueryClient(toast));
   const [api] = useState(() => dashboardApi(send));
   return (
     <QueryClientProvider client={queryClient}>
       <DashboardApiContext value={api}>
-        <DashboardToastContext value={toasts}>
-          <div data-app="dashboard">{children}</div>
-        </DashboardToastContext>
-        <DashboardToast toasts={toasts} />
+        <div data-app="dashboard">{children}</div>
+        <Toaster />
       </DashboardApiContext>
     </QueryClientProvider>
   );

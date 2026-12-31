@@ -5,8 +5,9 @@ import type { Product, Sku } from "@repo/contracts";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
-import { Menu } from "#/components/ui/menu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { DataTable } from "#/components/ui/data-table";
+import { Menu, type MenuAction } from "#/components/ui/menu";
+import { dataTableColumns } from "#/lib/data-table";
 
 import { useDashboardCatalogueActions } from "../hooks/use-dashboard-catalogue-actions.ts";
 import {
@@ -40,6 +41,94 @@ export type DashboardProductDetailProps = {
   readonly onAddingSkuDone?: (() => void) | undefined;
 };
 
+type SkuRow = {
+  readonly sku: Sku;
+  // -----
+  // A dash while prices load, and nothing when the SKU has none.
+  // -----
+  readonly price: number | "—" | undefined;
+  readonly taxClass: string | undefined;
+  readonly actions: readonly MenuAction[];
+  readonly onEdit: ((sku: Sku) => void) | undefined;
+  readonly onPrice: ((sku: Sku) => void) | undefined;
+};
+
+function SkuCode({ sku, onEdit }: SkuRow) {
+  if (onEdit === undefined) return sku.code;
+  return (
+    <button
+      type="button"
+      aria-label={`Edit ${sku.code}`}
+      className="font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
+      onClick={() => onEdit(sku)}
+    >
+      {sku.code}
+    </button>
+  );
+}
+
+function SkuPrice({ sku, price, onPrice }: SkuRow) {
+  const money = useDashboardMoney();
+  if (price === "—") return price;
+  if (price !== undefined) return money(price);
+  return (
+    <span className="relative z-10 inline-flex items-center gap-2">
+      <Badge status variant="warning">
+        No price
+      </Badge>
+      {onPrice === undefined ? null : (
+        <Button variant="outline" onClick={() => onPrice(sku)}>
+          Set price
+        </Button>
+      )}
+    </span>
+  );
+}
+
+function SkuFlags({ sku }: { readonly sku: Sku }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {sku.archived ? (
+        <Badge status variant="warning">
+          Archived
+        </Badge>
+      ) : null}
+      {sku.discountable ? null : <Badge variant="neutral">No discount</Badge>}
+      {sku.soldAlone ? null : <Badge variant="neutral">Add-on only</Badge>}
+      {sku.openPrice ? <Badge variant="neutral">Open price</Badge> : null}
+    </div>
+  );
+}
+
+const column = dataTableColumns<SkuRow>();
+const COLUMNS = column.columns([
+  column.display({
+    id: "code",
+    header: "Code",
+    meta: { cell: "whitespace-nowrap font-medium" },
+    cell: ({ row }) => <SkuCode {...row.original} />,
+  }),
+  column.display({ id: "variant", header: "Variant", cell: ({ row }) => row.original.sku.variant || "—" }),
+  column.display({
+    id: "price",
+    header: "Price",
+    meta: { head: "text-right", cell: "whitespace-nowrap text-right tabular-nums" },
+    cell: ({ row }) => <SkuPrice {...row.original} />,
+  }),
+  column.display({ id: "barcode", header: "Barcode", cell: ({ row }) => row.original.sku.barcode ?? "—" }),
+  column.display({ id: "taxClass", header: "Tax class", cell: ({ row }) => row.original.taxClass }),
+  column.display({ id: "flags", header: "Flags", cell: ({ row }) => <SkuFlags sku={row.original.sku} /> }),
+  column.display({
+    id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
+    cell: ({ row }) => (
+      <div className="relative z-10 flex justify-end">
+        <Menu label={`Actions for ${row.original.sku.code}`} actions={row.original.actions} />
+      </div>
+    ),
+  }),
+]);
+
 export function DashboardProductDetail({ productId, addingSku, onAddingSkuDone }: DashboardProductDetailProps) {
   const product = useDashboardProduct(productId);
   if (product.data === undefined) {
@@ -61,7 +150,6 @@ function Loaded({ product, addingSku = false, onAddingSkuDone }: LoadedProps) {
   const { listId, prices } = useDashboardStandardPrices();
   const groups = useDashboardCustomerGroups();
   const channels = useDashboardChannels();
-  const money = useDashboardMoney();
   const toast = useDashboardToast();
   const [editing, setEditing] = useState(false);
   const [skuOpen, setSkuOpen] = useState<Sku | "new" | undefined>(addingSku && mayEdit ? "new" : undefined);
@@ -114,23 +202,24 @@ function Loaded({ product, addingSku = false, onAddingSkuDone }: LoadedProps) {
     <>
       <DashboardBreadcrumb parent="Catalogue" to="/dashboard/catalogue" current={name} />
       <DashboardPageHeader title={name} description={category}>
-        {archived ? <Badge variant="warning">Archived</Badge> : null}
+        {archived ? (
+          <Badge status variant="warning">
+            Archived
+          </Badge>
+        ) : null}
         {mayEdit ? (
           <>
-            <Button size="compact" variant="secondary" onClick={() => setEditing(true)}>
+            <Button variant="outline" onClick={() => setEditing(true)}>
               Edit
             </Button>
             <Button
-              size="compact"
-              variant="secondary"
+              variant="outline"
               disabled={updateProduct.isPending}
               onClick={() => (archived ? setProductArchived(false, false) : setArchiving("product"))}
             >
               {archived ? "Unarchive" : "Archive"}
             </Button>
-            <Button size="compact" onClick={() => setSkuOpen("new")}>
-              Add SKU
-            </Button>
+            <Button onClick={() => setSkuOpen("new")}>Add SKU</Button>
           </>
         ) : null}
       </DashboardPageHeader>
@@ -138,76 +227,21 @@ function Loaded({ product, addingSku = false, onAddingSkuDone }: LoadedProps) {
         {skus.length === 0 ? (
           <DashboardEmpty title="No SKUs yet." hint="The register sells SKUs. Add one with its price." />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Variant</TableHead>
-                <TableHead className="text-right">Price</TableHead>
-                {hasBarcode ? <TableHead>Barcode</TableHead> : null}
-                <TableHead>Tax class</TableHead>
-                {hasFlags ? <TableHead>Flags</TableHead> : null}
-                <TableHead aria-label="Actions" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {skus.map((sku) => {
-                const price = prices?.get(sku.id);
-                return (
-                  <TableRow key={sku.id} className="relative">
-                    <TableCell className="whitespace-nowrap font-medium">
-                      {mayEdit ? (
-                        <button
-                          type="button"
-                          aria-label={`Edit ${sku.code}`}
-                          className="font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
-                          onClick={() => setSkuOpen(sku)}
-                        >
-                          {sku.code}
-                        </button>
-                      ) : (
-                        sku.code
-                      )}
-                    </TableCell>
-                    <TableCell>{sku.variant || "—"}</TableCell>
-                    <TableCell className="whitespace-nowrap text-right tabular-nums">
-                      {price !== undefined ? (
-                        money(price)
-                      ) : prices === undefined ? (
-                        "—"
-                      ) : (
-                        <span className="relative z-10 inline-flex items-center gap-2">
-                          <Badge variant="warning">No price</Badge>
-                          {mayPrice && !sku.archived ? (
-                            <Button size="compact" variant="secondary" onClick={() => setPricing(sku)}>
-                              Set price
-                            </Button>
-                          ) : null}
-                        </span>
-                      )}
-                    </TableCell>
-                    {hasBarcode ? <TableCell>{sku.barcode ?? "—"}</TableCell> : null}
-                    <TableCell>{taxClasses.data?.find((each) => each.id === sku.taxClassId)?.name}</TableCell>
-                    {hasFlags ? (
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1.5">
-                          {sku.archived ? <Badge variant="warning">Archived</Badge> : null}
-                          {sku.discountable ? null : <Badge>No discount</Badge>}
-                          {sku.soldAlone ? null : <Badge>Add-on only</Badge>}
-                          {sku.openPrice ? <Badge>Open price</Badge> : null}
-                        </div>
-                      </TableCell>
-                    ) : null}
-                    <TableCell>
-                      <div className="relative z-10 flex justify-end">
-                        <Menu label={`Actions for ${sku.code}`} actions={actionsFor(sku)} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={COLUMNS.filter(
+              (each) => (hasBarcode || each.id !== "barcode") && (hasFlags || each.id !== "flags"),
+            )}
+            data={skus.map((sku) => ({
+              sku,
+              price: prices === undefined ? ("—" as const) : prices.get(sku.id),
+              taxClass: taxClasses.data?.find((each) => each.id === sku.taxClassId)?.name,
+              actions: actionsFor(sku),
+              onEdit: mayEdit ? setSkuOpen : undefined,
+              onPrice: mayPrice && !sku.archived ? setPricing : undefined,
+            }))}
+            rowId={(row) => row.sku.id}
+            rowClassName={() => "relative"}
+          />
         )}
       </Card>
       <DashboardProductModifiers productId={id} offeredIds={product.modifierGroupIds} />

@@ -6,8 +6,16 @@ import { Alert } from "#/components/ui/alert";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
+import { Menu } from "#/components/ui/menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { DashboardLoadState, DashboardPageHeader, dashboardProblem } from "#/modules/dashboard";
+import {
+  DashboardConfirmDialog,
+  DashboardEmpty,
+  DashboardLoadState,
+  DashboardPageHeader,
+  dashboardProblem,
+  useDashboardToast,
+} from "#/modules/dashboard";
 
 import { useGolfCaddieActions, useGolfCaddies } from "../hooks/use-golf-caddies.ts";
 import { GolfCaddieDialog } from "./golf-caddie-dialog.tsx";
@@ -17,7 +25,21 @@ export type GolfCaddiesProps = { readonly send: typeof fetch };
 export function GolfCaddies({ send }: GolfCaddiesProps) {
   const caddies = useGolfCaddies(send);
   const { changeCaddie } = useGolfCaddieActions(send);
+  const toast = useDashboardToast();
   const [open, setOpen] = useState<Caddie | "new">();
+  const [ending, setEnding] = useState<Caddie>();
+
+  const setStatus = (caddie: Caddie, status: Caddie["status"], undoable: boolean) =>
+    changeCaddie.mutate(
+      { caddieId: caddie.id, change: { status } },
+      {
+        onSuccess: () => {
+          setEnding(undefined);
+          const undo = () => setStatus(caddie, status === "ended" ? "active" : "ended", false);
+          toast(status === "ended" ? `${caddie.name} ended` : `${caddie.name} is active`, undoable ? undo : undefined);
+        },
+      },
+    );
 
   return (
     <>
@@ -26,12 +48,14 @@ export function GolfCaddies({ send }: GolfCaddiesProps) {
           Add caddie
         </Button>
       </DashboardPageHeader>
-      {changeCaddie.error === null ? null : <Alert>{dashboardProblem(changeCaddie.error)}</Alert>}
+      {changeCaddie.error === null || ending !== undefined ? null : (
+        <Alert>{dashboardProblem(changeCaddie.error)}</Alert>
+      )}
       <Card>
         {caddies.data === undefined ? (
           <DashboardLoadState error={caddies.error} onRetry={() => void caddies.refetch()} />
         ) : caddies.data.length === 0 ? (
-          <p className="px-5 py-4 text-sm text-muted-foreground">No caddies yet.</p>
+          <DashboardEmpty title="No caddies yet." />
         ) : (
           <Table>
             <TableHeader>
@@ -44,29 +68,34 @@ export function GolfCaddies({ send }: GolfCaddiesProps) {
             </TableHeader>
             <TableBody>
               {caddies.data.map((caddie) => (
-                <TableRow key={caddie.id}>
+                <TableRow key={caddie.id} className="relative">
                   <TableCell className="tabular-nums">{caddie.number}</TableCell>
-                  <TableCell className="font-medium">{caddie.name}</TableCell>
+                  <TableCell>
+                    <button
+                      type="button"
+                      aria-label={caddie.name}
+                      className="font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
+                      onClick={() => setOpen(caddie)}
+                    >
+                      {caddie.name}
+                    </button>
+                  </TableCell>
                   <TableCell>
                     <Badge variant={caddie.status === "active" ? "success" : "neutral"}>
                       {caddie.status === "active" ? "Active" : "Ended"}
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <div className="flex justify-end gap-2">
-                      <Button size="compact" variant="ghost" onClick={() => setOpen(caddie)}>
-                        Edit
-                      </Button>
-                      {caddie.status === "active" ? (
-                        <Button
-                          size="compact"
-                          variant="ghost"
-                          disabled={changeCaddie.isPending}
-                          onClick={() => changeCaddie.mutate({ caddieId: caddie.id, change: { status: "ended" } })}
-                        >
-                          End
-                        </Button>
-                      ) : null}
+                    <div className="relative z-10 flex justify-end">
+                      <Menu
+                        label={`Actions for ${caddie.name}`}
+                        actions={[
+                          { label: "Edit", onSelect: () => setOpen(caddie) },
+                          ...(caddie.status === "active"
+                            ? [{ label: "End", destructive: true, onSelect: () => setEnding(caddie) }]
+                            : []),
+                        ]}
+                      />
                     </div>
                   </TableCell>
                 </TableRow>
@@ -75,6 +104,17 @@ export function GolfCaddies({ send }: GolfCaddiesProps) {
           </Table>
         )}
       </Card>
+      {ending === undefined ? null : (
+        <DashboardConfirmDialog
+          title={`End ${ending.name}?`}
+          description={`Staff can no longer pick caddie ${ending.number} for a round. Past rounds keep them, and you can make them active again.`}
+          action="End caddie"
+          pending={changeCaddie.isPending}
+          error={changeCaddie.error}
+          onConfirm={() => setStatus(ending, "ended", true)}
+          onClose={() => setEnding(undefined)}
+        />
+      )}
       {open === undefined ? null : (
         <GolfCaddieDialog
           send={send}

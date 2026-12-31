@@ -7,7 +7,7 @@ import {
 } from "../schemas/dashboard-customer-forms.ts";
 import { ID_KINDS, readIdKind } from "../utils/dashboard-customer-labels.ts";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
-import { DashboardStaffDialog } from "./dashboard-staff-dialog.tsx";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 export type DashboardCustomerTaxIdProps = { readonly partyId: string; readonly onClose: () => void };
@@ -23,7 +23,7 @@ export function DashboardCustomerTaxId({ partyId, onClose }: DashboardCustomerTa
       addTaxId.mutate({ partyId, body: { ...value, number: value.number.trim() } }, { onSuccess: onClose }),
   });
   return (
-    <DashboardStaffDialog
+    <DashboardFormDialog
       title="Add ID number"
       description="A senior citizen, PWD or tax ID number."
       action="Add ID number"
@@ -54,6 +54,6 @@ export function DashboardCustomerTaxId({ partyId, onClose }: DashboardCustomerTa
           />
         )}
       </form.Field>
-    </DashboardStaffDialog>
+    </DashboardFormDialog>
   );
 }

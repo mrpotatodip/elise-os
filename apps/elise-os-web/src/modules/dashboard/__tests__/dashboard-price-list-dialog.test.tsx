@@ -32,7 +32,7 @@ describe("the standard price list", () => {
       ]),
     );
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: " " } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByText("Enter a name")).toBeTruthy();
   });
 });

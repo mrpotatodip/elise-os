@@ -2,9 +2,11 @@ import type { ComponentProps } from "react";
 
 import { cn } from "#/lib/cn";
 
-export function Table({ className, ...props }: ComponentProps<"table">) {
+type TableProps = ComponentProps<"table"> & { readonly containerClassName?: string };
+
+export function Table({ className, containerClassName, ...props }: TableProps) {
   return (
-    <div className="relative w-full overflow-auto">
+    <div className={cn("relative w-full overflow-auto", containerClassName)}>
       <table className={cn("w-full caption-bottom text-sm [overflow-wrap:break-word]", className)} {...props} />
     </div>
   );
@@ -16,6 +18,10 @@ export function TableHeader({ className, ...props }: ComponentProps<"thead">) {
 
 export function TableBody({ className, ...props }: ComponentProps<"tbody">) {
   return <tbody className={cn("[&_tr:last-child]:border-0", className)} {...props} />;
+}
+
+export function TableFooter({ className, ...props }: ComponentProps<"tfoot">) {
+  return <tfoot className={cn("border-t-2 bg-muted/40 font-semibold", className)} {...props} />;
 }
 
 export function TableRow({ className, ...props }: ComponentProps<"tr">) {

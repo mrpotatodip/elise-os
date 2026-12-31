@@ -2,6 +2,7 @@ import type { StaffListItem, StoreListItem } from "@repo/contracts";
 
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
+import { Menu } from "#/components/ui/menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 
 export type DashboardStaffTask = "access" | "pin" | "invite" | "end";
@@ -9,16 +10,32 @@ export type DashboardStaffTask = "access" | "pin" | "invite" | "end";
 export type DashboardStaffTableProps = {
   readonly staff: readonly StaffListItem[];
   readonly stores: readonly StoreListItem[];
+  readonly ownName: string | undefined;
   readonly unlocking: boolean;
   readonly onTask: (task: DashboardStaffTask, staff: StaffListItem) => void;
   readonly onUnlock: (staffId: string) => void;
 };
 
-export function DashboardStaffTable({ staff, stores, unlocking, onTask, onUnlock }: DashboardStaffTableProps) {
+export function DashboardStaffTable(props: DashboardStaffTableProps) {
+  const { staff, stores, ownName, unlocking, onTask, onUnlock } = props;
   const storeNames = (storeIds: string[] | null) =>
     storeIds === null
       ? "All stores"
       : storeIds.map((id) => stores.find((store) => store.id === id)?.name ?? "…").join(", ");
+  const actionsFor = (each: StaffListItem) => {
+    const actions = [
+      { label: "Edit role or stores", onSelect: () => onTask("access", each) },
+      { label: "Set PIN", onSelect: () => onTask("pin", each) },
+      { label: "Invite to the dashboard", onSelect: () => onTask("invite", each) },
+    ];
+    // -----
+    // The API names no staff id for the signed-in login, so the name is what
+    // tells their own row apart.
+    // -----
+    if (each.name === ownName) return actions;
+    return [...actions, { label: "End staff role", destructive: true, onSelect: () => onTask("end", each) }];
+  };
+  const locked = staff.some((each) => each.status !== "ended" && each.pinLocked);
   return (
     <Table>
       <TableHeader>
@@ -27,7 +44,7 @@ export function DashboardStaffTable({ staff, stores, unlocking, onTask, onUnlock
           <TableHead>Role</TableHead>
           <TableHead>Stores</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead>PIN</TableHead>
+          {locked ? <TableHead>PIN</TableHead> : null}
           <TableHead>
             <span className="sr-only">Actions</span>
           </TableHead>
@@ -35,8 +52,21 @@ export function DashboardStaffTable({ staff, stores, unlocking, onTask, onUnlock
       </TableHeader>
       <TableBody>
         {staff.map((each) => (
-          <TableRow key={each.id}>
-            <TableCell className="font-medium">{each.name}</TableCell>
+          <TableRow key={each.id} className="relative">
+            <TableCell className="font-medium">
+              {each.status === "ended" ? (
+                each.name
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`Edit ${each.name}`}
+                  className="font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
+                  onClick={() => onTask("access", each)}
+                >
+                  {each.name}
+                </button>
+              )}
+            </TableCell>
             <TableCell>{each.roleName}</TableCell>
             <TableCell>{storeNames(each.storeIds)}</TableCell>
             <TableCell>
@@ -44,27 +74,20 @@ export function DashboardStaffTable({ staff, stores, unlocking, onTask, onUnlock
                 {each.status === "active" ? "Active" : "Ended"}
               </Badge>
             </TableCell>
-            <TableCell>{each.pinLocked ? <Badge variant="destructive">Locked</Badge> : "—"}</TableCell>
+            {locked ? (
+              <TableCell>
+                {each.status !== "ended" && each.pinLocked ? <Badge variant="destructive">Locked</Badge> : null}
+              </TableCell>
+            ) : null}
             <TableCell>
               {each.status === "ended" ? null : (
-                <div className="flex flex-wrap justify-end gap-2">
+                <div className="relative z-10 flex items-center justify-end gap-2">
                   {each.pinLocked ? (
                     <Button size="compact" disabled={unlocking} onClick={() => onUnlock(each.id)}>
                       Unlock
                     </Button>
                   ) : null}
-                  <Button variant="secondary" size="compact" onClick={() => onTask("access", each)}>
-                    Edit
-                  </Button>
-                  <Button variant="secondary" size="compact" onClick={() => onTask("pin", each)}>
-                    Set PIN
-                  </Button>
-                  <Button variant="secondary" size="compact" onClick={() => onTask("invite", each)}>
-                    Invite
-                  </Button>
-                  <Button variant="ghost" size="compact" onClick={() => onTask("end", each)}>
-                    End
-                  </Button>
+                  <Menu label={`Actions for ${each.name}`} actions={actionsFor(each)} />
                 </div>
               )}
             </TableCell>

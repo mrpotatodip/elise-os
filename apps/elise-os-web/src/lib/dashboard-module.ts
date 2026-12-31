@@ -27,4 +27,8 @@ export type DashboardScreen = {
 // What a module above the POS connects to the dashboard (ADR 0036): its own
 // menu group, with the screens in it.
 // -----
-export type DashboardModule = { readonly title: string; readonly screens: readonly DashboardScreen[] };
+export type DashboardModule = {
+  readonly title: string;
+  readonly icon?: LucideIcon;
+  readonly screens: readonly DashboardScreen[];
+};

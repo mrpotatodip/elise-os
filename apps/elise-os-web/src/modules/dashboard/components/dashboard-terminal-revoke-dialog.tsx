@@ -1,58 +1,46 @@
-import type { RevokedTerminal, TerminalListItem } from "@repo/contracts";
-
-import { Alert } from "#/components/ui/alert";
-import { Button } from "#/components/ui/button";
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "#/components/ui/dialog";
+import type { RevokedTerminal, StoreListItem, TerminalListItem } from "@repo/contracts";
 
 import { useDashboardTerminalActions } from "../hooks/use-dashboard-terminals.ts";
-import { dashboardProblem } from "../utils/dashboard-problems.ts";
+import { DashboardConfirmDialog } from "./dashboard-confirm-dialog.tsx";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 
 export type DashboardTerminalRevokeDialogProps = {
-  readonly storeId: string;
+  readonly store: StoreListItem;
   readonly terminal: TerminalListItem;
   readonly onClose: () => void;
 };
 
-export function DashboardTerminalRevokeDialog({ storeId, terminal, onClose }: DashboardTerminalRevokeDialogProps) {
-  const { revokeTerminal } = useDashboardTerminalActions(storeId);
+export function DashboardTerminalRevokeDialog({ store, terminal, onClose }: DashboardTerminalRevokeDialogProps) {
+  const { revokeTerminal } = useDashboardTerminalActions(store.id);
+  const revoked = revokeTerminal.data;
+  if (revoked !== undefined) {
+    return (
+      <DashboardFormDialog
+        title={`${terminal.code} revoked`}
+        action="Done"
+        cancel={null}
+        keepOpen
+        onSubmit={onClose}
+        onClose={onClose}
+      >
+        <ResetStaff terminal={revoked} />
+      </DashboardFormDialog>
+    );
+  }
+  const description =
+    terminal.status === "paired"
+      ? `The tablet at ${store.name} stops working and cannot be restored. Everyone who can sign in there needs a new staff PIN before they can sell again.`
+      : `Terminal ${terminal.code} is removed and cannot be restored. No tablet was paired, so no staff PIN changes.`;
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {revokeTerminal.data === undefined ? `Revoke terminal ${terminal.code}?` : `${terminal.code} revoked`}
-          </DialogTitle>
-        </DialogHeader>
-        <DialogBody className="grid gap-4">
-          {revokeTerminal.data === undefined ? (
-            <>
-              <p className="text-sm">
-                The tablet stops working and cannot be restored.
-                {terminal.status === "paired"
-                  ? " Everyone who can sign in there needs a new staff PIN before they can sell again."
-                  : " No tablet was paired, so no staff PIN changes."}
-              </p>
-              {revokeTerminal.error === null ? null : <Alert>{dashboardProblem(revokeTerminal.error)}</Alert>}
-              <div className="flex justify-end gap-3">
-                <Button variant="secondary" onClick={onClose}>
-                  Cancel
-                </Button>
-                <Button disabled={revokeTerminal.isPending} onClick={() => revokeTerminal.mutate(terminal.id)}>
-                  {revokeTerminal.isPending ? "Please wait…" : "Revoke"}
-                </Button>
-              </div>
-            </>
-          ) : (
-            <>
-              <ResetStaff terminal={revokeTerminal.data} />
-              <Button size="large" onClick={onClose}>
-                Done
-              </Button>
-            </>
-          )}
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
+    <DashboardConfirmDialog
+      title={`Revoke terminal ${terminal.code}?`}
+      description={description}
+      action="Revoke terminal"
+      pending={revokeTerminal.isPending}
+      error={revokeTerminal.error}
+      onConfirm={() => revokeTerminal.mutate(terminal.id)}
+      onClose={onClose}
+    />
   );
 }
 

@@ -1,6 +1,6 @@
 import { CreateOutletBodySchema, SetTerminalOutletBodySchema, type StoreOutlets } from "@repo/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { DashboardStoreContext } from "#/modules/dashboard";
@@ -46,8 +46,9 @@ describe("outlet setup in the dashboard", () => {
   it("adds an outlet to the store and puts a terminal in it", async () => {
     const { data, send } = fakeOutlets();
     open(send);
-    fireEvent.change(await screen.findByLabelText("Outlet name"), { target: { value: " Tee house " } });
-    fireEvent.click(screen.getByRole("button", { name: "Add outlet" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add outlet" }));
+    fireEvent.change(screen.getByLabelText("Outlet name"), { target: { value: " Tee house " } });
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add outlet" }));
     await screen.findByRole("option", { name: "Tee house" });
     const [outlet] = data.outlets;
     expect(outlet?.name).toBe("Tee house");

@@ -1,102 +1,92 @@
-import { useForm } from "@tanstack/react-form";
-import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 
 import { Alert } from "#/components/ui/alert";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 
 import { useDashboardCustomerActions } from "../hooks/use-dashboard-customer-actions.ts";
 import { useDashboardCustomerGroups } from "../hooks/use-dashboard-customers.ts";
 import { useDashboardMay } from "../hooks/use-dashboard.ts";
-import { DashboardCustomerGroupFormSchema } from "../schemas/dashboard-customer-forms.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
+import { DashboardBreadcrumb } from "./dashboard-breadcrumb.tsx";
+import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
+import { DashboardNameDialog } from "./dashboard-name-dialog.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
-import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 export function DashboardCustomerGroups() {
   const groups = useDashboardCustomerGroups();
   const mayManage = useDashboardMay("customer.manage");
-  const { makeDefaultGroup } = useDashboardCustomerActions();
+  const { addGroup, makeDefaultGroup } = useDashboardCustomerActions();
+  const [adding, setAdding] = useState(false);
 
   return (
     <>
-      <Link to="/dashboard/customers" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-        Back to customers
-      </Link>
+      <DashboardBreadcrumb parent="Customers" to="/dashboard/customers" current="Customer groups" />
       <DashboardPageHeader
         title="Customer groups"
         description="Prices can depend on a group. A customer with none takes the default."
-      />
+      >
+        {mayManage ? (
+          <Button size="compact" onClick={() => setAdding(true)}>
+            Add group
+          </Button>
+        ) : null}
+      </DashboardPageHeader>
       {makeDefaultGroup.error === null ? null : <Alert>{dashboardProblem(makeDefaultGroup.error)}</Alert>}
       <Card>
         {groups.data === undefined ? (
           <DashboardLoadState error={groups.error} onRetry={() => void groups.refetch()} />
         ) : groups.data.length === 0 ? (
-          <p className="px-5 py-4 text-sm text-muted-foreground">No groups yet.</p>
+          <DashboardEmpty title="No groups yet." />
         ) : (
-          <ul className="divide-y text-sm">
-            {groups.data.map((group) => (
-              <li key={group.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                <span>
-                  {group.name} <span className="text-muted-foreground">{group.key}</span>
-                </span>
-                {group.isDefault ? <Badge>Default</Badge> : null}
-                {!group.isDefault && mayManage ? (
-                  <Button
-                    size="compact"
-                    variant="ghost"
-                    disabled={makeDefaultGroup.isPending}
-                    onClick={() => makeDefaultGroup.mutate(group.id)}
-                  >
-                    Make default
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Group</TableHead>
+                <TableHead>Key</TableHead>
+                <TableHead aria-label="Default" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {groups.data.map((group) => (
+                <TableRow key={group.id}>
+                  <TableCell className="font-medium">{group.name}</TableCell>
+                  <TableCell className="text-muted-foreground">{group.key}</TableCell>
+                  <TableCell className="text-right">
+                    {group.isDefault ? <Badge>Default</Badge> : null}
+                    {!group.isDefault && mayManage ? (
+                      <Button
+                        size="compact"
+                        variant="ghost"
+                        disabled={makeDefaultGroup.isPending}
+                        onClick={() => makeDefaultGroup.mutate(group.id)}
+                      >
+                        Make default
+                      </Button>
+                    ) : null}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
-        {mayManage ? <AddGroup /> : null}
       </Card>
+      {adding ? (
+        <DashboardNameDialog
+          title="Add customer group"
+          action="Add group"
+          id="customer-group"
+          label="Group name"
+          keyed
+          pending={addGroup.isPending}
+          error={addGroup.error}
+          onSave={(saved) => addGroup.mutate({ ...saved, isDefault: false }, { onSuccess: () => setAdding(false) })}
+          onClose={() => setAdding(false)}
+        />
+      ) : null}
     </>
-  );
-}
-
-function AddGroup() {
-  const { addGroup } = useDashboardCustomerActions();
-  const form = useForm({
-    defaultValues: { name: "", key: "" },
-    validators: { onSubmit: DashboardCustomerGroupFormSchema },
-    onSubmit: ({ value, formApi }) =>
-      addGroup.mutate({ ...value, isDefault: false }, { onSuccess: () => formApi.reset() }),
-  });
-  return (
-    <form
-      noValidate
-      className="grid gap-4 border-t p-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void form.handleSubmit();
-      }}
-    >
-      {(["name", "key"] as const).map((name) => (
-        <form.Field key={name} name={name}>
-          {(field) => (
-            <DashboardTextField
-              id={`customer-group-${name}`}
-              label={name === "name" ? "New group" : "Key"}
-              value={field.state.value}
-              message={field.state.meta.errors[0]?.message}
-              onChange={field.handleChange}
-            />
-          )}
-        </form.Field>
-      ))}
-      {addGroup.error === null ? null : <Alert>{dashboardProblem(addGroup.error)}</Alert>}
-      <Button type="submit" size="compact" className="justify-self-start" disabled={addGroup.isPending}>
-        Add group
-      </Button>
-    </form>
   );
 }

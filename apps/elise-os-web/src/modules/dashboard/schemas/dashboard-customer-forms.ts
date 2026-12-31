@@ -40,7 +40,7 @@ export const DashboardCustomerAddressFormSchema = z.object({
 export const DashboardCustomerTaxIdFormSchema = z.object({ kind: idKind, number: idNumber });
 export const DashboardCustomerGroupFormSchema = z.object({
   name,
-  key: z.string().trim().min(1, "Enter a key"),
+  key: z.string(),
 });
 
 export type DashboardCustomerAddForm = z.infer<typeof DashboardCustomerAddFormSchema>;

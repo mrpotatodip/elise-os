@@ -5,7 +5,7 @@ import type { StaffListItem, StoreListItem } from "@repo/contracts";
 import { useDashboardStaffActions } from "../hooks/use-dashboard-staff-actions.ts";
 import { useDashboardMe } from "../hooks/use-dashboard.ts";
 import { DashboardStaffAccessFormSchema, type DashboardStaffAccessForm } from "../schemas/dashboard-staff-form.ts";
-import { DashboardStaffDialog } from "./dashboard-staff-dialog.tsx";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardStaffRoleField } from "./dashboard-staff-role-field.tsx";
 import { DashboardStaffStoresField } from "./dashboard-staff-stores-field.tsx";
 
@@ -25,7 +25,7 @@ export function DashboardStaffAccess({ staff, stores, onClose }: DashboardStaffA
     onSubmit: ({ value }) => changeStaff.mutate({ staffId: staff.id, body: value }, { onSuccess: onClose }),
   });
   return (
-    <DashboardStaffDialog
+    <DashboardFormDialog
       title="Change role or stores"
       description={staff.name}
       action="Save"
@@ -54,6 +54,6 @@ export function DashboardStaffAccess({ staff, stores, onClose }: DashboardStaffA
           />
         )}
       </form.Field>
-    </DashboardStaffDialog>
+    </DashboardFormDialog>
   );
 }

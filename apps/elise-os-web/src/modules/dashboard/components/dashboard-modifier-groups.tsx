@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
@@ -9,6 +8,7 @@ import { useDashboardModifierGroups } from "../hooks/use-dashboard-catalogue.ts"
 import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { useDashboardSkuNames } from "../hooks/use-dashboard-sku-names.ts";
 import { modifierPicks } from "../utils/dashboard-modifier-picks.ts";
+import { DashboardBreadcrumb } from "./dashboard-breadcrumb.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardModifierGroupDialog } from "./dashboard-modifier-group-dialog.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
@@ -21,9 +21,7 @@ export function DashboardModifierGroups() {
 
   return (
     <>
-      <Link to="/dashboard/catalogue" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-        Back to the catalogue
-      </Link>
+      <DashboardBreadcrumb parent="Catalogue" to="/dashboard/catalogue" current="Modifiers" />
       <DashboardPageHeader title="Modifiers" description="Options staff pick when they sell a product.">
         {mayEdit ? (
           <Button size="compact" onClick={() => setAdding(true)}>

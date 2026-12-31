@@ -7,9 +7,10 @@ import { Tooltip } from "#/components/ui/tooltip";
 import { cn } from "#/lib/cn";
 
 import type { DashboardGroup } from "../utils/dashboard-navigation.ts";
+import { DashboardPluginTree } from "./dashboard-plugin-tree.tsx";
 
 const ROW =
-  "relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "relative flex h-8 shrink-0 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const ACTIVE = { className: "bg-accent text-foreground" };
 
 export type DashboardSidebarProps = {
@@ -60,7 +61,7 @@ export function DashboardSidebar({
   return (
     <aside
       className={cn(
-        "sticky top-0 flex h-svh flex-col gap-6 overflow-hidden border-r bg-sidebar pb-4 pt-6",
+        "sticky top-0 flex h-svh flex-col gap-3 overflow-hidden border-r bg-sidebar pb-3 pt-4",
         collapsed ? "px-2.5" : "px-3",
       )}
     >
@@ -82,20 +83,40 @@ export function DashboardSidebar({
       </div>
 
       <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden p-0.5">
-        <div className="grid gap-1">{item("Home", "", LayoutDashboard)}</div>
-        {groups.map((group) => (
-          <div key={group.title} className="grid gap-1 border-t pt-3">
-            {collapsed ? null : <p className="px-3 text-xs text-muted-foreground">{group.title}</p>}
-            {group.screens.map((screen) => (
-              <div key={screen.path} className="grid">
-                {item(screen.title, screen.path, screen.icon)}
-              </div>
-            ))}
+        <div className="grid">{item("Home", "", LayoutDashboard)}</div>
+        {groups.map((group, index) => (
+          <div
+            key={group.title}
+            className={cn("grid shrink-0 gap-0.5", groups[index - 1]?.section !== group.section && "border-t pt-4")}
+          >
+            {collapsed || groups[index - 1]?.section === group.section ? null : (
+              <p className="px-3 pb-2.5 text-xs font-semibold uppercase tracking-wider">{group.section}</p>
+            )}
+            {!collapsed && group.section === "Plugins" ? (
+              <DashboardPluginTree
+                title={group.title}
+                icon={group.icon}
+                rowClassName={row}
+                items={group.screens.map((screen) => ({
+                  key: screen.path,
+                  node: item(screen.title, screen.path, screen.icon),
+                }))}
+              />
+            ) : (
+              <>
+                {collapsed ? null : <p className="px-3 pb-1 text-xs text-muted-foreground">{group.title}</p>}
+                {group.screens.map((screen) => (
+                  <div key={screen.path} className="grid">
+                    {item(screen.title, screen.path, screen.icon)}
+                  </div>
+                ))}
+              </>
+            )}
           </div>
         ))}
       </nav>
 
-      <div className="grid gap-1 border-t pt-3">
+      <div className="grid border-t pt-2">
         {collapsed ? null : (
           <div className="min-w-0 px-3 pb-1">
             <p className="truncate text-sm font-medium">{name}</p>

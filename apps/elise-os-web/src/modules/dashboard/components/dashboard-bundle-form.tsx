@@ -18,7 +18,7 @@ import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardSelectField } from "./dashboard-select-field.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
-export type DashboardBundleFormProps = { readonly skuId: string };
+export type DashboardBundleFormProps = { readonly skuId: string; readonly onCancel?: () => void };
 
 const NEW_COMPONENT = { skuId: "", quantity: "1", pricing: "share" } as const;
 const EMPTY: BundleForm = { allOrNothing: false, components: [NEW_COMPONENT] };
@@ -27,7 +27,7 @@ const PRICING = [
   { value: "fixed", label: "At its own price" },
 ];
 
-export function DashboardBundleForm({ skuId }: DashboardBundleFormProps) {
+export function DashboardBundleForm({ skuId, onCancel }: DashboardBundleFormProps) {
   const { addBundle } = useDashboardCatalogueActions();
   const products = useDashboardProducts({ archived: "false" });
   const options = dashboardSkuOptions(products.data).filter((option) => option.value !== skuId);
@@ -131,9 +131,16 @@ export function DashboardBundleForm({ skuId }: DashboardBundleFormProps) {
         )}
       </form.Field>
       {addBundle.error === null ? null : <Alert>{dashboardProblem(addBundle.error)}</Alert>}
-      <Button type="submit" size="large" disabled={addBundle.isPending}>
-        {addBundle.isPending ? "Please wait…" : "Save for good"}
-      </Button>
+      <div className="flex justify-end gap-2">
+        {onCancel === undefined ? null : (
+          <Button type="button" variant="ghost" size="compact" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+        <Button type="submit" size="compact" disabled={addBundle.isPending}>
+          {addBundle.isPending ? "Please wait…" : "Save bundle for good"}
+        </Button>
+      </div>
     </form>
   );
 }

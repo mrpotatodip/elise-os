@@ -36,7 +36,7 @@ const open = () =>
 describe("a shift", () => {
   it("shows its times on its own store's clock, whatever store the header has", async () => {
     open();
-    expect(await screen.findByText(/Jan 15, 2027.*10:00/u)).toBeTruthy();
+    expect(await screen.findByText(/15 Jan 2027.*10:00/u)).toBeTruthy();
   });
 
   it("shows money in the tenant's currency", async () => {

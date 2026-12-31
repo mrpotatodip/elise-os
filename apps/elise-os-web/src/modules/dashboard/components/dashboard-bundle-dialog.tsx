@@ -26,7 +26,7 @@ export function DashboardBundleDialog({ sku, onClose }: DashboardBundleDialogPro
           ) : bundle.data !== null ? (
             <Components bundle={bundle.data} />
           ) : mayEdit ? (
-            <DashboardBundleForm skuId={sku.id} />
+            <DashboardBundleForm skuId={sku.id} onCancel={onClose} />
           ) : (
             <p className="text-sm text-muted-foreground">This SKU is not a bundle.</p>
           )}

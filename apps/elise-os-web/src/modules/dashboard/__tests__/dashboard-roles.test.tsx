@@ -27,7 +27,7 @@ describe("the permission roles of a tenant with a module off", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(screen.queryByText(/caddies/i)).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(JSON.parse(writes[0] ?? "")).toEqual({ name: "Starter", permissions: ["report.view", "caddie.manage"] });
   });

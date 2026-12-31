@@ -1,7 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 
 import { Alert } from "#/components/ui/alert";
-import { Button } from "#/components/ui/button";
+import { Button, buttonVariants } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Field } from "#/components/ui/field";
 import { Input } from "#/components/ui/input";
@@ -16,13 +16,18 @@ import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 const EMPTY: DashboardImportForm = { kind: "catalogue", csv: "", effectiveFrom: "" };
 
+const templateHref = (columns: string) => `data:text/csv;charset=utf-8,${encodeURIComponent(`${columns}\n`)}`;
+
 const KINDS = {
   catalogue: {
     label: "Catalogue, a SKU per row",
+    template:
+      "sku_code,category,product,variant,barcode,tax_class,customer_rule,discountable,sold_alone,open_price,price",
     help: "Columns: sku_code, category, product, variant, barcode, tax_class, customer_rule, discountable, sold_alone, open_price, price. The first three are needed. A blank cell keeps what a known SKU has.",
   },
   prices: {
     label: "Prices, a price per row",
+    template: "price_list,sku_code,price,customer_group,channel",
     help: "Columns: price_list, sku_code, price, customer_group, channel. The first three are needed. Name the price list; write the key of a customer group or channel, or leave it blank for all of them.",
   },
 } as const;
@@ -84,9 +89,18 @@ export function DashboardImport() {
           </form.Field>
           <form.Subscribe selector={(state) => state.values.kind}>
             {(kind) => (
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {KINDS[kind].help} Write prices as 150.00, and at most 1,000 rows.
-              </p>
+              <div className="grid justify-items-start gap-3">
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {KINDS[kind].help} Write prices as 150.00, and at most 1,000 rows.
+                </p>
+                <a
+                  href={templateHref(KINDS[kind].template)}
+                  download={`${kind}-template.csv`}
+                  className={buttonVariants({ variant: "secondary", size: "compact" })}
+                >
+                  Download template
+                </a>
+              </div>
             )}
           </form.Subscribe>
           <form.Field name="csv">
@@ -96,6 +110,7 @@ export function DashboardImport() {
                   id="import-file"
                   type="file"
                   density="compact"
+                  className="py-2 file:mr-3 file:border-0 file:bg-transparent file:p-0 file:font-medium"
                   accept=".csv,text/csv"
                   aria-invalid={field.state.meta.errors.length > 0}
                   onChange={(event) => {
@@ -128,13 +143,15 @@ export function DashboardImport() {
             <Button type="submit" size="large" variant="secondary" disabled={preview.isPending}>
               {preview.isPending ? "Please wait…" : "Preview"}
             </Button>
-            <Button
-              size="large"
-              disabled={!mayApply || apply.isPending}
-              onClick={() => apply.mutate(toBody(form.state.values))}
-            >
-              {apply.isPending ? "Please wait…" : "Apply"}
-            </Button>
+            {preview.data === undefined || apply.data !== undefined ? null : (
+              <Button
+                size="large"
+                disabled={!mayApply || apply.isPending}
+                onClick={() => apply.mutate(toBody(form.state.values))}
+              >
+                {apply.isPending ? "Please wait…" : "Apply"}
+              </Button>
+            )}
           </div>
           {apply.data === undefined ? null : <p className="text-sm font-medium">The file has been imported.</p>}
         </form>

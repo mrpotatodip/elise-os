@@ -2,12 +2,15 @@ import type { ReactNode } from "react";
 import type { GolfDailyReport as Report, ReportPassport, RoundState } from "@repo/contracts";
 
 import { Card } from "#/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import {
+  DashboardAmount,
   DashboardBusinessDate,
+  DashboardEmpty,
   DashboardLoadState,
-  DashboardPageHeader,
-  useDashboardMoney,
+  DashboardNoStore,
+  DashboardSkeleton,
+  DashboardStats,
   useDashboardStore,
 } from "#/modules/dashboard";
 
@@ -21,8 +24,7 @@ export type GolfDailyReportProps = {
 
 const TITLE = "Golf report";
 const DESCRIPTION = "A business date's passports, rounds not ended, caddie fees and sales by outlet.";
-const NARROW = "max-sm:px-2";
-const AMOUNT = `${NARROW} text-right tabular-nums`;
+const AMOUNT = "text-right tabular-nums";
 
 const STATUS = { open: "Open", paid: "Paid", void: "Void" } satisfies Record<ReportPassport["status"], string>;
 const ROUND = {
@@ -35,7 +37,7 @@ const ROUND = {
 
 export function GolfDailyReport({ send, date, onDateChange }: GolfDailyReportProps) {
   const store = useDashboardStore();
-  if (store === null) return <DashboardPageHeader title={TITLE} description="Pick a store to see its day." />;
+  if (store === null) return <DashboardNoStore title={TITLE} hint="Pick a store to see its day." />;
   return (
     <DashboardBusinessDate
       key={store.id}
@@ -61,15 +63,27 @@ function Day({
 }) {
   const report = useGolfDailyReport(send, storeId, date);
   if (report.data === undefined) {
-    return <DashboardLoadState error={report.error} onRetry={() => void report.refetch()} />;
+    return report.error === null ? (
+      <DashboardSkeleton stats={4} tables={2} />
+    ) : (
+      <DashboardLoadState error={report.error} onRetry={() => void report.refetch()} />
+    );
   }
   return <Sections report={report.data} />;
 }
 
 function Sections({ report }: { readonly report: Report }) {
-  const amountOf = useDashboardMoney();
+  const caddieTotal = report.caddieFees.reduce((total, each) => total + each.total, 0);
+  const salesTotal = report.outletSales.reduce((total, each) => total + each.total, 0);
+  const stats = [
+    { label: "Passports", value: report.passports.length },
+    { label: "Rounds not ended", value: report.roundsNotEnded.length },
+    { label: "Caddie fees", value: <DashboardAmount minor={caddieTotal} /> },
+    { label: "Sales incl. open orders", value: <DashboardAmount minor={salesTotal} /> },
+  ];
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-8">
+      <DashboardStats stats={stats} />
       <Section
         title="Passports"
         empty="No passport was opened on this date."
@@ -95,26 +109,28 @@ function Sections({ report }: { readonly report: Report }) {
           cells: [each.number, each.paperSerial, each.playerName, ROUND[each.roundState]],
         }))}
       />
-      <Section
-        title="Caddie fees"
-        empty="No caddie fee was sold on this date."
-        columns={["Number", "Caddie", "Total"]}
-        amountLast
-        rows={report.caddieFees.map((each) => ({
-          key: each.caddieId ?? "",
-          cells: [each.number ?? "", each.name ?? "No caddie", amountOf(each.total)],
-        }))}
-      />
-      <Section
-        title="Sales by outlet"
-        empty="Nothing was sold on this date."
-        columns={["Outlet", "Total"]}
-        amountLast
-        rows={report.outletSales.map((each) => ({
-          key: each.outletId ?? "",
-          cells: [each.name ?? "No outlet", amountOf(each.total)],
-        }))}
-      />
+      <div className="grid items-start gap-8 xl:grid-cols-2">
+        <Section
+          title="Caddie fees"
+          empty="No caddie fee was sold on this date."
+          columns={["Number", "Caddie", "Total"]}
+          total={caddieTotal}
+          rows={report.caddieFees.map((each) => ({
+            key: each.caddieId ?? "",
+            cells: [each.number ?? "", each.name ?? "No caddie", <DashboardAmount key="total" minor={each.total} />],
+          }))}
+        />
+        <Section
+          title="Sales by outlet"
+          empty="Nothing was sold on this date."
+          columns={["Outlet", "Total"]}
+          total={salesTotal}
+          rows={report.outletSales.map((each) => ({
+            key: each.outletId ?? "",
+            cells: [each.name ?? "No outlet", <DashboardAmount key="total" minor={each.total} />],
+          }))}
+        />
+      </div>
     </div>
   );
 }
@@ -124,18 +140,21 @@ type SectionProps = {
   readonly empty: string;
   readonly columns: readonly string[];
   readonly rows: readonly { readonly key: string; readonly cells: readonly ReactNode[] }[];
-  readonly amountLast?: boolean;
+  // -----
+  // Given, the last column holds amounts and the table ends in their sum.
+  // -----
+  readonly total?: number;
 };
 
-function Section({ title, empty, columns, rows, amountLast = false }: SectionProps) {
-  const style = (index: number) => (amountLast && index === columns.length - 1 ? AMOUNT : NARROW);
+function Section({ title, empty, columns, rows, total }: SectionProps) {
+  const style = (index: number) => (total !== undefined && index === columns.length - 1 ? AMOUNT : undefined);
   return (
     <section className="grid gap-2" aria-label={title}>
       <h2 className="text-sm font-medium">{title}</h2>
-      {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{empty}</p>
-      ) : (
-        <Card>
+      <Card>
+        {rows.length === 0 ? (
+          <DashboardEmpty title={empty} />
+        ) : (
           <Table>
             <TableHeader>
               <TableRow>
@@ -157,9 +176,19 @@ function Section({ title, empty, columns, rows, amountLast = false }: SectionPro
                 </TableRow>
               ))}
             </TableBody>
+            {total === undefined ? null : (
+              <TableFooter>
+                <TableRow>
+                  <TableCell colSpan={columns.length - 1}>Total</TableCell>
+                  <TableCell className={AMOUNT}>
+                    <DashboardAmount minor={total} />
+                  </TableCell>
+                </TableRow>
+              </TableFooter>
+            )}
           </Table>
-        </Card>
-      )}
+        )}
+      </Card>
     </section>
   );
 }

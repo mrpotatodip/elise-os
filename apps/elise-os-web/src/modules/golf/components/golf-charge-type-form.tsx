@@ -2,8 +2,12 @@ import { useForm } from "@tanstack/react-form";
 
 import { SkuChargeTypeBodySchema, type SkuChargeType } from "@repo/contracts";
 
-import { Button } from "#/components/ui/button";
-import { DashboardSelectField, dashboardSkuOptions, useDashboardProducts } from "#/modules/dashboard";
+import {
+  DashboardFormDialog,
+  DashboardSelectField,
+  dashboardSkuOptions,
+  useDashboardProducts,
+} from "#/modules/dashboard";
 
 import { GolfChargeTypeFormSchema } from "../schemas/golf-charge-type-form.ts";
 import { GOLF_CHARGE_LABELS } from "../utils/golf-charge-labels.ts";
@@ -14,29 +18,37 @@ const CHARGE_OPTIONS = [
 ];
 
 export type GolfChargeTypeFormProps = {
+  readonly chargeType?: keyof typeof GOLF_CHARGE_LABELS;
   readonly pending: boolean;
+  readonly error: Error | null;
   readonly onSet: (mark: SkuChargeType) => void;
+  readonly onClose: () => void;
 };
 
-export function GolfChargeTypeForm({ pending, onSet }: GolfChargeTypeFormProps) {
+export function GolfChargeTypeForm({
+  chargeType = undefined,
+  pending,
+  error,
+  onSet,
+  onClose,
+}: GolfChargeTypeFormProps) {
   const products = useDashboardProducts({ archived: "false" });
   const form = useForm({
-    defaultValues: { skuId: "", chargeType: "" },
+    defaultValues: { skuId: "", chargeType: chargeType ?? "" },
     validators: { onSubmit: GolfChargeTypeFormSchema },
-    onSubmit: ({ value, formApi }) => {
-      onSet({ skuId: value.skuId, ...SkuChargeTypeBodySchema.parse({ chargeType: value.chargeType }) });
-      formApi.reset();
-    },
+    onSubmit: ({ value }) =>
+      onSet({ skuId: value.skuId, ...SkuChargeTypeBodySchema.parse({ chargeType: value.chargeType }) }),
   });
 
   return (
-    <form
-      noValidate
-      className="flex flex-wrap items-end gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void form.handleSubmit();
-      }}
+    <DashboardFormDialog
+      title="Set golf charge"
+      description="The SKU is then added to rounds as this charge."
+      action="Set charge"
+      pending={pending}
+      error={error}
+      onSubmit={() => void form.handleSubmit()}
+      onClose={onClose}
     >
       <form.Field name="skuId">
         {(field) => (
@@ -62,9 +74,6 @@ export function GolfChargeTypeForm({ pending, onSet }: GolfChargeTypeFormProps) 
           />
         )}
       </form.Field>
-      <Button type="submit" size="large" disabled={pending}>
-        Set charge
-      </Button>
-    </form>
+    </DashboardFormDialog>
   );
 }

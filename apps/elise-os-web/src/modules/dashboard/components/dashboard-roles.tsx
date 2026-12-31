@@ -9,9 +9,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#
 
 import { useDashboardRoles } from "../hooks/use-dashboard-roles.ts";
 import { useDashboardMe } from "../hooks/use-dashboard.ts";
-import { permissionLabel } from "../utils/dashboard-permissions.ts";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
+import { DashboardRoleAccess } from "./dashboard-role-access.tsx";
 import { DashboardRoleDialog } from "./dashboard-role-dialog.tsx";
 
 export function DashboardRoles() {
@@ -22,11 +22,6 @@ export function DashboardRoles() {
   // A module that is off shows none of its permissions. The role keeps them.
   // -----
   const grantable = grantablePermissions(me?.modules ?? []);
-  const named = (role: PermissionRole) =>
-    role.permissions
-      .filter((permission) => grantable.includes(permission))
-      .map((permission) => permissionLabel(permission))
-      .join(", ") || "None";
   const [open, setOpen] = useState<PermissionRole | "new">();
 
   return (
@@ -50,12 +45,19 @@ export function DashboardRoles() {
             </TableHeader>
             <TableBody>
               {roles.data.map((role) => (
-                <TableRow key={role.id}>
-                  <TableCell className="font-medium">{role.name}</TableCell>
-                  <TableCell>{named(role)}</TableCell>
-                  <TableCell className="text-right">
+                <TableRow key={role.id} className="relative">
+                  <TableCell className="whitespace-nowrap font-medium">{role.name}</TableCell>
+                  <TableCell>
+                    <DashboardRoleAccess permissions={role.permissions} grantable={grantable} />
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right">
                     {role.permissions.every((permission) => held.includes(permission)) ? (
-                      <Button size="compact" variant="ghost" onClick={() => setOpen(role)}>
+                      <Button
+                        size="compact"
+                        variant="ghost"
+                        className="after:absolute after:inset-0"
+                        onClick={() => setOpen(role)}
+                      >
                         Edit
                       </Button>
                     ) : (

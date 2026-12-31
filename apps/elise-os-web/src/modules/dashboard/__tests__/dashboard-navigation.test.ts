@@ -23,26 +23,35 @@ const menu = (permissions: string[], modules: string[]) =>
 const paths = (permissions: string[], modules: string[]) =>
   dashboardMenu(permissions, modules, WEB_MODULES).flatMap((group) => group.screens.map((screen) => screen.path));
 
-const OWN_GROUPS = [
-  ["Selling", ["catalogue", "price-lists", "import", "tender-types"]],
-  ["Trading", ["daily-summary", "shifts", "refused-actions"]],
+const POS_GROUPS = [
+  ["POS", ["catalogue", "price-lists", "import", "tender-types", "daily-summary", "shifts", "refused-actions"]],
+];
+
+const CORE_GROUPS = [
   ["People", ["customers", "staff", "roles"]],
   ["Store", ["terminals", "holidays"]],
 ];
 
 describe("the dashboard's menu", () => {
-  it("puts every golf screen in the Golf group, below the groups of the core and the POS", () => {
+  it("puts the core's groups first, then the POS's, then the Golf group", () => {
     expect(menu(EVERY_PERMISSION, ["pos", "golf"])).toEqual([
-      ...OWN_GROUPS,
+      ...CORE_GROUPS,
+      ...POS_GROUPS,
       ["Golf", ["charge-types", "golf-report", "caddies", "outlets"]],
     ]);
+  });
+
+  it("puts each group under the section of what owns it", () => {
+    const sections = dashboardMenu(EVERY_PERMISSION, ["pos", "golf"], WEB_MODULES).map((group) => group.section);
+
+    expect(sections).toEqual(["Core", "Core", "Plugins", "Plugins"]);
   });
 
   it.each([
     ["golf is off", EVERY_PERMISSION, ["pos"]],
     ["the staff member may open none of its screens", ["staff.manage", "price.manage"], ["pos", "golf"]],
   ])("has no Golf group when %s", (_, permissions, modules) => {
-    expect(menu(permissions, modules).map(([title]) => title)).toEqual(["Selling", "Trading", "People", "Store"]);
+    expect(menu(permissions, modules).map(([title]) => title)).toEqual(["People", "Store", "POS"]);
   });
 
   it.each([
@@ -51,7 +60,7 @@ describe("the dashboard's menu", () => {
       "no permission with POS on",
       [],
       ["pos"],
-      ["catalogue", "price-lists", "tender-types", "refused-actions", "customers", "holidays"],
+      ["customers", "holidays", "catalogue", "price-lists", "tender-types", "refused-actions"],
     ],
     ["staff.manage", ["staff.manage"], [], ["customers", "staff", "roles", "holidays"]],
     ["terminal.manage", ["terminal.manage"], [], ["customers", "terminals", "holidays"]],
@@ -88,8 +97,7 @@ describe("the dashboard's menu", () => {
       },
     };
 
-    expect(dashboardMenu([], ["fake"], wired).at(-1)).toMatchObject({
-      title: "Fake",
+    expect(dashboardMenu([], ["fake"], wired).find((group) => group.title === "Fake")).toMatchObject({
       screens: [{ path: "stamps" }],
     });
     expect(mayOpenScreen("/dashboard/stamps", [], ["fake"], wired)).toBe(true);

@@ -27,8 +27,14 @@ export const dashboardPriceQueries = {
 export const useDashboardPriceLists = () =>
   useQuery(dashboardPriceQueries.lists(useDashboardApi(), useDashboardTenantId()));
 
-export const useDashboardPriceRows = (listId: string) =>
-  useQuery(dashboardPriceQueries.rows(useDashboardApi(), useDashboardTenantId(), listId));
+// -----
+// Waits while there is no list to read yet.
+// -----
+export const useDashboardPriceRows = (listId: string | undefined) =>
+  useQuery({
+    ...dashboardPriceQueries.rows(useDashboardApi(), useDashboardTenantId(), listId ?? ""),
+    enabled: listId !== undefined,
+  });
 
 export const useDashboardChannels = () =>
   useQuery(dashboardPriceQueries.channels(useDashboardApi(), useDashboardTenantId()));

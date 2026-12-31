@@ -8,7 +8,7 @@ export const DashboardHolidayFormSchema = z.object({ date: z.string().min(1, "Pi
 
 export const DashboardTenderTypeFormSchema = z.object({
   name: name.max(100, "Use 100 characters or fewer"),
-  key: z.string().trim().min(1, "Enter a key").max(40, "Use 40 characters or fewer"),
+  key: z.string().max(40, "Use 40 characters or fewer"),
   kind: TenderKindSchema,
   opensDrawer: z.boolean(),
   needsReference: z.boolean(),

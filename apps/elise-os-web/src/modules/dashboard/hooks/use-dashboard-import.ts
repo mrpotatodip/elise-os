@@ -9,7 +9,10 @@ export function useDashboardImport() {
   const api = useDashboardApi();
   const queryClient = useQueryClient();
 
-  const preview = useMutation({ mutationFn: (body: CreateImportBody) => api.importCsv({ ...body, mode: "preview" }) });
+  const preview = useMutation({
+    meta: { silent: true },
+    mutationFn: (body: CreateImportBody) => api.importCsv({ ...body, mode: "preview" }),
+  });
   const apply = useMutation({
     mutationFn: (body: CreateImportBody) => api.importCsv({ ...body, mode: "apply" }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),

@@ -9,7 +9,7 @@ import { Input } from "#/components/ui/input";
 import { useDashboardInviteActions } from "../hooks/use-dashboard-invite-actions.ts";
 import { DashboardInviteFormSchema, type DashboardInviteForm } from "../schemas/dashboard-invite-form.ts";
 import { dashboardInviteLink } from "../utils/dashboard-invite-link.ts";
-import { DashboardStaffDialog } from "./dashboard-staff-dialog.tsx";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 export type DashboardStaffInviteProps = {
@@ -35,25 +35,24 @@ export function DashboardStaffInvite({ staff, onClose }: DashboardStaffInvitePro
 
   if (link !== null) {
     return (
-      <DashboardStaffDialog
+      <DashboardFormDialog
         title="Invite link"
         description={`Copy it and send it to ${staff.name}. It works once, for 7 days, and is not shown again.`}
         action={copied ? "Copied" : "Copy link"}
         cancel="Done"
-        pending={false}
-        error={null}
+        keepOpen
         onSubmit={() => void navigator.clipboard.writeText(link).then(() => setCopied(true))}
         onClose={onClose}
       >
         <Field id="invite-link" label="Link" message={undefined}>
           <Input id="invite-link" density="compact" readOnly value={link} onFocus={(event) => event.target.select()} />
         </Field>
-      </DashboardStaffDialog>
+      </DashboardFormDialog>
     );
   }
 
   return (
-    <DashboardStaffDialog
+    <DashboardFormDialog
       title={`Invite ${staff.name}`}
       description="Gives them a login for the dashboard. A newer invite replaces the one before."
       action="Make link"
@@ -73,6 +72,6 @@ export function DashboardStaffInvite({ staff, onClose }: DashboardStaffInvitePro
           />
         )}
       </form.Field>
-    </DashboardStaffDialog>
+    </DashboardFormDialog>
   );
 }

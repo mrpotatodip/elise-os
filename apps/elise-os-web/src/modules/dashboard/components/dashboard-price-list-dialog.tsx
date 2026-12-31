@@ -2,10 +2,6 @@ import { useForm } from "@tanstack/react-form";
 
 import { PriceDaySchema, type PriceDay, type PriceList } from "@repo/contracts";
 
-import { Alert } from "#/components/ui/alert";
-import { Button } from "#/components/ui/button";
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "#/components/ui/dialog";
-
 import { useDashboardPriceActions } from "../hooks/use-dashboard-price-actions.ts";
 import { useDashboardStores, useDashboardTenantId } from "../hooks/use-dashboard.ts";
 import {
@@ -13,9 +9,9 @@ import {
   DashboardStandardListFormSchema,
   type DashboardPriceListForm,
 } from "../schemas/dashboard-price-forms.ts";
-import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { minutesOf, timeOf } from "../utils/dashboard-time.ts";
 import { DashboardCheckboxField } from "./dashboard-checkbox-field.tsx";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 export type DashboardPriceListDialogProps = {
@@ -94,116 +90,103 @@ export function DashboardPriceListDialog({ list, onClose }: DashboardPriceListDi
     },
   });
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{list === undefined ? "Add price list" : "Edit price list"}</DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <form
-            noValidate
-            className="grid gap-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void form.handleSubmit();
-            }}
-          >
-            <form.Field name="name">
-              {(field) => (
-                <DashboardTextField
-                  id="list-name"
-                  label="Name"
-                  value={field.state.value}
-                  message={field.state.meta.errors[0]?.message}
-                  onChange={field.handleChange}
-                />
-              )}
-            </form.Field>
-            {standard ? null : (
-              <>
-                <form.Field name="priority">
-                  {(field) => (
-                    <DashboardTextField
-                      id="list-priority"
-                      label="Priority"
-                      value={field.state.value}
-                      message={field.state.meta.errors[0]?.message}
-                      onChange={field.handleChange}
-                    />
-                  )}
-                </form.Field>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {TEXTS.map((text) => (
-                    <form.Field key={text.name} name={text.name}>
-                      {(field) => (
-                        <DashboardTextField
-                          id={`list-${text.name}`}
-                          label={text.label}
-                          type={text.type}
-                          value={field.state.value}
-                          message={field.state.meta.errors[0]?.message}
-                          onChange={field.handleChange}
-                        />
-                      )}
-                    </form.Field>
-                  ))}
-                </div>
-                <form.Field name="days">
-                  {(field) => (
-                    <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      <legend className="mb-2 text-sm font-medium">Days</legend>
-                      {PriceDaySchema.options.map((day) => (
-                        <DashboardCheckboxField
-                          key={day}
-                          id={`list-day-${day}`}
-                          label={DAY_LABELS[day]}
-                          checked={field.state.value.includes(day)}
-                          onChange={(on) => field.handleChange(toggled(field.state.value, day, on))}
-                        />
-                      ))}
-                      {field.state.meta.errors[0] === undefined ? null : (
-                        <p role="alert" className="col-span-full text-xs text-status-danger">
-                          {field.state.meta.errors[0].message}
-                        </p>
-                      )}
-                    </fieldset>
-                  )}
-                </form.Field>
-                <form.Field name="storeIds">
-                  {(field) => (
-                    <fieldset className="grid gap-2">
-                      <legend className="mb-2 text-sm font-medium">Stores (none ticked means every store)</legend>
-                      {stores.data?.map((store) => (
-                        <DashboardCheckboxField
-                          key={store.id}
-                          id={`list-store-${store.id}`}
-                          label={store.name}
-                          checked={field.state.value.includes(store.id)}
-                          onChange={(on) => field.handleChange(toggled(field.state.value, store.id, on))}
-                        />
-                      ))}
-                    </fieldset>
-                  )}
-                </form.Field>
-                <form.Field name="active">
-                  {(field) => (
-                    <DashboardCheckboxField
-                      id="list-active"
-                      label="Active"
-                      checked={field.state.value}
-                      onChange={field.handleChange}
-                    />
-                  )}
-                </form.Field>
-              </>
+    <DashboardFormDialog
+      title={list === undefined ? "Add price list" : `Edit ${list.name}`}
+      action={list === undefined ? "Add price list" : "Save changes"}
+      pending={saving}
+      error={error}
+      onSubmit={() => void form.handleSubmit()}
+      onClose={onClose}
+    >
+      <form.Field name="name">
+        {(field) => (
+          <DashboardTextField
+            id="list-name"
+            label="Name"
+            value={field.state.value}
+            message={field.state.meta.errors[0]?.message}
+            onChange={field.handleChange}
+          />
+        )}
+      </form.Field>
+      {standard ? null : (
+        <>
+          <form.Field name="priority">
+            {(field) => (
+              <DashboardTextField
+                id="list-priority"
+                label="Priority"
+                value={field.state.value}
+                message={field.state.meta.errors[0]?.message}
+                onChange={field.handleChange}
+              />
             )}
-            {error === null ? null : <Alert>{dashboardProblem(error)}</Alert>}
-            <Button type="submit" size="large" disabled={saving}>
-              {saving ? "Please wait…" : "Save"}
-            </Button>
-          </form>
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
+          </form.Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {TEXTS.map((text) => (
+              <form.Field key={text.name} name={text.name}>
+                {(field) => (
+                  <DashboardTextField
+                    id={`list-${text.name}`}
+                    label={text.label}
+                    type={text.type}
+                    value={field.state.value}
+                    message={field.state.meta.errors[0]?.message}
+                    onChange={field.handleChange}
+                  />
+                )}
+              </form.Field>
+            ))}
+          </div>
+          <form.Field name="days">
+            {(field) => (
+              <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <legend className="mb-2 text-sm font-medium">Days</legend>
+                {PriceDaySchema.options.map((day) => (
+                  <DashboardCheckboxField
+                    key={day}
+                    id={`list-day-${day}`}
+                    label={DAY_LABELS[day]}
+                    checked={field.state.value.includes(day)}
+                    onChange={(on) => field.handleChange(toggled(field.state.value, day, on))}
+                  />
+                ))}
+                {field.state.meta.errors[0] === undefined ? null : (
+                  <p role="alert" className="col-span-full text-xs text-status-danger">
+                    {field.state.meta.errors[0].message}
+                  </p>
+                )}
+              </fieldset>
+            )}
+          </form.Field>
+          <form.Field name="storeIds">
+            {(field) => (
+              <fieldset className="grid gap-2">
+                <legend className="mb-2 text-sm font-medium">Stores (none ticked means every store)</legend>
+                {stores.data?.map((store) => (
+                  <DashboardCheckboxField
+                    key={store.id}
+                    id={`list-store-${store.id}`}
+                    label={store.name}
+                    checked={field.state.value.includes(store.id)}
+                    onChange={(on) => field.handleChange(toggled(field.state.value, store.id, on))}
+                  />
+                ))}
+              </fieldset>
+            )}
+          </form.Field>
+          <form.Field name="active">
+            {(field) => (
+              <DashboardCheckboxField
+                id="list-active"
+                label="Active"
+                checked={field.state.value}
+                onChange={field.handleChange}
+              />
+            )}
+          </form.Field>
+        </>
+      )}
+    </DashboardFormDialog>
   );
 }

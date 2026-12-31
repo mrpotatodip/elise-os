@@ -1,60 +1,60 @@
 import { useForm } from "@tanstack/react-form";
 
-import { Alert } from "#/components/ui/alert";
-import { Button } from "#/components/ui/button";
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "#/components/ui/dialog";
+import type { SyncAction } from "@repo/contracts";
 
 import { useDashboardResolveSyncAction } from "../hooks/use-dashboard-sync-actions.ts";
+import { useDashboardToast } from "../hooks/use-dashboard-toast.ts";
 import { DashboardResolveFormSchema } from "../schemas/dashboard-resolve-form.ts";
-import { dashboardProblem } from "../utils/dashboard-problems.ts";
+import { formatMoment } from "../utils/dashboard-moments.ts";
+import { actionName, refusalText } from "../utils/dashboard-refusals.ts";
+import { DashboardFormDialog } from "./dashboard-form-dialog.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
 
 export type DashboardResolveDialogProps = {
   readonly storeId: string;
-  readonly commandId: string;
+  readonly action: SyncAction;
+  readonly timeZone: string;
   readonly onClose: () => void;
 };
 
-export function DashboardResolveDialog({ storeId, commandId, onClose }: DashboardResolveDialogProps) {
+export function DashboardResolveDialog({ storeId, action, timeZone, onClose }: DashboardResolveDialogProps) {
   const resolve = useDashboardResolveSyncAction(storeId);
+  const toast = useDashboardToast();
   const form = useForm({
     defaultValues: { note: "" },
     validators: { onSubmit: DashboardResolveFormSchema },
-    onSubmit: ({ value }) => resolve.mutate({ commandId, note: value.note }, { onSuccess: onClose }),
+    onSubmit: ({ value }) =>
+      resolve.mutate(
+        { commandId: action.commandId, note: value.note },
+        {
+          onSuccess: () => {
+            toast("Action resolved");
+            onClose();
+          },
+        },
+      ),
   });
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Resolve action</DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <form
-            noValidate
-            className="grid gap-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void form.handleSubmit();
-            }}
-          >
-            <form.Field name="note">
-              {(field) => (
-                <DashboardTextField
-                  id="resolve-note"
-                  label="What was done about it"
-                  value={field.state.value}
-                  message={field.state.meta.errors[0]?.message}
-                  onChange={field.handleChange}
-                />
-              )}
-            </form.Field>
-            {resolve.error === null ? null : <Alert>{dashboardProblem(resolve.error)}</Alert>}
-            <Button type="submit" size="large" disabled={resolve.isPending}>
-              {resolve.isPending ? "Please wait…" : "Resolve"}
-            </Button>
-          </form>
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
+    <DashboardFormDialog
+      title={`Resolve: ${actionName(action.type)}`}
+      description={`${action.staffName ?? "Unknown staff member"} on terminal ${action.terminalCode}, ${formatMoment(action.occurredAt, timeZone)}. ${refusalText(action).what}`}
+      action="Resolve action"
+      pending={resolve.isPending}
+      error={resolve.error}
+      onSubmit={() => void form.handleSubmit()}
+      onClose={onClose}
+    >
+      <form.Field name="note">
+        {(field) => (
+          <DashboardTextField
+            id="resolve-note"
+            label="What was done about it"
+            value={field.state.value}
+            message={field.state.meta.errors[0]?.message}
+            onChange={field.handleChange}
+          />
+        )}
+      </form.Field>
+    </DashboardFormDialog>
   );
 }

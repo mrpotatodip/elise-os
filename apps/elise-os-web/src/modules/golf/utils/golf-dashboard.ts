@@ -1,9 +1,10 @@
-import { ClipboardList, Flag, Tag, Utensils } from "lucide-react";
+import { ClipboardList, Flag, LandPlot, Tag, Utensils } from "lucide-react";
 
 import type { DashboardModule, DashboardPath, DashboardScreen } from "#/lib/dashboard-module";
 
 export const golfDashboard = {
   title: "Golf",
+  icon: LandPlot,
   screens: [
     { path: "charge-types", title: "Golf charges", needs: ["catalogue.manage"], icon: Tag },
     { path: "golf-report", title: "Golf report", needs: ["report.view"], icon: ClipboardList },

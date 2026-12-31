@@ -15,14 +15,30 @@ export const MODULE_CONTRACTS = {
   golf: { syncCommands: GOLF_SYNC_COMMANDS, copy: GolfCopySchema.nullable().default(null) },
 } as const;
 
-export const TerminalCopySchema = terminalCopySchema({ golf: MODULE_CONTRACTS.golf.copy });
+// -----
+// Both builders read the list above, so a new entry cannot be left out.
+// -----
+type Contracts = typeof MODULE_CONTRACTS;
+type CopyParts = {
+  [
+    Name in keyof Contracts as Contracts[Name] extends { readonly copy: z.ZodType } ? Name : never
+  ]: Contracts[Name] extends { readonly copy: infer Part } ? Part : never;
+};
+
+// SAFETY: it keeps each entry that has a `copy`, under its name, as `CopyParts` does.
+const copyParts = Object.fromEntries(
+  Object.entries(MODULE_CONTRACTS).flatMap(([name, contract]) => ("copy" in contract ? [[name, contract.copy]] : [])),
+) as CopyParts;
+
+export const TerminalCopySchema = terminalCopySchema(copyParts);
 
 export type TerminalCopy = z.infer<typeof TerminalCopySchema>;
 
-export const SyncCommandSchema = syncCommandSchema([
-  ...MODULE_CONTRACTS.pos.syncCommands,
-  ...MODULE_CONTRACTS.golf.syncCommands,
-]);
+export const SyncCommandSchema = syncCommandSchema(
+  Object.values(MODULE_CONTRACTS).flatMap(
+    (contract): readonly Contracts[keyof Contracts]["syncCommands"][number][] => contract.syncCommands,
+  ),
+);
 export const SyncBodySchema = syncBodySchema(SyncCommandSchema);
 
 export type SyncCommand = z.infer<typeof SyncCommandSchema>;

@@ -192,7 +192,10 @@ export type ScreenProps = {
 // line hook are not asked while the module's part of the terminal copy is null.
 // -----
 export type TerminalModule = {
-  readonly copy?: z.ZodType;
+  // -----
+  // Its part of the terminal copy, which is null while the module is off.
+  // -----
+  readonly copy: z.ZodType;
   readonly commands?: readonly ModuleSyncCommandSchema[];
   readonly draft?: (context: DraftContext, action: ModuleAction) => Drafted | null;
   readonly apply?: (context: ApplyContext, view: TillView, command: QueuedCommand) => TillView;

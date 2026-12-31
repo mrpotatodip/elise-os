@@ -251,7 +251,7 @@ const holdKeys = (orders: readonly TillOrder[]) =>
 // -----
 // What golf connects to the register. The words are for the server's codes.
 // -----
-export const golfTerminal: TerminalModule = {
+export const golfTerminal = {
   copy: MODULE_CONTRACTS.golf.copy,
   commands: MODULE_CONTRACTS.golf.syncCommands,
   kept: { key: "passport-count", schema: PassportCountSchema, initial: NO_PASSPORTS },
@@ -289,4 +289,4 @@ export const golfTerminal: TerminalModule = {
     LOCKER_KEY_LOST: "the key had already been marked lost",
     LOST_KEY_SKU_CHANGED: "the lost-key item had changed",
   },
-};
+} satisfies TerminalModule;

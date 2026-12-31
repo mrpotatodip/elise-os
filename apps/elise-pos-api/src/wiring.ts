@@ -15,6 +15,14 @@ import {
 } from "#/modules/golf/handlers";
 
 // -----
+// What a module's entry in the contracts asks of the API, so that a missing part
+// fails the typecheck.
+// -----
+type ApiPartsFor<Contract> = ApiModule &
+  (Contract extends { readonly syncCommands: readonly [] } ? object : Required<Pick<ApiModule, "actions">>) &
+  (Contract extends { readonly copy: object } ? Required<Pick<ApiModule, "copy">> : object);
+
+// -----
 // Where the modules join the API (ADR 0036): the only file outside a module's
 // own folder that names a module above the POS. The POS's routes and commands
 // are the API's own.
@@ -29,7 +37,9 @@ export const API_MODULES = {
     paymentCheck: lockerKeyRefusalSvc,
     actions: { schemas: MODULE_CONTRACTS.golf.syncCommands, apply: golfActions },
   },
-} satisfies Record<ModuleName, ApiModule> & Record<keyof typeof MODULE_CONTRACTS, ApiModule>;
+} satisfies Record<ModuleName, ApiModule> & {
+  [Name in keyof typeof MODULE_CONTRACTS]: ApiPartsFor<(typeof MODULE_CONTRACTS)[Name]>;
+};
 
 // -----
 // Fails when a module has no entry in the contracts' wiring file.

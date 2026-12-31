@@ -24,9 +24,7 @@ export const terminalModules = (modules: WebModules): readonly (readonly [string
 // -----
 export const modulesOn = (modules: WebModules, copy: TerminalCopy) => {
   const parts = new Map(Object.entries(copy));
-  return terminalModules(modules).filter(
-    ([name, module]) => module.copy === undefined || (parts.get(name) ?? null) !== null,
-  );
+  return terminalModules(modules).filter(([name]) => (parts.get(name) ?? null) !== null);
 };
 
 const POS_TYPES = {
@@ -49,9 +47,7 @@ export const isPosCommand = (command: QueuedCommand): command is PosSyncCommand 
 
 export const terminalSchemas = (modules: WebModules) => {
   const found = terminalModules(modules);
-  const parts = Object.fromEntries(
-    found.flatMap(([name, module]) => (module.copy === undefined ? [] : [[name, module.copy]])),
-  );
+  const parts = Object.fromEntries(found.map(([name, module]) => [name, module.copy]));
   const command = syncCommandSchema(found.flatMap(([, module]) => module.commands ?? []));
   // -----
   // The real set's parts are the ones `TerminalCopy` names, and every set the

@@ -1,8 +1,8 @@
 import type { TerminalModule, TillOrder } from "#/lib/terminal-module";
 
-import { golfTerminal, passportOf } from "../utils/golf-terminal.ts";
-import { GolfNewPassport } from "./golf-new-passport.tsx";
-import { GolfOrderDetails } from "./golf-order-details.tsx";
+import { GolfNewPassport } from "../components/golf-new-passport.tsx";
+import { GolfOrderDetails } from "../components/golf-order-details.tsx";
+import { golfTerminal, passportOf } from "./golf-terminal.ts";
 
 const PASSPORT_WORDS = {
   showsExternalId: true,
@@ -16,10 +16,10 @@ const PASSPORT_WORDS = {
 // Everything golf connects to the register: its actions and its parts of the
 // register's screens.
 // -----
-export const golfRegister: TerminalModule = {
+export const golfRegister = {
   ...golfTerminal,
   start: { label: "New passport", Panel: GolfNewPassport },
   details: GolfOrderDetails,
   orderWords: (order: TillOrder) => (passportOf(order) === null ? null : PASSPORT_WORDS),
-  search: (order) => passportOf(order)?.number ?? null,
-};
+  search: (order: TillOrder) => passportOf(order)?.number ?? null,
+} satisfies TerminalModule;

@@ -60,7 +60,7 @@ It is refused while a module that is on needs this one, such as `pos` while `gol
 
 The module's routes then answer `MODULE_OFF`. Its data is kept, and its permissions stay in the roles with no effect until it is on again. Repeating the command changes nothing. The switch is in the tenant's audit log.
 
-Run it while the tenant is not trading: work started during the command is not seen by the check. An action still queued on an offline terminal becomes a refused action when the terminal syncs.
+Run it while the tenant is not trading: work started during the command is not seen by the check. An action still queued on an offline terminal becomes a refused action when the terminal syncs, and the rest of the queue applies. The dashboard's list of refused actions belongs to the POS, so with `pos` off it is hidden until `pos` is on again.
 
 ## Resetting a password
 

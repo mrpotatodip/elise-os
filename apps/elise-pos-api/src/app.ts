@@ -88,7 +88,6 @@ export const buildApp = (
   app.route("/terminal", tillTenderTypes);
   app.use("/terminal/copy", requireTerminalModule("pos"));
   app.route("/terminal", terminalCopy);
-  app.use("/terminal/sync", requireTerminalModule("pos"));
   app.route("/terminal", syncRoutes(modules));
   app.use("/pos/*", requireSession, tenantSession, requireModule("pos"));
   app.route("/pos", catalogue);

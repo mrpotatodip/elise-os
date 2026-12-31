@@ -12,7 +12,7 @@ A module ships with the platform and is on or off for a whole tenant. There are 
 - **Terminal and dashboard:** the terminal offers named slots that modules fill: start an order, order details and order search. A module that needs a full screen registers one. Each module above the POS gets its own group in the dashboard menu.
 - **Switching:** only we switch a module, by a developer command, and the audit log records it.
   - On: refused while a module it needs is off. The command requires the permission role that receives the module's permissions, then runs the module's setup.
-  - Off: refused while another module that is on needs it, or while it has unfinished work, which the command lists. Data is kept and hidden. An action still queued on an offline terminal becomes a refused action.
+  - Off: refused while another module that is on needs it, or while it has unfinished work, which the command lists. Data is kept and hidden. An action still queued on an offline terminal becomes a refused action, each by itself, and the rest of the queue applies. The dashboard's list of refused actions belongs to the POS, so it is hidden while the POS is off.
 - **The platform core works alone:** a tenant can run without the POS, and gets no POS setup.
 - **One API:** every module's routes live in the one API Worker.
 

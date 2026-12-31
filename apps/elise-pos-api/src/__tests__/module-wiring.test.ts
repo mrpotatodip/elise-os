@@ -166,4 +166,31 @@ describe("a module's sync action", () => {
       body: { data: [{ commandId: queued.commandId, type: "fake.sell", code: "MODULE_OFF" }] },
     });
   });
+
+  it("of the POS is refused and recorded while the POS is off, and the rest of the queue applies", async () => {
+    const business = await newBusiness(test, "Golf-less");
+    const till = await newTill(test, business);
+    const open = till.openOrder(till.id());
+    const customer = till.command("customer.add", { body: { partyId: till.id(), name: "Pat Player" } });
+    const shift = till.openShift(till.id());
+    await switchModule(test, business.tenant.tenantId, "pos", false);
+
+    expect(await till.sync(open, customer, shift)).toEqual([
+      refused(open, "MODULE_OFF"),
+      sent(customer),
+      refused(shift, "MODULE_OFF"),
+    ]);
+
+    await switchModule(test, business.tenant.tenantId, "pos", true);
+    const path = `/pos/stores/${business.tenant.storeId}/sync-actions`;
+    expect(await business.manager.call("GET", path)).toMatchObject({
+      status: 200,
+      body: {
+        data: expect.arrayContaining([
+          expect.objectContaining({ commandId: open.commandId, code: "MODULE_OFF" }),
+          expect.objectContaining({ commandId: shift.commandId, code: "MODULE_OFF" }),
+        ]),
+      },
+    });
+  });
 });

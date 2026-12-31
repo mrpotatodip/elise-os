@@ -9,6 +9,7 @@ import { useDashboardBundle } from "../hooks/use-dashboard-catalogue.ts";
 import { useDashboardMay } from "../hooks/use-dashboard.ts";
 import { useDashboardSkuNames } from "../hooks/use-dashboard-sku-names.ts";
 import { DashboardBundleForm } from "./dashboard-bundle-form.tsx";
+import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 
 export type DashboardBundleDialogProps = { readonly sku: Sku; readonly onClose: () => void };
@@ -30,7 +31,7 @@ export function DashboardBundleDialog({ sku, onClose }: DashboardBundleDialogPro
               {bundle.data === undefined ? (
                 <DashboardLoadState error={bundle.error} onRetry={() => void bundle.refetch()} />
               ) : bundle.data === null ? (
-                <p className="text-sm text-muted-foreground">This SKU is not a bundle.</p>
+                <DashboardEmpty title="This SKU is not a bundle." hint="A catalogue manager can set it up as one." />
               ) : (
                 <Components bundle={bundle.data} />
               )}

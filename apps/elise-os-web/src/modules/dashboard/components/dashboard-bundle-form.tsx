@@ -28,6 +28,13 @@ const PRICING = [
   { value: "fixed", label: "At its own price" },
 ];
 
+// -----
+// The form replaces the dialog's loading state, after the dialog has placed its
+// focus, so it puts focus on its own first field.
+// -----
+const focusFirstField = (form: HTMLFormElement | null) =>
+  form?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
+
 export function DashboardBundleForm({ skuId, onCancel }: DashboardBundleFormProps) {
   const { addBundle } = useDashboardCatalogueActions();
   const products = useDashboardProducts({ archived: "false" });
@@ -45,6 +52,7 @@ export function DashboardBundleForm({ skuId, onCancel }: DashboardBundleFormProp
   });
   return (
     <form
+      ref={focusFirstField}
       noValidate
       className="flex min-h-0 flex-1 flex-col"
       onSubmit={(event) => {

@@ -12,6 +12,11 @@ const REFUSED = {
   "variant.tsx": 'export const a = <p className="hover:bg-slate-100/50">x</p>;',
   "arbitrary.tsx": 'export const a = <p className="bg-[#ff0000]">x</p>;',
   "hex.ts": 'export const a = "#fff";',
+  "side.tsx": 'export const a = <p className="border-l-red-500">x</p>;',
+  "offset.tsx": 'export const a = <p className="ring-offset-slate-200">x</p>;',
+  "important-first.tsx": 'export const a = <p className="!text-red-500">x</p>;',
+  "important-last.tsx": 'export const a = <p className="text-red-500!">x</p>;',
+  "shadow.tsx": 'export const a = <p className="shadow-[0_0_0_1px_#000]">x</p>;',
   "template.ts": "export const a = (b: string) => `${b} border-zinc-200`;",
 } satisfies Record<string, string>;
 

@@ -24,9 +24,6 @@ const badgeVariants = cva(
 
 export type BadgeProps = ComponentProps<"span"> &
   VariantProps<typeof badgeVariants> & {
-    // -----
-    // A status badge: a dot as well as the colour.
-    // -----
     readonly status?: boolean;
   };
 

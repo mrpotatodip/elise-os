@@ -148,6 +148,8 @@ Only the module root has a barrel. Inside the module, import a file by its relat
 - import `cn` from `#/lib/cn`, and remove the `cn` package the command adds to `package.json`
 - restyle it to match the components beside it, with theme tokens only
 
+A file in `src/components/ui` may export the parts of one component together (`Card`, `CardHeader`, `CardContent`), as shadcn writes them: 5.2 does not apply there.
+
 ---
 
 ## 8. React: TypeScript, lint and tests

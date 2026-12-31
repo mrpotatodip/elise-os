@@ -29,9 +29,6 @@ export function SelectTrigger({ className, children, ...props }: SelectPrimitive
   );
 }
 
-// -----
-// The list opens under its trigger and above a dialog.
-// -----
 export function SelectContent({ className, children, ...props }: SelectPrimitive.Popup.Props) {
   return (
     <SelectPrimitive.Portal>
@@ -98,10 +95,6 @@ export type OptionSelectProps = {
   readonly "aria-describedby"?: string | undefined;
 };
 
-// -----
-// What every dropdown on the dashboard is: a trigger that shows the chosen
-// option's label over a list of the options.
-// -----
 export function OptionSelect({ options, value, onValueChange, disabled, ...trigger }: OptionSelectProps) {
   return (
     <Select

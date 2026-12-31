@@ -1,6 +1,6 @@
 # 0036: One module registry, and shared code that names no module
 
-**Status:** accepted, 2026-12-31. The manifest, the list (`@repo/modules`), the database package's wiring of setup, the server's routes, sync actions and line hooks, and switching a module on are built; the other wiring and switching off are not.
+**Status:** accepted, 2026-12-31. The manifest, the list (`@repo/modules`), the database package's wiring of setup, the server's routes, sync actions, line hooks, terminal copy parts and payment checks, and switching a module on are built; the other wiring and switching off are not.
 
 ## Decision
 
@@ -22,6 +22,8 @@ A module's entry in the API's wiring file, `apps/elise-pos-api/src/wiring.ts`, c
 
 - **Routes:** a terminal route is under `/terminal/<name>/` and needs the module and all it needs. A dashboard route is under `/<name>/` and needs the module.
 - **Sync actions:** their Zod shapes (in `packages/contracts/src/wiring/index.ts`) and one handler. Each type starts with the module's name. The handler runs in the action's transaction and can sell a POS line. With the module off, the action alone is refused as `MODULE_OFF`.
+- **Terminal copy part:** a top level key of the copy with the module's name, with its Zod shape in the contracts' wiring file. The key is null while the module is off.
+- **Payment check** (ADR 0024): may refuse payment of an order with a message, and only while the module is on. It is asked for direct payments and for payments synced from a terminal.
 - **Order line hooks** (ADR 0037): told of added and split lines, and only while the module is on.
 
 ## Why

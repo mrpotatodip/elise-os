@@ -2,6 +2,7 @@ import type { Effect } from "effect";
 import type { ModuleSyncCommandSchema, QueuedCommand, SyncLineBody } from "@repo/contracts";
 import type { ModuleManifest } from "@repo/core";
 import type { StaffContext, TerminalRef, Tx } from "@repo/db";
+import type { PaymentRefusal } from "@repo/pos";
 import type { Hono } from "hono";
 
 import type { AppDeps } from "#/lib/app-deps";
@@ -43,6 +44,20 @@ export type ApiModule = {
     readonly added: (deps: AppDeps, tx: Tx, added: AddedLines) => Effect.Effect<void, DbError>;
     readonly split: (tx: Tx, terminal: TerminalRef, split: SplitLines) => Effect.Effect<void, DbError>;
   };
+  // -----
+  // The module's part of the terminal copy, under the module's name. Its Zod
+  // shape is in the contracts' wiring file.
+  // -----
+  readonly copy?: (tx: Tx, terminal: TerminalRef) => Effect.Effect<object, DbError>;
+  // -----
+  // Why an order may not be paid, asked for direct payments and for payments
+  // synced from a terminal (ADR 0024).
+  // -----
+  readonly paymentCheck?: (
+    tx: Tx,
+    terminal: TerminalRef,
+    orderId: string,
+  ) => Effect.Effect<PaymentRefusal | null, DbError>;
   readonly actions?: {
     readonly schemas: readonly ModuleSyncCommandSchema[];
     readonly apply: (context: ModuleActionContext, command: QueuedCommand) => Effect.Effect<string[], WriteError>;

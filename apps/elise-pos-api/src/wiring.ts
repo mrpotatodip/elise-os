@@ -6,7 +6,13 @@ import type { ModuleName } from "@repo/modules";
 
 import type { ApiModule } from "#/lib/api-module";
 import golfTerminal, { golfDashboard } from "#/modules/golf";
-import { golfActions, joinRoundLinesSvc, splitRoundLineSvc } from "#/modules/golf/handlers";
+import {
+  golfActions,
+  golfCopySvc,
+  joinRoundLinesSvc,
+  lockerKeyRefusalSvc,
+  splitRoundLineSvc,
+} from "#/modules/golf/handlers";
 
 // -----
 // Where the modules join the API (ADR 0036): the only file outside a module's
@@ -19,6 +25,8 @@ export const API_MODULES = {
     manifest: GOLF_MANIFEST,
     routes: { terminal: golfTerminal, dashboard: golfDashboard },
     lines: { added: joinRoundLinesSvc, split: splitRoundLineSvc },
+    copy: golfCopySvc,
+    paymentCheck: lockerKeyRefusalSvc,
     actions: { schemas: MODULE_CONTRACTS.golf.syncCommands, apply: golfActions },
   },
 } satisfies Record<ModuleName, ApiModule> & Record<keyof typeof MODULE_CONTRACTS, ApiModule>;

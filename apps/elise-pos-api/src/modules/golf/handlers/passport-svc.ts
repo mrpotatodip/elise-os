@@ -5,7 +5,6 @@ import {
   findPassport,
   findTerminalCode,
   insertPassport,
-  isModuleOn,
   listActivePassports,
   listCaddies,
   listClosedPassportOrders,
@@ -119,10 +118,9 @@ export const setCaddieSvc = (
 // -----
 // The golf module's part of the terminal copy.
 // -----
-export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCopy | null, DbError> =>
+export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCopy, DbError> =>
   Effect.gen(function* () {
     const { tenantId, storeId } = terminal;
-    if (!(yield* dbQuery(() => isModuleOn(tx, tenantId, "golf")))) return null;
     const caddies = yield* dbQuery(() => listCaddies(tx, tenantId));
     const rows = yield* dbQuery(() => listActivePassports(tx, tenantId, storeId));
     const closed = yield* dbQuery(() => listClosedPassportOrders(tx, tenantId, storeId));

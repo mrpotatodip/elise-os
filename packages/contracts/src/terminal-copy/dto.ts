@@ -7,7 +7,6 @@ import { CustomerGroupSchema } from "../customer-group/index.ts";
 import { ModifierGroupSchema } from "../modifier-group/index.ts";
 import { OrderGroupSchema, OrderSchema } from "../order/index.ts";
 import { PartyKindSchema } from "../party/index.ts";
-import { GolfCopySchema } from "../passport/index.ts";
 import { PriceListSchema } from "../price-list/index.ts";
 import { PriceRowSchema } from "../price-row/index.ts";
 import { ProductSchema } from "../product/index.ts";
@@ -58,7 +57,7 @@ const CopyStaffSchema = z.object({
   pinVerifier: z.string(),
 });
 
-export const TerminalCopySchema = z.object({
+const POS_COPY_FIELDS = {
   store: StoreSchema,
   catalogue: CatalogueSchema,
   prices: z.object({
@@ -81,10 +80,13 @@ export const TerminalCopySchema = z.object({
   customerGroups: z.array(CustomerGroupSchema),
   customers: z.array(CopyCustomerSchema),
   staff: z.array(CopyStaffSchema),
-  // -----
-  // Null while the golf module is off.
-  // -----
-  golf: GolfCopySchema.nullable().default(null),
-});
+};
 
-export type TerminalCopy = z.infer<typeof TerminalCopySchema>;
+// -----
+// A module's part is a top level key with the module's name (ADR 0036). It is
+// null while the module is off, so its schema takes null and defaults to it.
+// -----
+export const terminalCopySchema = <Parts extends Record<string, z.ZodType>>(moduleParts: Parts) =>
+  z.object({ ...POS_COPY_FIELDS, ...moduleParts });
+
+export type PosTerminalCopy = z.infer<z.ZodObject<typeof POS_COPY_FIELDS>>;

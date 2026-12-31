@@ -63,7 +63,7 @@ A tenant can run with no modules, or with bookings and no POS.
 
 ### Wiring (ADR 0036)
 
-Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them. Built so far: each module's setup, in `packages/db/src/module-wiring.ts`, which tenant creation and the switch-on command run for the modules they turn on; and the API's routes, sync actions and order line hooks, in `apps/elise-pos-api/src/wiring.ts` with their shapes in `packages/contracts/src/wiring/index.ts`.
+Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them. Built so far: each module's setup, in `packages/db/src/module-wiring.ts`, which tenant creation and the switch-on command run for the modules they turn on; and the API's routes, sync actions, order line hooks, terminal copy parts and payment checks, in `apps/elise-pos-api/src/wiring.ts` with their shapes in `packages/contracts/src/wiring/index.ts`.
 
 | Where | What a module connects |
 |---|---|

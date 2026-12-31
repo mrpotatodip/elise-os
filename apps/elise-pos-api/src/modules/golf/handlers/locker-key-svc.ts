@@ -5,7 +5,6 @@ import {
   findLostKeySku,
   findPassport,
   insertLockerKey,
-  isModuleOn,
   listLockerKeys,
   lockOrder,
 } from "@repo/db";
@@ -116,7 +115,7 @@ export const lostKeySkuSvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<stri
 
 // -----
 // Golf's payment check (ADR 0024). A key lent on a passport blocks its linked
-// orders too. A tenant with golf off is never blocked.
+// orders too.
 // -----
 export const lockerKeyRefusalSvc = (
   tx: Tx,
@@ -125,7 +124,6 @@ export const lockerKeyRefusalSvc = (
 ): Effect.Effect<PaymentRefusal | null, DbError> =>
   Effect.gen(function* () {
     const { tenantId } = terminal;
-    if (!(yield* dbQuery(() => isModuleOn(tx, tenantId, "golf")))) return null;
     const chain = yield* listLinkedChainSvc(tx, terminal, orderId);
     const [key] = yield* dbQuery(() => listLockerKeys(tx, tenantId, chain));
     return lockerKeyCheck(key === undefined ? null : { number: key.keyNumber, status: key.status });

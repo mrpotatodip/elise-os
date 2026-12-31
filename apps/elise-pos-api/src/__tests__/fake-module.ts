@@ -39,9 +39,19 @@ dashboard.get("/ping", (c) => c.json({ data: { route: "dashboard" }, error: null
 // -----
 export const lineEvents: string[][] = [];
 
+// -----
+// The orders the fake module refuses payment of.
+// -----
+export const unpayable = new Set<string>();
+
 export const FAKE_MODULE = {
   manifest: { name: "fake", needs: [POS_MANIFEST.name], permissions: [], labels: {} },
   routes: { terminal, dashboard },
+  copy: (_tx, { storeId }) => Effect.succeed({ storeId }),
+  paymentCheck: (_tx, _terminal, orderId) =>
+    Effect.succeed(
+      unpayable.has(orderId) ? { code: "FAKE_UNPAID", message: "The fake module refuses this payment" } : null,
+    ),
   lines: {
     added: (_deps, _tx, { orderId, lineIds }) =>
       Effect.sync(() => {

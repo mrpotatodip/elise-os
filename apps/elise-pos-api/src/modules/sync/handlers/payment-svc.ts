@@ -49,7 +49,7 @@ const shiftFor = (tx: Tx, terminal: TerminalRef, shiftId: string) =>
 // goes as far as the order still takes it. An order a module refuses payment of
 // takes none, and `blocked` names why.
 // -----
-const ordersDue = (tx: Tx, terminal: TerminalRef, { allocations }: SaleBody) =>
+const ordersDue = (modules: AppDeps["modules"], tx: Tx, terminal: TerminalRef, { allocations }: SaleBody) =>
   Effect.gen(function* () {
     const orders = new Map<string, Due>();
     const blocked = new Set<string>();
@@ -57,7 +57,7 @@ const ordersDue = (tx: Tx, terminal: TerminalRef, { allocations }: SaleBody) =>
       const locked = yield* lockOrderCharges(tx, terminal, orderId);
       if (locked === null) continue;
       const { order, total, paid } = locked;
-      const refusal = order.status === "open" ? yield* paymentRefusalSvc(tx, terminal, orderId) : null;
+      const refusal = order.status === "open" ? yield* paymentRefusalSvc(modules, tx, terminal, orderId) : null;
       if (refusal !== null) blocked.add(refusal.code);
       const due = order.status === "open" && refusal === null ? total - paid : null;
       orders.set(orderId, { total, paid, due, holderId: order.customerId });
@@ -121,7 +121,7 @@ const recordSale = (
   Effect.gen(function* () {
     const { tenantId } = terminal;
     const { tendered, change } = yield* checkTender(tender, body);
-    const { orders, blocked } = yield* ordersDue(tx, terminal, body);
+    const { orders, blocked } = yield* ordersDue(deps.modules, tx, terminal, body);
     const { kept, credits } = splitUnallocatable(body.allocations, orders);
     const excess = credits.reduce((sum, credit) => sum + credit.amount, 0);
     const amount = body.amount - excess;

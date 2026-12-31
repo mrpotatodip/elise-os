@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { lineEvents, switchModule, WITH_FAKE } from "./fake-module.ts";
+import { lineEvents, switchModule, unpayable, WITH_FAKE } from "./fake-module.ts";
 import { openTestApp, type TestApp } from "./harness.ts";
 import { type Business, newBusiness, newTill, refused, sent } from "./sync-harness.ts";
 import { send } from "./terminal-harness.ts";
@@ -73,6 +73,70 @@ describe("a module's line hooks", () => {
 
     await switchModule(test, business.tenant.tenantId, "fake", false);
     expect(heard(await sellAndSplit())).toEqual([]);
+  });
+});
+
+describe("a module's part of the terminal copy", () => {
+  it("is under the module's name, and only while the module is on", async () => {
+    const business = await newBusiness(test, "Foxtrot");
+    const till = await newTill(test, business);
+    const headers = await till.signedInHeaders();
+    const download = () => send(test, "GET", "/terminal/copy", undefined, headers);
+    const { storeId } = business.tenant;
+
+    await switchModule(test, business.tenant.tenantId, "fake", true);
+    expect(await download()).toMatchObject({ status: 200, body: { data: { fake: { storeId } } } });
+
+    await switchModule(test, business.tenant.tenantId, "fake", false);
+    expect(await download()).toMatchObject({ status: 200, body: { data: { fake: null, golf: null } } });
+  });
+});
+
+describe("a module's payment check", () => {
+  // -----
+  // An open order of 1000 that the fake module refuses payment of, and an open
+  // shift to take it on.
+  // -----
+  const unpayableOrder = async (name: string) => {
+    const business = await newBusiness(test, name);
+    const till = await newTill(test, business);
+    const [shiftId, orderId] = [till.id(), till.id()];
+    await till.sync(till.openShift(shiftId), till.openOrder(orderId), till.line(orderId));
+    unpayable.add(orderId);
+    await switchModule(test, business.tenant.tenantId, "fake", true);
+    return { business, till, shiftId, orderId };
+  };
+
+  const payNow = async (till: Till, shiftId: string, orderId: string) => {
+    const allocations = [{ orderId, kind: "charge", amount: 1000, version: 2 }];
+    const { body } = LineSchema.parse(till.sale(shiftId, orderId, 1000, { allocations }));
+    return send(test, "POST", "/terminal/payments", body, await till.signedInHeaders());
+  };
+
+  it("refuses a direct payment with its message, only while the module is on", async () => {
+    const { business, till, shiftId, orderId } = await unpayableOrder("Golfer");
+
+    expect(await payNow(till, shiftId, orderId)).toMatchObject({
+      status: 409,
+      body: { error: { code: "FAKE_UNPAID", message: "The fake module refuses this payment" } },
+    });
+
+    await switchModule(test, business.tenant.tenantId, "fake", false);
+    expect(await payNow(till, shiftId, orderId)).toMatchObject({ status: 201 });
+    expect(await till.read(orderId)).toMatchObject({ status: "paid" });
+  });
+
+  it("keeps a payment synced from a terminal off the order, only while the module is on", async () => {
+    const { business, till, shiftId, orderId } = await unpayableOrder("Hotel");
+    const held = till.sale(shiftId, orderId, 1000);
+
+    expect(await till.sync(held)).toEqual([sent(held, ["FAKE_UNPAID", "PAYMENT_UNALLOCATED"])]);
+    expect(await till.read(orderId)).toMatchObject({ status: "open" });
+
+    await switchModule(test, business.tenant.tenantId, "fake", false);
+    const taken = till.sale(shiftId, orderId, 1000);
+    expect(await till.sync(taken)).toEqual([sent(taken)]);
+    expect(await till.read(orderId)).toMatchObject({ status: "paid" });
   });
 });
 

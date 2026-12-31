@@ -1,5 +1,5 @@
 {
-  "name": "elise-pos-api",
+  "name": "elise-os-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-09-15",
   // better-auth and node-postgres use Node's APIs.

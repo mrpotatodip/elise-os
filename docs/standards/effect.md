@@ -1,6 +1,6 @@
 # Effect
 
-**Covers:** any file that builds or runs an `Effect`, and `apps/elise-pos-api/src/lib/effect-runner.ts`, which holds the shared error tags and the runner.
+**Covers:** any file that builds or runs an `Effect`, and `apps/elise-os-api/src/lib/effect-runner.ts`, which holds the shared error tags and the runner.
 
 **Doesn't cover:** code that doesn't import `effect`, such as `@repo/db`, the core and the modules. It follows its own scope.
 

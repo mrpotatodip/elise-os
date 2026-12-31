@@ -75,7 +75,7 @@ Only the module root has a barrel. Inside the module, import a file by its relat
 
 ## 3. React: Calling the API
 
-**3.1 `[House]` The browser calls its own origin under `/api`,** which the Worker forwards to the POS API over a service binding. The calls live in the module's `api/` folder and go through `apiClient()` (`src/lib/api-client.ts`). Components and hooks never call `fetch`. The terminal has no server function: it must open and queue with no connection, its device credential lives on the device, and the API answers no other origin.
+**3.1 `[House]` The browser calls its own origin under `/api`,** which the Worker forwards to the elise-os API over a service binding. The calls live in the module's `api/` folder and go through `apiClient()` (`src/lib/api-client.ts`). Components and hooks never call `fetch`. The terminal has no server function: it must open and queue with no connection, its device credential lives on the device, and the API answers no other origin.
 
 **3.2 `[House]` Every request body and answer is a schema of `@repo/contracts`.** Parse the body with it before sending; `apiClient()` parses the answer, and one outside the contract is a failure. No Hono RPC client (`hc`).
 

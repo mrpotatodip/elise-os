@@ -6,14 +6,14 @@ The dashboard is at `/dashboard`: a staff member with a login signs in, picks a 
 
 ## Local development
 
-The app reaches the POS API over the `API` service binding, so run both:
+The app reaches the elise-os API over the `API` service binding, so run both:
 
 ```bash
-pnpm --filter elise-pos-api dev
+pnpm --filter elise-os-api dev
 pnpm --filter elise-os-web dev
 ```
 
-Each `dev` script sets `CLOUDFLARE_DEV_REGISTRY_PATH` to `.wrangler/dev-registry` at the repo root. Without it, `vite dev` and `wrangler dev` look for running Workers in different places, and the app answers that `elise-pos-api` is not found. A Worker started another way needs the same variable.
+Each `dev` script sets `CLOUDFLARE_DEV_REGISTRY_PATH` to `.wrangler/dev-registry` at the repo root. Without it, `vite dev` and `wrangler dev` look for running Workers in different places, and the app answers that `elise-os-api` is not found. A Worker started another way needs the same variable.
 
 The app is on `http://localhost:3000`, which is the API's `WEB_URL`: dashboard sign-out is refused from any other origin. The app also refuses a dashboard write from any other origin. A manager makes a pairing code on the dashboard's Terminals screen.
 

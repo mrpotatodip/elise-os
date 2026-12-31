@@ -5,7 +5,7 @@ elise-os is a business platform that grows by modules. The core holds what every
 ## 1. Layers
 
 ```
-apps/elise-pos-api  the POS API: Hono on Workers, Effect 4, better-auth. Supplies the clock, IDs and I/O
+apps/elise-os-api   the API: Hono on Workers, Effect 4, better-auth. Supplies the clock, IDs and I/O
 apps/elise-os-web   TanStack Start on Workers: dashboard and the offline-first terminal
   ↓ use
 @repo/contracts     Zod shapes shared by API and web
@@ -63,7 +63,7 @@ A tenant can run with no modules, or with bookings and no POS.
 
 ### Wiring (ADR 0036)
 
-Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them: `packages/db/src/module-wiring.ts`, `packages/contracts/src/wiring/index.ts`, `apps/elise-pos-api/src/wiring.ts` and `apps/elise-os-web/src/wiring.ts`. Lint refuses an import of a higher module anywhere else (`docs/standards/core-and-modules.md` 2.6, which also says how to add a module). Tenant creation and the switch-on command run each module's setup, and the switch-off command runs its check for unfinished work.
+Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them: `packages/db/src/module-wiring.ts`, `packages/contracts/src/wiring/index.ts`, `apps/elise-os-api/src/wiring.ts` and `apps/elise-os-web/src/wiring.ts`. Lint refuses an import of a higher module anywhere else (`docs/standards/core-and-modules.md` 2.6, which also says how to add a module). Tenant creation and the switch-on command run each module's setup, and the switch-off command runs its check for unfinished work.
 
 | Where | What a module connects |
 |---|---|
@@ -75,7 +75,7 @@ Shared code and lower modules never name a higher module. Each app, `@repo/contr
 
 ### Switching a module on or off (ADR 0036)
 
-Only we do this, by a developer command (`switch-module`, in `apps/elise-pos-api/README.md`) or as a superuser on the dashboard's Modules screen (ADR 0038). The audit log records it.
+Only we do this, by a developer command (`switch-module`, in `apps/elise-os-api/README.md`) or as a superuser on the dashboard's Modules screen (ADR 0038). The audit log records it.
 
 | | Refused when | Then |
 |---|---|---|
@@ -90,7 +90,6 @@ The server cannot see actions still queued on an offline terminal. They become r
 
 ## 4. Open questions
 
-- **The API's name:** every module shares `apps/elise-pos-api` (ADR 0036). Rename it to `elise-os-api` in its own change.
 - **Card terminals and receipt printers from a tablet browser** (ADR 0004, Costs). Decide before building receipts.
 - **House accounts and store credit** sit in the POS design today. If invoicing or bookings need them too, they move to the core or to their own module. Decide when the second module that needs them is designed.
 - **Resources** (tee slots, tables, chairs) are a POS extension point today. A bookings module would own them, with the POS reading bookings.

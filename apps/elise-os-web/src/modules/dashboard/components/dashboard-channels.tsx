@@ -23,11 +23,7 @@ export function DashboardChannels() {
     <>
       <DashboardBreadcrumb parent="Price lists" to="/dashboard/price-lists" current="Channels" />
       <DashboardPageHeader title="Channels" description="How something is sold, which a price can depend on.">
-        {mayEdit ? (
-          <Button size="compact" onClick={() => setAdding(true)}>
-            Add channel
-          </Button>
-        ) : null}
+        {mayEdit ? <Button onClick={() => setAdding(true)}>Add channel</Button> : null}
       </DashboardPageHeader>
       <Card>
         {channels.data === undefined ? (

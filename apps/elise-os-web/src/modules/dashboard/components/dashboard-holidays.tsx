@@ -52,11 +52,7 @@ function StoreHolidays({ storeId }: { readonly storeId: string }) {
   return (
     <>
       <DashboardPageHeader title={TITLE} description="Holiday price lists apply at this store on these dates.">
-        {mayEdit ? (
-          <Button size="compact" onClick={() => setOpen("new")}>
-            Add holiday
-          </Button>
-        ) : null}
+        {mayEdit ? <Button onClick={() => setOpen("new")}>Add holiday</Button> : null}
       </DashboardPageHeader>
       {setHoliday.error === null ? null : <Alert>{dashboardProblem(setHoliday.error)}</Alert>}
       <Card>

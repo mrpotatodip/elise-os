@@ -69,11 +69,11 @@ export function DashboardFormDialog(props: DashboardFormDialogProps) {
           ) : null}
           <DialogFooter>
             {cancel === null ? null : (
-              <Button type="button" variant="ghost" size="compact" onClick={onClose}>
+              <Button type="button" variant="ghost" onClick={onClose}>
                 {cancel}
               </Button>
             )}
-            <Button type="submit" size="compact" variant={destructive ? "destructive" : "primary"} disabled={pending}>
+            <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={pending}>
               {pending ? "Please wait…" : action}
             </Button>
           </DialogFooter>

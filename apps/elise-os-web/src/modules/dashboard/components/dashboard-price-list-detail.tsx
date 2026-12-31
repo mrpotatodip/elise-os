@@ -58,11 +58,7 @@ export function DashboardPriceListDetail({ priceListId }: DashboardPriceListDeta
             : `Applies: ${listWhen(list)}. A price is never edited: add a new one from a date.`
         }
       >
-        {mayEdit ? (
-          <Button size="compact" onClick={() => setAdding(true)}>
-            Add price
-          </Button>
-        ) : null}
+        {mayEdit ? <Button onClick={() => setAdding(true)}>Add price</Button> : null}
       </DashboardPageHeader>
       <Card>
         {rows.data === undefined ? (

@@ -76,7 +76,7 @@ export function DashboardInvitePassword({ pending, error, onSubmit }: DashboardI
         </form.Field>
       ))}
       {error === null ? null : <Alert>{dashboardProblem(error)}</Alert>}
-      <Button type="submit" size="large" className="w-full" disabled={pending}>
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending ? "Please wait…" : "Set password"}
       </Button>
     </form>

@@ -27,9 +27,7 @@ export function DashboardRoles() {
   return (
     <>
       <DashboardPageHeader title="Permission roles" description="What the staff with a role may do.">
-        <Button size="compact" onClick={() => setOpen("new")}>
-          Add role
-        </Button>
+        <Button onClick={() => setOpen("new")}>Add role</Button>
       </DashboardPageHeader>
       <Card>
         {roles.data === undefined ? (
@@ -52,12 +50,7 @@ export function DashboardRoles() {
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right">
                     {role.permissions.every((permission) => held.includes(permission)) ? (
-                      <Button
-                        size="compact"
-                        variant="ghost"
-                        className="after:absolute after:inset-0"
-                        onClick={() => setOpen(role)}
-                      >
+                      <Button variant="ghost" className="after:absolute after:inset-0" onClick={() => setOpen(role)}>
                         Edit
                       </Button>
                     ) : (

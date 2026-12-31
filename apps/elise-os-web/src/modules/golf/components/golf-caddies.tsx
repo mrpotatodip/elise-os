@@ -44,9 +44,7 @@ export function GolfCaddies({ send }: GolfCaddiesProps) {
   return (
     <>
       <DashboardPageHeader title="Caddies" description="Staff pick a round's caddie from the active ones.">
-        <Button size="compact" onClick={() => setOpen("new")}>
-          Add caddie
-        </Button>
+        <Button onClick={() => setOpen("new")}>Add caddie</Button>
       </DashboardPageHeader>
       {changeCaddie.error === null || ending !== undefined ? null : (
         <Alert>{dashboardProblem(changeCaddie.error)}</Alert>

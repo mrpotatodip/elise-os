@@ -23,11 +23,7 @@ export function DashboardModifierGroups() {
     <>
       <DashboardBreadcrumb parent="Catalogue" to="/dashboard/catalogue" current="Modifiers" />
       <DashboardPageHeader title="Modifiers" description="Options staff pick when they sell a product.">
-        {mayEdit ? (
-          <Button size="compact" onClick={() => setAdding(true)}>
-            Add group
-          </Button>
-        ) : null}
+        {mayEdit ? <Button onClick={() => setAdding(true)}>Add group</Button> : null}
       </DashboardPageHeader>
       <Card>
         {groups.data === undefined ? (

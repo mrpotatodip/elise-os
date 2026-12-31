@@ -117,20 +117,17 @@ function Loaded({ product, addingSku = false, onAddingSkuDone }: LoadedProps) {
         {archived ? <Badge variant="warning">Archived</Badge> : null}
         {mayEdit ? (
           <>
-            <Button size="compact" variant="secondary" onClick={() => setEditing(true)}>
+            <Button variant="outline" onClick={() => setEditing(true)}>
               Edit
             </Button>
             <Button
-              size="compact"
-              variant="secondary"
+              variant="outline"
               disabled={updateProduct.isPending}
               onClick={() => (archived ? setProductArchived(false, false) : setArchiving("product"))}
             >
               {archived ? "Unarchive" : "Archive"}
             </Button>
-            <Button size="compact" onClick={() => setSkuOpen("new")}>
-              Add SKU
-            </Button>
+            <Button onClick={() => setSkuOpen("new")}>Add SKU</Button>
           </>
         ) : null}
       </DashboardPageHeader>
@@ -179,7 +176,7 @@ function Loaded({ product, addingSku = false, onAddingSkuDone }: LoadedProps) {
                         <span className="relative z-10 inline-flex items-center gap-2">
                           <Badge variant="warning">No price</Badge>
                           {mayPrice && !sku.archived ? (
-                            <Button size="compact" variant="secondary" onClick={() => setPricing(sku)}>
+                            <Button variant="outline" onClick={() => setPricing(sku)}>
                               Set price
                             </Button>
                           ) : null}

@@ -45,7 +45,6 @@ export function DashboardTenantModules() {
                       <TableCell key={module}>
                         <span className="mr-3">{enabled ? "On" : "Off"}</span>
                         <Button
-                          size="compact"
                           variant="ghost"
                           aria-label={`Switch ${module} ${on ? "on" : "off"} for ${tenant.name}`}
                           onClick={() => setAsked({ tenant, module, on })}

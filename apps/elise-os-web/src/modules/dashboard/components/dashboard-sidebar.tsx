@@ -71,7 +71,7 @@ export function DashboardSidebar({
           <Tooltip label={`${collapsed ? "Expand" : "Collapse"} sidebar (Ctrl B)`} side="right">
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               aria-expanded={!collapsed}
               onClick={onToggle}
@@ -127,20 +127,14 @@ export function DashboardSidebar({
           ? null
           : hinted(
               "Switch tenant",
-              <Button
-                variant="ghost"
-                size="compact"
-                aria-label="Switch tenant"
-                className={action}
-                onClick={onSwitchTenant}
-              >
+              <Button variant="ghost" aria-label="Switch tenant" className={action} onClick={onSwitchTenant}>
                 <Repeat className="size-[18px] shrink-0" />
                 {collapsed ? null : "Switch tenant"}
               </Button>,
             )}
         {hinted(
           "Sign out",
-          <Button variant="ghost" size="compact" aria-label="Sign out" className={action} onClick={onSignOut}>
+          <Button variant="ghost" aria-label="Sign out" className={action} onClick={onSignOut}>
             <LogOut className="size-[18px] shrink-0" />
             {collapsed ? null : "Sign out"}
           </Button>,

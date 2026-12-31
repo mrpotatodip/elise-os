@@ -59,9 +59,7 @@ export function GolfChargeTypes({ send }: GolfChargeTypesProps) {
         title="Golf charges"
         description="Which SKUs are golf fees or the lost-key charge. Only one SKU is the lost-key charge."
       >
-        <Button size="compact" onClick={() => setSetting("any")}>
-          Set golf charge
-        </Button>
+        <Button onClick={() => setSetting("any")}>Set golf charge</Button>
       </DashboardPageHeader>
       {setChargeType.error === null || setting !== undefined || clearing !== undefined ? null : (
         <Alert>{dashboardProblem(setChargeType.error)}</Alert>
@@ -105,7 +103,6 @@ export function GolfChargeTypes({ send }: GolfChargeTypesProps) {
                                   </Link>
                                 )}
                                 <Button
-                                  size="compact"
                                   variant="ghost"
                                   aria-label={`Clear ${nameOf(skuId)}`}
                                   onClick={() => setClearing({ skuId, chargeType: charge })}
@@ -120,8 +117,7 @@ export function GolfChargeTypes({ send }: GolfChargeTypesProps) {
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
-                        size="compact"
-                        variant="secondary"
+                        variant="outline"
                         aria-label={`Add a SKU to ${GOLF_CHARGE_LABELS[charge]}`}
                         className="whitespace-nowrap"
                         onClick={() => setSetting(charge)}

@@ -55,11 +55,7 @@ export function DashboardPriceLists() {
       <DashboardPageHeader title="Price lists" description="The higher priority wins when two lists apply.">
         <DashboardPageLink to="/dashboard/price-lists/channels">Channels</DashboardPageLink>
         <DashboardPageLink to="/dashboard/price-lists/check">Price check</DashboardPageLink>
-        {mayEdit ? (
-          <Button size="compact" onClick={() => setOpen("new")}>
-            Add price list
-          </Button>
-        ) : null}
+        {mayEdit ? <Button onClick={() => setOpen("new")}>Add price list</Button> : null}
       </DashboardPageHeader>
       <Card>
         {lists.data === undefined ? (

@@ -40,7 +40,7 @@ function DashboardGate({ wired, children }: { readonly wired: DashboardModules; 
         {me.error === null ? null : (
           <>
             <Alert>{dashboardProblem(me.error)}</Alert>
-            <Button size="large" onClick={() => void me.refetch()}>
+            <Button size="lg" onClick={() => void me.refetch()}>
               Try again
             </Button>
           </>

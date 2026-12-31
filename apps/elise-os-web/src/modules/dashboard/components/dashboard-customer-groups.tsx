@@ -29,11 +29,7 @@ export function DashboardCustomerGroups() {
         title="Customer groups"
         description="Prices can depend on a group. A customer with none takes the default."
       >
-        {mayManage ? (
-          <Button size="compact" onClick={() => setAdding(true)}>
-            Add group
-          </Button>
-        ) : null}
+        {mayManage ? <Button onClick={() => setAdding(true)}>Add group</Button> : null}
       </DashboardPageHeader>
       {makeDefaultGroup.error === null ? null : <Alert>{dashboardProblem(makeDefaultGroup.error)}</Alert>}
       <Card>
@@ -59,7 +55,6 @@ export function DashboardCustomerGroups() {
                     {group.isDefault ? <Badge>Default</Badge> : null}
                     {!group.isDefault && mayManage ? (
                       <Button
-                        size="compact"
                         variant="ghost"
                         disabled={makeDefaultGroup.isPending}
                         onClick={() => makeDefaultGroup.mutate(group.id)}

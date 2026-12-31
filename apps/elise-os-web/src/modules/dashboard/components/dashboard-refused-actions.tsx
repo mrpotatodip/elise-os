@@ -139,7 +139,7 @@ function ActionCard({ action, timeZone, onResolve }: ActionCardProps) {
             </Badge>
           ))}
           {resolution === null ? (
-            <Button size="compact" variant="secondary" onClick={onResolve}>
+            <Button variant="outline" onClick={onResolve}>
               Resolve
             </Button>
           ) : null}

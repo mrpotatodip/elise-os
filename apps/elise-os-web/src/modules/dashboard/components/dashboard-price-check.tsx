@@ -131,7 +131,7 @@ export function DashboardPriceCheck() {
               />
             )}
           </form.Field>
-          <Button type="submit" size="compact" className="col-span-full justify-self-start">
+          <Button type="submit" className="col-span-full justify-self-start">
             Check price
           </Button>
         </form>

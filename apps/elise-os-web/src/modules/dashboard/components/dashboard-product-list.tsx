@@ -53,7 +53,7 @@ export function DashboardProductList() {
           <>
             <Badge variant="warning">No price</Badge>
             {mayPrice && listId !== undefined ? (
-              <Button size="compact" variant="secondary" className="relative z-10" onClick={() => setPricing(first.id)}>
+              <Button variant="outline" className="relative z-10" onClick={() => setPricing(first.id)}>
                 Set price
               </Button>
             ) : null}
@@ -69,11 +69,7 @@ export function DashboardProductList() {
       <DashboardPageHeader title="Catalogue" description="Products and the SKUs the register sells.">
         <DashboardPageLink to="/dashboard/catalogue/setup">Categories and tax classes</DashboardPageLink>
         <DashboardPageLink to="/dashboard/catalogue/modifiers">Modifiers</DashboardPageLink>
-        {mayEdit ? (
-          <Button size="compact" onClick={() => setAdding(true)}>
-            Add product
-          </Button>
-        ) : null}
+        {mayEdit ? <Button onClick={() => setAdding(true)}>Add product</Button> : null}
       </DashboardPageHeader>
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">

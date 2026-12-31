@@ -28,7 +28,7 @@ export function DashboardCatalogueSetup() {
           <div className="flex items-center justify-between gap-3 border-b px-5 py-3">
             <h2 className="text-sm font-semibold">Categories</h2>
             {mayEdit ? (
-              <Button size="compact" variant="secondary" onClick={() => setAdding("category")}>
+              <Button variant="outline" onClick={() => setAdding("category")}>
                 Add category
               </Button>
             ) : null}
@@ -49,7 +49,7 @@ export function DashboardCatalogueSetup() {
           <div className="flex items-center justify-between gap-3 border-b px-5 py-3">
             <h2 className="text-sm font-semibold">Tax classes</h2>
             {mayEdit ? (
-              <Button size="compact" variant="secondary" onClick={() => setAdding("tax-class")}>
+              <Button variant="outline" onClick={() => setAdding("tax-class")}>
                 Add tax class
               </Button>
             ) : null}

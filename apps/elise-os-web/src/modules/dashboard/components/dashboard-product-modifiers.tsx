@@ -63,7 +63,6 @@ export function DashboardProductModifiers({ productId, offeredIds }: DashboardPr
             ))}
           </Select>
           <Button
-            size="compact"
             disabled={groupId === "" || offerModifierGroup.isPending}
             onClick={() =>
               offerModifierGroup.mutate(

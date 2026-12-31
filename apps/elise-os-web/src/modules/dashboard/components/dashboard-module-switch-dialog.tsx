@@ -68,7 +68,7 @@ export function DashboardModuleSwitchDialog({ tenant, module, on, onClose }: Das
             )}
             {setModule.error === null ? null : <Alert>{dashboardProblem(setModule.error)}</Alert>}
             <div className="flex justify-end gap-3">
-              <Button variant="secondary" onClick={onClose}>
+              <Button variant="outline" onClick={onClose}>
                 Cancel
               </Button>
               <Button type="submit" disabled={setModule.isPending}>

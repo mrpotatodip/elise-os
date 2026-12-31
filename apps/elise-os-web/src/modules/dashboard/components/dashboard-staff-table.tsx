@@ -83,7 +83,7 @@ export function DashboardStaffTable(props: DashboardStaffTableProps) {
               {each.status === "ended" ? null : (
                 <div className="relative z-10 flex items-center justify-end gap-2">
                   {each.pinLocked ? (
-                    <Button size="compact" disabled={unlocking} onClick={() => onUnlock(each.id)}>
+                    <Button disabled={unlocking} onClick={() => onUnlock(each.id)}>
                       Unlock
                     </Button>
                   ) : null}

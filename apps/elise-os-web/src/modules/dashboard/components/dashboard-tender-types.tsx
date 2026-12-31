@@ -23,11 +23,7 @@ export function DashboardTenderTypes() {
   return (
     <>
       <DashboardPageHeader title="Tender types" description="The ways the till takes payment.">
-        {mayEdit ? (
-          <Button size="compact" onClick={() => setAdding(true)}>
-            Add tender type
-          </Button>
-        ) : null}
+        {mayEdit ? <Button onClick={() => setAdding(true)}>Add tender type</Button> : null}
       </DashboardPageHeader>
       <Card>
         {tenders.data === undefined ? (

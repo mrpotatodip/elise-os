@@ -9,11 +9,11 @@ export type DashboardPageLinkProps = {
 };
 
 // -----
-// A link to a neighbouring page, drawn as a secondary button.
+// A link to a neighbouring page, drawn as an outline button.
 // -----
 export function DashboardPageLink({ to, children }: DashboardPageLinkProps) {
   return (
-    <Link to={to} className={buttonVariants({ variant: "secondary", size: "compact" })}>
+    <Link to={to} className={buttonVariants({ variant: "outline" })}>
       {children}
     </Link>
   );

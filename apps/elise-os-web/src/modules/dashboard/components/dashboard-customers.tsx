@@ -28,9 +28,7 @@ export function DashboardCustomers() {
     <>
       <DashboardPageHeader title="Customers" description="People and organisations that buy from you.">
         <DashboardPageLink to="/dashboard/customers/groups">Customer groups</DashboardPageLink>
-        <Button size="compact" onClick={() => setAdding(true)}>
-          Add customer
-        </Button>
+        <Button onClick={() => setAdding(true)}>Add customer</Button>
       </DashboardPageHeader>
       <Card>
         <div className="flex justify-end border-b px-5 py-3">
@@ -85,12 +83,11 @@ export function DashboardCustomers() {
                 {shown === 0 ? "0" : `${before + 1}–${before + shown}`} of {customers.data.total}
               </span>
               <div className="flex gap-2">
-                <Button size="compact" variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>
+                <Button variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>
                   Previous
                 </Button>
                 <Button
-                  size="compact"
-                  variant="secondary"
+                  variant="outline"
                   disabled={before + shown >= customers.data.total}
                   onClick={() => setPage(page + 1)}
                 >

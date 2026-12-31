@@ -24,7 +24,7 @@ export function DashboardStorePicker({ stores, error, selected, onSelect, onRetr
         <p role="alert" className="text-sm text-status-danger">
           {dashboardProblem(error)}
         </p>
-        <Button variant="secondary" size="compact" onClick={onRetry}>
+        <Button variant="outline" onClick={onRetry}>
           Try again
         </Button>
       </div>

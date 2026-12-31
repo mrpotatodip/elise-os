@@ -18,8 +18,7 @@ export function DashboardToast({ toasts }: DashboardToastProps) {
           {message.text}
           {undo === undefined ? null : (
             <Button
-              size="compact"
-              variant="secondary"
+              variant="outline"
               onClick={() => {
                 toasts.dismiss();
                 undo();

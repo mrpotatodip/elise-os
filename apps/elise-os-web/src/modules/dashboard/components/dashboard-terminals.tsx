@@ -35,9 +35,7 @@ function StoreTerminals({ store }: { readonly store: StoreListItem }) {
   return (
     <>
       <DashboardPageHeader title="Terminals" description={`The tablets that sell at ${store.name}.`}>
-        <Button size="compact" onClick={() => setAdding(true)}>
-          Add terminal
-        </Button>
+        <Button onClick={() => setAdding(true)}>Add terminal</Button>
       </DashboardPageHeader>
       <Card>
         {terminals.data === undefined ? (
@@ -62,7 +60,7 @@ function StoreTerminals({ store }: { readonly store: StoreListItem }) {
                   </TableCell>
                   <TableCell className="text-right">
                     {terminal.status === "revoked" ? null : (
-                      <Button size="compact" variant="ghost" onClick={() => setRevoking(terminal)}>
+                      <Button variant="ghost" onClick={() => setRevoking(terminal)}>
                         Revoke
                       </Button>
                     )}

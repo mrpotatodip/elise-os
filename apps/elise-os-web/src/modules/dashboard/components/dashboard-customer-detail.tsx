@@ -96,12 +96,11 @@ export function DashboardCustomerDetail({ partyId }: DashboardCustomerDetailProp
       <DashboardBreadcrumb parent="Customers" to="/dashboard/customers" current={name} />
       <DashboardPageHeader title={name} description={person ? "Person" : "Organisation"}>
         {archived ? <Badge variant="warning">Archived</Badge> : null}
-        <Button size="compact" variant="secondary" onClick={() => setTask("details")}>
+        <Button variant="outline" onClick={() => setTask("details")}>
           Edit
         </Button>
         <Button
-          size="compact"
-          variant="secondary"
+          variant="outline"
           disabled={updateCustomer.isPending}
           onClick={() => (archived ? setArchived(false, false) : setArchiving(true))}
         >
@@ -140,7 +139,7 @@ export function DashboardCustomerDetail({ partyId }: DashboardCustomerDetailProp
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <span>Not recorded yet:</span>
           {empty.map((section) => (
-            <Button key={section.title} size="compact" variant="secondary" onClick={() => setTask(section.task)}>
+            <Button key={section.title} variant="outline" onClick={() => setTask(section.task)}>
               {section.action}
             </Button>
           ))}

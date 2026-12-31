@@ -25,8 +25,8 @@ export function DashboardTenantPick({ me, onPicked }: DashboardTenantPickProps) 
         {me.tenants.map((tenant) => (
           <li key={tenant.id}>
             <Button
-              variant="secondary"
-              size="large"
+              variant="outline"
+              size="lg"
               className="w-full justify-start"
               disabled={selectTenant.isPending}
               onClick={() => selectTenant.mutate(tenant.id, { onSuccess: onPicked })}
@@ -37,7 +37,7 @@ export function DashboardTenantPick({ me, onPicked }: DashboardTenantPickProps) 
         ))}
       </ul>
       {failed === null ? null : <Alert>{dashboardProblem(failed)}</Alert>}
-      <Button variant="ghost" size="compact" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+      <Button variant="ghost" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
         Sign out
       </Button>
     </DashboardAuthPage>

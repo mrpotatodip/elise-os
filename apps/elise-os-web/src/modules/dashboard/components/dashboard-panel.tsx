@@ -4,7 +4,7 @@ import { buttonVariants } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { cn } from "#/lib/cn";
 
-export const DASHBOARD_PANEL_LINK = cn(buttonVariants({ variant: "secondary", size: "compact" }));
+export const DASHBOARD_PANEL_LINK = cn(buttonVariants({ variant: "outline" }));
 export const DASHBOARD_PANEL_ROW =
   "flex items-center justify-between gap-4 px-5 py-3 hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 

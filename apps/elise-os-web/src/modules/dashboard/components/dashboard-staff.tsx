@@ -29,11 +29,7 @@ export function DashboardStaff() {
   const { unlockStaffPin } = useDashboardStaffActions();
   const [open, setOpen] = useState<Open>();
   const close = () => setOpen(undefined);
-  const add = (
-    <Button size="compact" onClick={() => setOpen({ task: "add" })}>
-      Add staff
-    </Button>
-  );
+  const add = <Button onClick={() => setOpen({ task: "add" })}>Add staff</Button>;
 
   return (
     <>

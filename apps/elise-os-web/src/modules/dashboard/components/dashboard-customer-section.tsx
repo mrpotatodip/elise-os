@@ -15,7 +15,7 @@ export function DashboardCustomerSection(props: DashboardCustomerSectionProps) {
     <Card>
       <div className="flex items-center justify-between gap-3 border-b px-5 py-3">
         <h2 className="text-sm font-semibold">{title}</h2>
-        <Button size="compact" variant="ghost" onClick={onAdd}>
+        <Button variant="ghost" onClick={onAdd}>
           {action}
         </Button>
       </div>

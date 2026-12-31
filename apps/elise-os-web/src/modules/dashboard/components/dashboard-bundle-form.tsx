@@ -98,20 +98,14 @@ export function DashboardBundleForm({ skuId, onCancel }: DashboardBundleFormProp
                   )}
                 </form.Field>
                 {components.state.value.length > 1 ? (
-                  <Button
-                    size="compact"
-                    variant="ghost"
-                    className="justify-self-start"
-                    onClick={() => components.removeValue(index)}
-                  >
+                  <Button variant="ghost" className="justify-self-start" onClick={() => components.removeValue(index)}>
                     Remove
                   </Button>
                 ) : null}
               </div>
             ))}
             <Button
-              size="compact"
-              variant="secondary"
+              variant="outline"
               className="justify-self-start"
               onClick={() => components.pushValue(NEW_COMPONENT)}
             >
@@ -133,11 +127,11 @@ export function DashboardBundleForm({ skuId, onCancel }: DashboardBundleFormProp
       {addBundle.error === null ? null : <Alert>{dashboardProblem(addBundle.error)}</Alert>}
       <div className="flex justify-end gap-2">
         {onCancel === undefined ? null : (
-          <Button type="button" variant="ghost" size="compact" onClick={onCancel}>
+          <Button type="button" variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
         )}
-        <Button type="submit" size="compact" disabled={addBundle.isPending}>
+        <Button type="submit" disabled={addBundle.isPending}>
           {addBundle.isPending ? "Please wait…" : "Save bundle for good"}
         </Button>
       </div>

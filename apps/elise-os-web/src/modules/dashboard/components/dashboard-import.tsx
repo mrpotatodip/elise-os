@@ -96,7 +96,7 @@ export function DashboardImport() {
                 <a
                   href={templateHref(KINDS[kind].template)}
                   download={`${kind}-template.csv`}
-                  className={buttonVariants({ variant: "secondary", size: "compact" })}
+                  className={buttonVariants({ variant: "outline" })}
                 >
                   Download template
                 </a>
@@ -140,12 +140,12 @@ export function DashboardImport() {
           </form.Field>
           {error === null ? null : <Alert>{dashboardProblem(error)}</Alert>}
           <div className="flex flex-wrap gap-3">
-            <Button type="submit" size="large" variant="secondary" disabled={preview.isPending}>
+            <Button type="submit" size="lg" variant="outline" disabled={preview.isPending}>
               {preview.isPending ? "Please wait…" : "Preview"}
             </Button>
             {preview.data === undefined || apply.data !== undefined ? null : (
               <Button
-                size="large"
+                size="lg"
                 disabled={!mayApply || apply.isPending}
                 onClick={() => apply.mutate(toBody(form.state.values))}
               >

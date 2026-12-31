@@ -39,9 +39,7 @@ function GolfStoreOutlets({ send, storeId }: GolfOutletsProps & { readonly store
         title={TITLE}
         description="The terminals that make up each place that sells, such as a tee house."
       >
-        <Button size="compact" onClick={() => setAdding(true)}>
-          Add outlet
-        </Button>
+        <Button onClick={() => setAdding(true)}>Add outlet</Button>
       </DashboardPageHeader>
       {assignTerminal.error === null ? null : <Alert>{assignTerminal.error.message}</Alert>}
       {read.data === undefined ? (

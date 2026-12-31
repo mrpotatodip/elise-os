@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 
-import { type AppDeps, type Bindings, depsFromEnv } from "#/lib/app-deps";
+import type { ApiModule } from "#/lib/api-module";
+import { type Bindings, depsFromEnv, type EnvDeps } from "#/lib/app-deps";
 import { AppError, NotFoundError } from "#/lib/errors";
 import { requireModule, requireTerminalModule } from "#/lib/require-module";
 import { requirePermission } from "#/lib/require-permission";
@@ -12,7 +13,6 @@ import catalogue from "#/modules/catalogue";
 import customerGroups from "#/modules/customer-groups";
 import customers, { tillCustomers } from "#/modules/customers";
 import dailySummary from "#/modules/daily-summary";
-import golf, { golfDashboard } from "#/modules/golf";
 import imports from "#/modules/imports";
 import invites from "#/modules/invites";
 import me from "#/modules/me";
@@ -25,12 +25,13 @@ import prices from "#/modules/prices";
 import shifts, { shiftReports } from "#/modules/shifts";
 import staff from "#/modules/staff";
 import stores from "#/modules/stores";
-import sync, { syncActions } from "#/modules/sync";
+import { syncActions, syncRoutes } from "#/modules/sync";
 import tenderTypes, { tillTenderTypes } from "#/modules/tender-types";
 import terminalCopy from "#/modules/terminal-copy";
 import terminalSessions from "#/modules/terminal-sessions";
 import terminals from "#/modules/terminals";
 import type { AppEnv } from "#/types/app-env";
+import { API_MODULES } from "#/wiring";
 
 // -----
 // Every JSON response is the envelope: `{ data, error: null }` on success and
@@ -38,11 +39,14 @@ import type { AppEnv } from "#/types/app-env";
 // that is not an AppError answers 500 without its message, which may hold
 // internals.
 // -----
-export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) => {
+export const buildApp = (
+  resolveDeps: (env: Bindings) => EnvDeps = depsFromEnv,
+  modules: readonly ApiModule[] = Object.values(API_MODULES),
+) => {
   const app = new Hono<AppEnv>();
 
   app.use("*", async (c, next) => {
-    c.set("deps", resolveDeps(c.env));
+    c.set("deps", Object.assign(resolveDeps(c.env), { modules }));
     await next();
   });
 
@@ -82,12 +86,9 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/terminal/customers", tillCustomers);
   app.use("/terminal/tender-types/*", terminalStaff, requireModule("pos"));
   app.route("/terminal", tillTenderTypes);
-  app.use("/terminal/golf/*", terminalStaff, requireModule("pos"), requireModule("golf"));
-  app.route("/terminal", golf);
   app.use("/terminal/copy", requireTerminalModule("pos"));
   app.route("/terminal", terminalCopy);
-  app.use("/terminal/sync", requireTerminalModule("pos"));
-  app.route("/terminal", sync);
+  app.route("/terminal", syncRoutes(modules));
   app.use("/pos/*", requireSession, tenantSession, requireModule("pos"));
   app.route("/pos", catalogue);
   app.route("/pos", prices);
@@ -96,10 +97,22 @@ export const buildApp = (resolveDeps: (env: Bindings) => AppDeps = depsFromEnv) 
   app.route("/pos", syncActions);
   app.route("/pos", shiftReports);
   app.route("/pos", dailySummary);
-  app.use("/golf/*", requireSession, tenantSession, requireModule("golf"));
-  app.use("/golf/outlets/*", requirePermission("terminal.manage"));
-  app.use("/golf/skus/*", requirePermission("catalogue.manage"));
-  app.route("/golf", golfDashboard);
+  // -----
+  // Each module's own routes (ADR 0036). A terminal one needs the module and all
+  // it needs; a dashboard one the module.
+  // -----
+  for (const { manifest, routes } of modules) {
+    const { name, needs } = manifest;
+    if (routes?.terminal !== undefined) {
+      app.use(`/terminal/${name}/*`, terminalStaff);
+      for (const module of [...needs, name]) app.use(`/terminal/${name}/*`, requireModule(module));
+      app.route("/terminal", routes.terminal);
+    }
+    if (routes?.dashboard !== undefined) {
+      app.use(`/${name}/*`, requireSession, tenantSession, requireModule(name));
+      app.route(`/${name}`, routes.dashboard);
+    }
+  }
 
   app.notFound(() => {
     throw new NotFoundError();

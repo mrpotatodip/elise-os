@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type OxlintOverride } from "oxlint";
 
 type Manifest = { name: string; dependencies?: Record<string, string> };
@@ -47,6 +48,92 @@ const domainOverride = (folder: string): OxlintOverride => {
     },
   };
 };
+
+// -----
+// The module boundary (core-and-modules 2.6). The modules are the packages
+// `@repo/modules` lists, and each needs what its own package.json lists, so a new
+// module needs no new rule. A module's code is its package, its `<name>/` folder
+// in contracts and db, and its `modules/<name>/` folder in an app. Code outside
+// them is shared and belongs with the POS.
+// -----
+const repoDependencies = (folder: string) => {
+  const manifest: Manifest = JSON.parse(
+    readFileSync(new URL(`packages/${folder}/package.json`, import.meta.url), "utf8"),
+  );
+  return Object.keys(manifest.dependencies ?? {})
+    .filter((name) => name.startsWith("@repo/") && name !== "@repo/core")
+    .map((name) => name.slice("@repo/".length));
+};
+
+const MODULE_NAMES = repoDependencies("modules");
+
+const neededBy = (name: string): string[] =>
+  repoDependencies(name)
+    .filter((need) => MODULE_NAMES.includes(need))
+    .flatMap((need) => [need, ...neededBy(need)]);
+
+const EXPORT_DECLARATION = /^export\s+(?:declare\s+)?(?:async\s+)?(?:const|let|function|type|class|enum)\s+([\w$]+)/gm;
+const EXPORT_LIST = /^export\s+(?:type\s+)?\{([^}]*)\}/gm;
+
+const exportedNames = (source: string) => [
+  ...[...source.matchAll(EXPORT_DECLARATION)].map((match) => match[1]),
+  ...[...source.matchAll(EXPORT_LIST)].flatMap((match) =>
+    match[1]
+      .split(",")
+      .map((name) => name.trim().split(" ").at(-1) ?? "")
+      .filter(Boolean),
+  ),
+];
+
+// -----
+// The names a shared package's barrel takes from each module's folder, so an
+// import of one by name is refused like an import of the file.
+// -----
+const barrelNames = (folder: string) =>
+  Object.fromEntries(
+    MODULE_NAMES.flatMap((name) => {
+      const source = new URL(`packages/${folder}/src/${name}/`, import.meta.url);
+      if (!existsSync(source)) return [];
+      return readdirSync(source, { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith(".ts"))
+        .flatMap((file) => exportedNames(readFileSync(new URL(file, source), "utf8")))
+        .map((exported) => [exported, name]);
+    }),
+  );
+
+const BOUNDARY = {
+  root: fileURLToPath(new URL(".", import.meta.url)),
+  modules: Object.fromEntries(MODULE_NAMES.map((name) => [name, neededBy(name)])),
+  base: "pos",
+  exported: { "@repo/contracts": barrelNames("contracts"), "@repo/db": barrelNames("db") },
+};
+
+const MODULE_BOUNDARY_OVERRIDES: OxlintOverride[] = [
+  // -----
+  // The wiring files, where modules join shared code (ADR 0036).
+  // -----
+  {
+    files: [
+      "apps/*/src/wiring.ts",
+      "packages/contracts/src/wiring/**",
+      "packages/db/src/module-wiring.ts",
+      "packages/modules/src/index.ts",
+    ],
+    rules: { "domain/module-boundary": "off" },
+  },
+  {
+    files: ["packages/contracts/src/index.ts", "packages/db/src/index.ts", "packages/db/src/schema/index.ts"],
+    rules: { "domain/module-boundary": ["error", { ...BOUNDARY, allow: "reexports" }] },
+  },
+  // -----
+  // The router builds its routes from files, so a module's screen is a route
+  // file of the app. It imports the module from its barrel only.
+  // -----
+  {
+    files: ["apps/*/src/routes/**"],
+    rules: { "domain/module-boundary": ["error", { ...BOUNDARY, allow: "screens" }] },
+  },
+];
 
 // -----
 // The web app (React 8.1). An effect hook is refused at the import; a file that
@@ -139,10 +226,12 @@ export default defineConfig({
     "node/no-process-env": "error",
     "no-restricted-imports": ["error", { patterns: [FORBID_DEEP_IMPORT] }],
     "no-underscore-dangle": ["error", { allow: ["_tag"] }],
+    "domain/module-boundary": ["error", BOUNDARY],
   },
   overrides: [
     ...DOMAIN_PACKAGES.map(domainOverride),
     ...WEB_APP_OVERRIDES,
+    ...MODULE_BOUNDARY_OVERRIDES,
     // -----
     // A module's handlers and queries return effects and never run one
     // (Effect 4).
@@ -173,6 +262,7 @@ export default defineConfig({
     {
       files: ["**/__tests__/**"],
       rules: {
+        "domain/module-boundary": "off",
         "domain/no-float-money": "off",
         "domain/no-ambient-time-or-randomness": "off",
         "anti-slop-effect/no-effect-catch-all": "off",

@@ -21,6 +21,7 @@ type Recorded = {
 };
 
 const recordSale = (
+  modules: AppDeps["modules"],
   tx: Tx,
   terminal: TerminalRef,
   tender: TenderRow,
@@ -28,7 +29,7 @@ const recordSale = (
 ): Effect.Effect<Recorded, WriteError> =>
   Effect.gen(function* () {
     const { tendered, change } = yield* checkTender(tender, body);
-    const settled = yield* settleOrders(tx, terminal, body);
+    const settled = yield* settleOrders(modules, tx, terminal, body);
     const allocations = body.allocations.map(({ orderId, kind, amount }) => ({ orderId, kind, amount }));
     return { money: { tendered, change }, allocations, settled };
   });
@@ -72,7 +73,9 @@ export const createPaymentSvc = (
     const tender = yield* dbQuery(() => findTenderType(tx, tenantId, body.tenderTypeId));
     if (tender === null) return yield* new NotFound();
     const { money, allocations, settled } =
-      body.kind === "sale" ? yield* recordSale(tx, terminal, tender, body) : yield* recordCashMovement(tender, body);
+      body.kind === "sale"
+        ? yield* recordSale(deps.modules, tx, terminal, tender, body)
+        : yield* recordCashMovement(tender, body);
     const payment = {
       id: parseId<"Payment">(body.id),
       storeId: terminal.storeId,

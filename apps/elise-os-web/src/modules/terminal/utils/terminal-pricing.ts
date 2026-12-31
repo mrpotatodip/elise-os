@@ -2,7 +2,7 @@ import type { TerminalCopy } from "@repo/contracts";
 import { parseBusinessDate, parseId, parseInstant, parseLocalTime, parseTimeZone } from "@repo/core";
 import { resolveBundle, resolvePrice, type PriceData, type Sale } from "@repo/pos";
 
-import type { TillOrder } from "./terminal-view.ts";
+import type { TillOrder } from "#/modules/shared";
 
 const optionalId = <Entity extends string>(text: string | null) => (text === null ? null : parseId<Entity>(text));
 const optionalDate = (text: string | null) => (text === null ? null : parseBusinessDate(text));

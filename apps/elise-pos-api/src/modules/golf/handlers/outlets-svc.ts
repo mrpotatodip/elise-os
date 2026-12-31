@@ -13,7 +13,9 @@ import type { CreateOutletBody, Outlet, SetTerminalOutletBody, StoreOutlets, Ter
 import type { StaffContext, Tx } from "@repo/db";
 
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
-import { type WriteError, writeQuery } from "#/lib/write-query";
+import type { WriteError } from "#/lib/write-query";
+
+import { writeQuery } from "./golf-write-query";
 
 const reachedStore = (tx: Tx, staff: StaffContext, storeId: string): Effect.Effect<void, DbError | NotFound> =>
   Effect.gen(function* () {

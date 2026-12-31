@@ -1,9 +1,10 @@
 import type { TerminalCopy } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
 
+import type { TillOrder } from "#/modules/shared";
+
 import { tillItems } from "../utils/terminal-catalogue.ts";
 import { orderPrices } from "../utils/terminal-pricing.ts";
-import type { TillOrder } from "../utils/terminal-view.ts";
 import { fakeCopy, IDS, withPersonRule } from "./fake-copy.ts";
 
 const AT = Date.parse("2026-12-30T01:00:00.000Z");
@@ -16,9 +17,8 @@ const order: TillOrder = {
   paid: 0,
   lines: [],
   externalId: null,
-  passport: null,
+  parts: {},
   linkedOrderId: null,
-  heldKey: null,
   closed: false,
   voided: false,
 };

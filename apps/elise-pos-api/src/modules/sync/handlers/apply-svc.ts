@@ -1,16 +1,17 @@
 import { Effect } from "effect";
 import { parseId } from "@repo/core";
 import { loadPriceData, lockOrder } from "@repo/db";
-import { resolveBundle, resolvePrice } from "@repo/pos";
+import { POS_MANIFEST, resolveBundle, resolvePrice } from "@repo/pos";
 
-import type { SyncCommand } from "@repo/contracts";
+import type { PosSyncCommand, QueuedCommand } from "@repo/contracts";
 import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 
+import type { ApiModule, SellLine } from "#/lib/api-module";
 import type { AppDeps } from "#/lib/app-deps";
-import { dbQuery, NotFound } from "#/lib/effect-runner";
+import { dbQuery, NotFound, Refused } from "#/lib/effect-runner";
+import { MODULE_OFF_MESSAGE, onModules } from "#/lib/require-module";
 import type { WriteError } from "#/lib/write-query";
 import { quickAddCustomerSvc } from "#/modules/customers/handlers";
-import { applyGolfCommandSvc, isGolfCommand } from "#/modules/golf/handlers";
 import { sellBundleSvc } from "#/modules/orders/handlers/bundles-svc";
 import {
   moveOrderLineSvc,
@@ -25,8 +26,8 @@ import { closeShiftSvc, openShiftSvc } from "#/modules/shifts/handlers";
 
 import { recordQueuedPaymentSvc } from "./payment-svc";
 
-type LineCommand = Extract<SyncCommand, { type: "order.add_line" }>;
-type BundleCommand = Extract<SyncCommand, { type: "order.sell_bundle" }>;
+type LineCommand = Extract<PosSyncCommand, { type: "order.add_line" }>;
+type BundleCommand = Extract<PosSyncCommand, { type: "order.sell_bundle" }>;
 type Flags = Effect.Effect<string[], WriteError>;
 
 const none = <Answer>(effect: Effect.Effect<Answer, WriteError>): Flags => Effect.as(effect, []);
@@ -100,18 +101,13 @@ const sellBundle = (
 // -----
 // One queued command, applied by the same service that serves it online.
 // -----
-export const applyCommandSvc = (
+const applyPosCommand = (
   deps: AppDeps,
   tx: Tx,
   terminal: TerminalRef,
   staff: StaffContext,
-  command: SyncCommand,
-): Effect.Effect<string[], WriteError> => {
-  if (isGolfCommand(command)) {
-    return applyGolfCommandSvc(deps, tx, terminal, staff, command, (orderId, body) =>
-      addLine(deps, tx, terminal, staff, { orderId, body }),
-    );
-  }
+  command: PosSyncCommand,
+): Flags => {
   const { commandId } = command;
   switch (command.type) {
     case "shift.open":
@@ -140,7 +136,7 @@ export const applyCommandSvc = (
     }
     case "order.split_line": {
       const body = { ...command.body, commandId };
-      return none(splitOrderLineSvc(tx, terminal, command.orderId, command.lineId, body));
+      return none(splitOrderLineSvc(deps, tx, terminal, command.orderId, command.lineId, body));
     }
     case "order.move_line": {
       const body = { ...command.body, commandId };
@@ -150,3 +146,40 @@ export const applyCommandSvc = (
       return recordQueuedPaymentSvc(deps, tx, terminal, staff, command);
   }
 };
+
+// -----
+// A module's action types start with its name. The route's schema holds only
+// these and the POS's own.
+// -----
+const isPosCommand = (command: QueuedCommand, owner: ApiModule | undefined): command is PosSyncCommand =>
+  owner === undefined;
+
+// -----
+// The sync route needs no module, so each command checks the one it belongs to
+// and is refused by itself. Customers are the core's, so a queued quick add
+// needs none, as the till's own route.
+// -----
+const moduleOf = (command: QueuedCommand, owner: ApiModule | undefined) => {
+  if (command.type === "customer.add") return null;
+  return owner?.manifest.name ?? POS_MANIFEST.name;
+};
+
+export const applyCommandSvc = (
+  deps: AppDeps,
+  tx: Tx,
+  terminal: TerminalRef,
+  staff: StaffContext,
+  command: QueuedCommand,
+): Effect.Effect<string[], WriteError> =>
+  Effect.gen(function* () {
+    const owner = deps.modules.find((module) => command.type.startsWith(`${module.manifest.name}.`));
+    const needed = moduleOf(command, owner);
+    if (needed !== null && !(yield* onModules(tx, terminal.tenantId)).includes(needed)) {
+      return yield* new Refused({ status: 403, code: "MODULE_OFF", message: MODULE_OFF_MESSAGE });
+    }
+    if (isPosCommand(command, owner)) return yield* applyPosCommand(deps, tx, terminal, staff, command);
+    const actions = owner?.actions;
+    if (actions === undefined) return yield* Effect.die(command.type);
+    const sell: SellLine = (orderId, body) => addLine(deps, tx, terminal, staff, { orderId, body });
+    return yield* actions.apply({ deps, tx, terminal, staff, sell }, command);
+  });

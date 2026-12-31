@@ -3,6 +3,7 @@ export { idAt, InvalidIdError, parseId, type Id } from "./ids.ts";
 export { CORE_PERMISSIONS, type CorePermission } from "./permissions.ts";
 export { coversStores, holdsEvery, isStaffActive, PIN_TRIES } from "./staff.ts";
 export { contactMatchKey, taxIdMatchKey } from "./party.ts";
+export { moduleListProblems, type ModuleManifest } from "./modules.ts";
 export {
   businessDateOf,
   localMomentOf,

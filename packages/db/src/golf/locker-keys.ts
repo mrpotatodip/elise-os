@@ -2,8 +2,8 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { Id } from "@repo/core";
 
-import type { Tx } from "./database.ts";
-import { golfLockerKeys } from "./schema/index.ts";
+import type { Tx } from "../database.ts";
+import { golfLockerKeys } from "../schema/index.ts";
 
 export type NewLockerKey = Pick<
   typeof golfLockerKeys.$inferInsert,

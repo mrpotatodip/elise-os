@@ -1,10 +1,11 @@
-import { PairedTerminalSchema, TerminalCopySchema, type PairedTerminal, type TerminalCopy } from "@repo/contracts";
+import { PairedTerminalSchema, type PairedTerminal, type TerminalCopy } from "@repo/contracts";
 import { z } from "zod";
 
-import { NO_PASSPORTS } from "#/modules/golf";
-import type { PassportCount } from "@repo/golf";
+import type { ModuleRecord, WebModules } from "#/modules/shared";
+import { WEB_MODULES } from "#/wiring";
 
-import { QueueEntrySchema, type QueueEntry } from "../schemas/terminal-queue.ts";
+import type { QueueEntry } from "../schemas/terminal-queue.ts";
+import { terminalModules, terminalSchemas } from "./terminal-module-set.ts";
 import { newPinKey } from "./terminal-pin.ts";
 
 const DATABASE = "elise-terminal";
@@ -13,7 +14,6 @@ const PAIRING = "pairing";
 const COPY = "copy";
 const QUEUE = "queue";
 const COUNTER = "counter";
-const PASSPORT_COUNT = "passport-count";
 const PIN_KEY = "pin-key";
 const WRONG_PINS = "wrong-pins";
 const REVOKED = "revoked";
@@ -25,22 +25,27 @@ const REVOKED = "revoked";
 const WrongPinsSchema = z.record(z.string(), z.int());
 
 const CounterSchema = z.int().nonnegative();
-const PassportCountSchema = z.object({ date: z.string(), count: z.int().nonnegative() });
 
 // -----
-// What the terminal sells from: its terminal copy, its queue and the last order
-// and passport numbers it used. `revoked` is set once the server has refused the device
-// credential, and only a new pairing clears it.
+// What the terminal sells from: its terminal copy, its queue, the last order
+// number it used and what each module keeps, by module name. `revoked` is set
+// once the server has refused the device credential, and only a new pairing
+// clears it.
 // -----
 export type Till = {
   readonly copy: TerminalCopy | null;
   readonly queue: readonly QueueEntry[];
   readonly counter: number;
-  readonly passportCount: PassportCount;
+  readonly kept: Readonly<Record<string, ModuleRecord>>;
   readonly revoked: boolean;
 };
 
-const NO_TILL: Till = { copy: null, queue: [], counter: 0, passportCount: NO_PASSPORTS, revoked: false };
+const NO_TILL: Till = { copy: null, queue: [], counter: 0, kept: {}, revoked: false };
+
+const keptBy = (modules: WebModules) =>
+  terminalModules(modules).flatMap(([name, { kept }]) => (kept === undefined ? [] : [{ name, ...kept }]));
+
+type Stored = ReturnType<typeof terminalSchemas> & { readonly kept: ReturnType<typeof keptBy> };
 
 export class UnsentActions extends Error {
   constructor() {
@@ -89,19 +94,21 @@ async function transact<Value>(
 // An unreadable terminal copy is downloaded again. An unreadable queue is an
 // error: reading it as empty would throw sales away.
 // -----
-const readTill = (store: IDBObjectStore, use: (till: Till) => void) => {
+const readTill = (stored: Stored, store: IDBObjectStore, use: (till: Till) => void) => {
   const copy = store.get(COPY);
   const queue = store.get(QUEUE);
   const counter = store.get(COUNTER);
-  const passportCount = store.get(PASSPORT_COUNT);
+  const kept = stored.kept.map((module) => ({ ...module, saved: store.get(module.key) }));
   const revoked = store.get(REVOKED);
   revoked.addEventListener("success", () => {
-    const parsed = TerminalCopySchema.safeParse(copy.result);
+    const parsed = stored.copy.safeParse(copy.result);
     use({
       copy: parsed.success ? parsed.data : null,
-      queue: QueueEntrySchema.array().parse(queue.result ?? []),
+      queue: stored.queueEntry.array().parse(queue.result ?? []),
       counter: CounterSchema.parse(counter.result ?? 0),
-      passportCount: PassportCountSchema.parse(passportCount.result ?? NO_PASSPORTS),
+      kept: Object.fromEntries(
+        kept.map(({ name, schema, initial, saved }) => [name, schema.parse(saved.result ?? initial)]),
+      ),
       revoked: revoked.result !== undefined,
     });
   });
@@ -112,12 +119,13 @@ const isWaiting = (entry: QueueEntry) => entry.status === "waiting";
 // -----
 // An unreadable queue may hold sales, so it counts as unsent.
 // -----
-const holdsUnsent = (saved: IDBRequest["result"]) => {
-  const queue = QueueEntrySchema.array().safeParse(saved ?? []);
+const holdsUnsent = ({ queueEntry }: Stored, saved: IDBRequest["result"]) => {
+  const queue = queueEntry.array().safeParse(saved ?? []);
   return !queue.success || queue.data.some(isWaiting);
 };
 
-export function deviceStore(databases: IDBFactory) {
+export function deviceStore(databases: IDBFactory, modules: WebModules = WEB_MODULES) {
+  const stored = { ...terminalSchemas(modules), kept: keptBy(modules) };
   return {
     // -----
     // "unreadable" is a stored pairing this app cannot read while actions wait:
@@ -132,7 +140,7 @@ export function deviceStore(databases: IDBFactory) {
       if (saved.pairing === undefined) return null;
       const pairing = PairedTerminalSchema.safeParse(saved.pairing);
       if (pairing.success) return pairing.data;
-      return holdsUnsent(saved.queue) ? "unreadable" : null;
+      return holdsUnsent(stored, saved.queue) ? "unreadable" : null;
     },
     // -----
     // Checked in the same transaction as the clear, as in `forgetPairing`.
@@ -142,7 +150,7 @@ export function deviceStore(databases: IDBFactory) {
         let unsent = false;
         const queue = store.get(QUEUE);
         queue.addEventListener("success", () => {
-          unsent = holdsUnsent(queue.result);
+          unsent = holdsUnsent(stored, queue.result);
           if (unsent) return;
           store.clear();
           store.put(pairing, PAIRING);
@@ -158,7 +166,7 @@ export function deviceStore(databases: IDBFactory) {
     forgetPairing: async () => {
       const forgotten = await transact(databases, "readwrite", (store) => {
         let unsent = false;
-        readTill(store, (till) => {
+        readTill(stored, store, (till) => {
           unsent = till.queue.some(isWaiting);
           if (!unsent) store.clear();
         });
@@ -214,7 +222,7 @@ export function deviceStore(databases: IDBFactory) {
     readTill: () =>
       transact(databases, "readonly", (store) => {
         let found = NO_TILL;
-        readTill(store, (till) => {
+        readTill(stored, store, (till) => {
           found = till;
         });
         return () => found;
@@ -227,13 +235,13 @@ export function deviceStore(databases: IDBFactory) {
       let refusal: Error | null = null;
       let next = NO_TILL;
       const written = transact(databases, "readwrite", (store) => {
-        readTill(store, (till) => {
+        readTill(stored, store, (till) => {
           try {
             next = change(till);
             if (next.copy !== null) store.put(next.copy, COPY);
             store.put(next.queue, QUEUE);
             store.put(next.counter, COUNTER);
-            store.put(next.passportCount, PASSPORT_COUNT);
+            for (const { name, key, initial } of stored.kept) store.put(next.kept[name] ?? initial, key);
           } catch (error) {
             refusal = error instanceof Error ? error : new Error(String(error));
             store.transaction.abort();

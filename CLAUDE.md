@@ -8,6 +8,7 @@ elise-os: a pnpm workspace for a multi-tenant business platform that grows by mo
 - `packages/db` (`@repo/db`): every table (ADR 0008), the migrations, `withTenant`, `createTenant` and the queries that map rows to core and module types. Tests run on pglite as `elise_app`, including the tenant isolation tests
 - `packages/contracts` (`@repo/contracts`): the Zod 4.4.3 shapes of the API's routes
 - `packages/pos` (`@repo/pos`): the POS module, built on the core. Today: the catalogue and price types, `resolvePrice`, `resolveBundle` and the setup checks (ADR 0009). Later modules go in `packages/<module>` (`@repo/golf`, `@repo/bookings`); apps go in `apps/elise-os-<thing>`, unscoped, like elise-lab
+- `packages/modules` (`@repo/modules`): the list of every module with its dependencies and permissions (ADR 0036). No routes, screens or tables
 - `packages/oxlint-anti-slop`, `packages/oxlint-effect`: generic lint rules, ported from ts-elise-lab
 - `packages/oxlint-domain`: rules for the core and every module (integer money, no clock or random source)
 - `apps/elise-pos-api`: the POS API, a Hono Worker with Effect 4: dashboard sign-in (better-auth), the tenant request pipeline (ADR 0010) and the envelope for every answer. Setup and `create-tenant` are in its `README.md`. The stack is ts-elise-lab's: `docs/adr/0004-stack-from-elise-lab.md`

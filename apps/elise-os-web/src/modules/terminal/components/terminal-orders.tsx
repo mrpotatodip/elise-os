@@ -1,18 +1,20 @@
 import type { TerminalCopy } from "@repo/contracts";
-import { Plus } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Select } from "#/components/ui/select";
 import { cn } from "#/lib/cn";
-import { GolfPassportForm, type PassportDetails } from "#/modules/golf";
+import type { ModuleQueue, TillOrder } from "#/modules/shared";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
+import { useTerminalDevice } from "../hooks/use-terminal-device.ts";
 import { newId } from "../utils/terminal-actions.ts";
 import { skuName, tillItems } from "../utils/terminal-catalogue.ts";
+import { modulesOn, orderWordsOf } from "../utils/terminal-module-set.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
-import { dueOf, type TillOrder } from "../utils/terminal-view.ts";
+import { dueOf } from "../utils/terminal-view.ts";
 import { TerminalItems } from "./terminal-items.tsx";
 import { TerminalNewCustomer } from "./terminal-new-customer.tsx";
 import { TerminalOrder } from "./terminal-order.tsx";
@@ -22,6 +24,7 @@ export type TerminalOrdersProps = {
   readonly copy: TerminalCopy;
   readonly orders: readonly TillOrder[];
   readonly queue: TerminalQueue;
+  readonly moduleQueue: ModuleQueue;
   readonly account: ReactNode;
   readonly problem: ReactNode;
   readonly onEndShift: () => void;
@@ -32,40 +35,41 @@ const unitsOf = (order: TillOrder, skuId?: string) =>
     .filter((line) => line.status === "active" && (skuId === undefined || line.skuId === skuId))
     .reduce((sum, line) => sum + line.quantity, 0);
 
-export function TerminalOrders({ copy, orders, queue, account, problem, onEndShift }: TerminalOrdersProps) {
+export function TerminalOrders(props: TerminalOrdersProps) {
+  const { copy, orders, queue, moduleQueue, account, problem, onEndShift } = props;
+  const { modules } = useTerminalDevice();
+  const on = modulesOn(modules, copy);
   const [chosen, setChosen] = useState<string | null>(null);
   const [customerId, setCustomerId] = useState("");
   const [search, setSearch] = useState("");
   const [externalId, setExternalId] = useState("");
   const [change, setChange] = useState<number | null>(null);
-  const [openingPassport, setOpeningPassport] = useState(false);
+  // -----
+  // The module whose way to start an order is open.
+  // -----
+  const [starting, setStarting] = useState<string | null>(null);
+  const start = on.find(([name]) => name === starting)?.[1].start;
+  // -----
+  // The module whose full screen is open. It is looked up among the modules that
+  // are on, so the screen of one switched off closes.
+  // -----
+  const [shown, setShown] = useState<string | null>(null);
+  const full = on.find(([name]) => name === shown)?.[1].screen;
+  const listedBy = (each: TillOrder) => on.flatMap(([, module]) => module.search?.(each) ?? []);
   const order = orders.find((each) => each.id === chosen);
   const picked = copy.customers.find((each) => each.id === customerId);
   const nameOf = (each: TillOrder) =>
     copy.customers.find((customer) => customer.id === each.customerId)?.name ?? "Walk-in";
   const wanted = search.trim().toLowerCase();
   const found = orders.filter((each) =>
-    `${each.number} ${nameOf(each)} ${each.externalId ?? ""} ${each.passport?.number ?? ""}`
+    `${each.number} ${nameOf(each)} ${each.externalId ?? ""} ${listedBy(each).join(" ")}`
       .toLowerCase()
       .includes(wanted),
   );
   const choose = (orderId: string | null) => {
     setChange(null);
     setChosen(orderId);
-    setOpeningPassport(false);
-  };
-  const openPassport = (details: PassportDetails, bagTag: string) => {
-    const orderId = newId();
-    setSearch("");
-    queue.mutate(
-      { type: "passport.open", orderId, ...details },
-      {
-        onSuccess: () => {
-          choose(orderId);
-          if (bagTag !== "") queue.mutate({ type: "passport.tag", orderId, bagTag });
-        },
-      },
-    );
+    setStarting(null);
   };
   const openOrder = () => {
     const orderId = newId();
@@ -78,6 +82,28 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
       },
     });
   };
+
+  if (full !== undefined) {
+    return (
+      <TerminalScreen
+        account={account}
+        problem={problem}
+        toolbar={
+          <>
+            <Button variant="secondary" onClick={() => setShown(null)}>
+              <ArrowLeft aria-hidden className="size-4" />
+              Back to orders
+            </Button>
+            <h2 className="text-xl font-semibold">{full.label}</h2>
+          </>
+        }
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">
+          <full.Screen key={shown} copy={copy} orders={orders} queue={moduleQueue} />
+        </div>
+      </TerminalScreen>
+    );
+  }
 
   return (
     <TerminalScreen
@@ -97,17 +123,27 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
             <Plus aria-hidden className="size-4" />
             New order
           </Button>
-          {copy.golf === null ? null : (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                choose(null);
-                setOpeningPassport(true);
-              }}
-            >
-              <Plus aria-hidden className="size-4" />
-              New passport
-            </Button>
+          {on.map(([name, module]) =>
+            module.start === undefined ? null : (
+              <Button
+                key={name}
+                variant="secondary"
+                onClick={() => {
+                  choose(null);
+                  setStarting(name);
+                }}
+              >
+                <Plus aria-hidden className="size-4" />
+                {module.start.label}
+              </Button>
+            ),
+          )}
+          {on.map(([name, module]) =>
+            module.screen === undefined ? null : (
+              <Button key={name} variant="secondary" onClick={() => setShown(name)}>
+                {module.screen.label}
+              </Button>
+            ),
           )}
         </>
       }
@@ -128,7 +164,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
               </Select>
             </label>
           )}
-          {openingPassport ? null : <TerminalNewCustomer queue={queue} onAdded={setCustomerId} />}
+          {start === undefined ? <TerminalNewCustomer queue={queue} onAdded={setCustomerId} /> : null}
           <label className="block space-y-1">
             <span className="block text-sm font-medium">External ID</span>
             <Input
@@ -155,9 +191,11 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
                 >
                   <span className="truncate text-[15px] font-semibold">{nameOf(each)}</span>
                   <span className="truncate text-xs text-muted-foreground">{each.number}</span>
-                  {each.passport === null ? null : (
-                    <span className="truncate text-xs font-semibold">{each.passport.number}</span>
-                  )}
+                  {listedBy(each).map((listed) => (
+                    <span key={listed} className="truncate text-xs font-semibold">
+                      {listed}
+                    </span>
+                  ))}
                   {each.externalId === null ? null : (
                     <span className="truncate text-xs font-semibold">{each.externalId}</span>
                   )}
@@ -173,19 +211,18 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
             End shift
           </Button>
         </section>
-        <section
-          aria-label={openingPassport ? "New passport" : "Items"}
-          className="flex min-h-0 flex-col gap-3 p-4 lg:p-6"
-        >
-          <h2 className="text-xl font-semibold">{openingPassport ? "New passport" : "Items"}</h2>
-          {openingPassport ? (
-            <GolfPassportForm
-              customers={copy.customers}
-              caddies={copy.golf?.caddies ?? []}
-              pending={queue.isPending}
-              newPlayer={(onAdded) => <TerminalNewCustomer queue={queue} onAdded={onAdded} />}
-              onOpen={openPassport}
-              onClose={() => setOpeningPassport(false)}
+        <section aria-label={start?.label ?? "Items"} className="flex min-h-0 flex-col gap-3 p-4 lg:p-6">
+          <h2 className="text-xl font-semibold">{start?.label ?? "Items"}</h2>
+          {start !== undefined ? (
+            <start.Panel
+              key={starting}
+              copy={copy}
+              queue={moduleQueue}
+              newId={newId}
+              newCustomer={(onAdded) => <TerminalNewCustomer queue={queue} onAdded={onAdded} />}
+              onStart={() => setSearch("")}
+              onStarted={choose}
+              onClose={() => setStarting(null)}
             />
           ) : order === undefined ? (
             <p className="text-muted-foreground">Choose an order, or open a new one, to add items.</p>
@@ -197,7 +234,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
               names={(skuId) => skuName(copy, skuId)}
               sold={(skuId) => unitsOf(order, skuId)}
               pending={queue.isPending}
-              noteLabel={order.passport === null ? null : "Slip number"}
+              noteLabel={orderWordsOf(on, order)?.noteLabel ?? null}
               onAdd={(skuId, choiceIds, note) =>
                 queue.mutate({ type: "item.add", orderId: order.id, skuId, choiceIds, note })
               }
@@ -218,6 +255,7 @@ export function TerminalOrders({ copy, orders, queue, account, problem, onEndShi
               copy={copy}
               order={order}
               queue={queue}
+              moduleQueue={moduleQueue}
               onPaid={(given) => {
                 setChosen(null);
                 setChange(given);

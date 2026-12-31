@@ -1,6 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 
 import type { PermissionRole } from "@repo/contracts";
+import { grantablePermissions } from "@repo/modules";
 
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
@@ -9,7 +10,7 @@ import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "#/
 import { useDashboardRoleActions } from "../hooks/use-dashboard-roles.ts";
 import { useDashboardMe } from "../hooks/use-dashboard.ts";
 import { DashboardRoleFormSchema } from "../schemas/dashboard-role-form.ts";
-import { offeredPermissions, permissionLabel } from "../utils/dashboard-permissions.ts";
+import { permissionLabel } from "../utils/dashboard-permissions.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardCheckboxField } from "./dashboard-checkbox-field.tsx";
 import { DashboardTextField } from "./dashboard-text-field.tsx";
@@ -66,7 +67,7 @@ export function DashboardRoleDialog({ role, onClose }: DashboardRoleDialogProps)
               {(field) => (
                 <fieldset className="grid gap-2">
                   <legend className="mb-2 text-sm font-medium">Permissions</legend>
-                  {offeredPermissions(me?.modules ?? []).map((permission) => (
+                  {grantablePermissions(me?.modules ?? []).map((permission) => (
                     <DashboardCheckboxField
                       key={permission}
                       id={`role-${permission}`}

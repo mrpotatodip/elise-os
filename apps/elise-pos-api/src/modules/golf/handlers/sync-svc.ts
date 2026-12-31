@@ -1,29 +1,17 @@
 import { Effect } from "effect";
-import { findCaddie, findLostKeySku, isModuleOn } from "@repo/db";
+import { findCaddie, findLostKeySku } from "@repo/db";
 
-import type { LostKeyLineBody, SyncCommand } from "@repo/contracts";
-import type { StaffContext, TerminalRef, Tx } from "@repo/db";
+import type { GolfSyncCommand, LostKeyLineBody, QueuedCommand } from "@repo/contracts";
+import type { TerminalRef, Tx } from "@repo/db";
 
-import type { AppDeps } from "#/lib/app-deps";
-import { dbQuery, Refused } from "#/lib/effect-runner";
+import type { ModuleActionContext, SellLine } from "#/lib/api-module";
+import { dbQuery } from "#/lib/effect-runner";
 import type { WriteError } from "#/lib/write-query";
 
 import { setBagTagSvc } from "./bag-tag-svc";
 import { lendLockerKeySvc, loseLockerKeySvc, returnLockerKeySvc } from "./locker-key-svc";
 import { openPassportSvc, setCaddieSvc } from "./passport-svc";
 import { extendRoundSvc, setRatingSvc, setRoundSvc } from "./round-svc";
-
-export type GolfCommand = Extract<SyncCommand, { type: `golf.${string}` }>;
-
-export const isGolfCommand = (command: SyncCommand): command is GolfCommand => command.type.startsWith("golf.");
-
-// -----
-// The POS's own queued line, which a golf action may sell through.
-// -----
-export type SellLine = (
-  orderId: string,
-  line: LostKeyLineBody & { readonly quantity: number; readonly modifiers: [] },
-) => Effect.Effect<string[], WriteError>;
 
 // -----
 // The server takes the SKU the device sold, and flags one that is no longer the
@@ -37,22 +25,13 @@ const sellLostKey = (tx: Tx, terminal: TerminalRef, orderId: string, body: LostK
   });
 
 // -----
-// The golf module's queued actions (ADR 0024). The sync route only needs the
-// POS, so the golf module is checked here.
+// The golf module's queued actions (ADR 0024).
 // -----
-export const applyGolfCommandSvc = (
-  deps: AppDeps,
-  tx: Tx,
-  terminal: TerminalRef,
-  staff: StaffContext,
-  command: GolfCommand,
-  sell: SellLine,
+const applyGolfCommandSvc = (
+  { deps, tx, terminal, staff, sell }: ModuleActionContext,
+  command: GolfSyncCommand,
 ): Effect.Effect<string[], WriteError> =>
   Effect.gen(function* () {
-    if (!(yield* dbQuery(() => isModuleOn(tx, terminal.tenantId, "golf")))) {
-      const message = "This module is off for the tenant";
-      return yield* new Refused({ status: 403, code: "MODULE_OFF", message });
-    }
     switch (command.type) {
       // -----
       // A caddie ended since the terminal's last copy is left off, so the passport
@@ -94,3 +73,11 @@ export const applyGolfCommandSvc = (
         return [];
     }
   });
+
+const isGolfCommand = (command: QueuedCommand): command is GolfSyncCommand => command.type.startsWith("golf.");
+
+export const applyGolfActionSvc = (
+  context: ModuleActionContext,
+  command: QueuedCommand,
+): Effect.Effect<string[], WriteError> =>
+  isGolfCommand(command) ? applyGolfCommandSvc(context, command) : Effect.die(command.type);

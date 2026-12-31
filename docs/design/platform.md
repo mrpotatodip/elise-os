@@ -11,9 +11,9 @@ apps/elise-os-web   TanStack Start on Workers: dashboard and the offline-first t
 @repo/contracts     Zod shapes shared by API and web
 @repo/db            Drizzle schema, migrations, the tenant transaction helper (Neon, Hyperdrive)
   ↓ use
-@repo/modules       the list of every module (ADR 0036, not built)
+@repo/modules       the list of every module (ADR 0036)
   ↓ lists
-modules             @repo/pos, later @repo/golf, @repo/bookings, @repo/inventory ...
+modules             @repo/pos, @repo/golf, later @repo/bookings, @repo/inventory ...
   ↓ build on
 @repo/core          tenants, stores, parties (customers, staff), audit, money, module registry
 ```
@@ -30,7 +30,7 @@ The stack is ts-elise-lab's (ADR 0004). A package depends only on packages below
 | Access | `login` (a dashboard sign-in, platform-wide, not a party; a person party links to at most one), `role` (a set of permissions; each module adds its own permissions) |
 | Audit | the append-only `audit_log` (who, when, before and after), written by the database |
 | Money | `MinorUnits`, `splitByWeights()`, one currency per tenant (ADR 0006) |
-| Modules | the shape of a module's manifest: its name, the modules it needs and its permissions (ADR 0036, not built) |
+| Modules | the shape of a module's manifest: its name, the modules it needs and its permissions (ADR 0036); the list is `@repo/modules` |
 | Time and IDs | types for the time and IDs the app passes in |
 
 ## 3. Modules
@@ -38,7 +38,7 @@ The stack is ts-elise-lab's (ADR 0004). A package depends only on packages below
 | Module | Package | Builds on | Status |
 |---|---|---|---|
 | POS | `@repo/pos` | core | In use (`docs/design/pos-design.md`); discounts and documents are not built |
-| Golf | `@repo/golf` | core, POS | First release in progress (`docs/design/golf.md`) |
+| Golf | `@repo/golf` | core, POS | First release built (`docs/design/golf.md`) |
 | Bookings | `@repo/bookings` | core | Not designed. Tee sheet, tables, appointments: the "resource kind" extension point may move here from the POS |
 | Inventory | `@repo/inventory` | core | Not designed. Stock is optional inside the POS until then |
 | Accounts receivable | `@repo/ar` | core, POS | Not designed. House accounts and statements may move here from the POS |
@@ -61,21 +61,21 @@ golf       needs pos, and may later need bookings
 
 A tenant can run with no modules, or with bookings and no POS.
 
-### Wiring (ADR 0036, not built)
+### Wiring (ADR 0036)
 
-Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them:
+Shared code and lower modules never name a higher module. Each app, `@repo/contracts` and `@repo/db` have one wiring file that connects them: `packages/db/src/module-wiring.ts`, `packages/contracts/src/wiring/index.ts`, `apps/elise-pos-api/src/wiring.ts` and `apps/elise-os-web/src/wiring.ts`. Lint refuses an import of a higher module anywhere else (`docs/standards/core-and-modules.md` 2.6, which also says how to add a module). Tenant creation and the switch-on command run each module's setup, and the switch-off command runs its check for unfinished work.
 
 | Where | What a module connects |
 |---|---|
 | Contracts | Its sync actions and its part of the terminal copy |
 | Database | Its setup when switched on, and its check for unfinished work |
-| API | Its routes, its handlers for sync actions and the terminal copy, and its payment check |
+| API | Its routes, its handlers for sync actions and the terminal copy, its payment check, and its order line hooks (ADR 0037) |
 | Dashboard | Its screens, in its own menu group. The platform core and the POS keep the task groups (Selling, Trading, People, Store) |
-| Terminal | Its parts of the slots (start an order, order details, order search) or a full screen, and its payment check |
+| Terminal | Its parts of the slots (start an order, order details, order search) or a full screen, its words for its orders (a line's note, a paid or void order), and its payment check |
 
-### Switching a module on or off (ADR 0036, not built)
+### Switching a module on or off (ADR 0036)
 
-Only we do this, by a developer command. The audit log records it.
+Only we do this, by a developer command (`switch-module`, in `apps/elise-pos-api/README.md`). The audit log records it.
 
 | | Refused when | Then |
 |---|---|---|

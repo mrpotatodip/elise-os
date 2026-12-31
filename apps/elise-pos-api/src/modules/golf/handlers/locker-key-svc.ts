@@ -5,7 +5,6 @@ import {
   findLostKeySku,
   findPassport,
   insertLockerKey,
-  isModuleOn,
   listLockerKeys,
   lockOrder,
 } from "@repo/db";
@@ -17,8 +16,9 @@ import type { PaymentRefusal } from "@repo/pos";
 
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
-import { type WriteError, writeQuery } from "#/lib/write-query";
+import type { WriteError } from "#/lib/write-query";
 
+import { writeQuery } from "./golf-write-query";
 import { listLinkedChainSvc } from "./linked-chain";
 
 const refuse = (code: string, message: string) => new Refused({ status: 409, code, message });
@@ -115,7 +115,7 @@ export const lostKeySkuSvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<stri
 
 // -----
 // Golf's payment check (ADR 0024). A key lent on a passport blocks its linked
-// orders too. A tenant with golf off is never blocked.
+// orders too.
 // -----
 export const lockerKeyRefusalSvc = (
   tx: Tx,
@@ -124,7 +124,6 @@ export const lockerKeyRefusalSvc = (
 ): Effect.Effect<PaymentRefusal | null, DbError> =>
   Effect.gen(function* () {
     const { tenantId } = terminal;
-    if (!(yield* dbQuery(() => isModuleOn(tx, tenantId, "golf")))) return null;
     const chain = yield* listLinkedChainSvc(tx, terminal, orderId);
     const [key] = yield* dbQuery(() => listLockerKeys(tx, tenantId, chain));
     return lockerKeyCheck(key === undefined ? null : { number: key.keyNumber, status: key.status });

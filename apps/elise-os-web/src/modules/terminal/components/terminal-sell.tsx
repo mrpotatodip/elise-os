@@ -2,8 +2,10 @@ import type { PairedTerminal, TerminalCopy } from "@repo/contracts";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "#/components/ui/button";
+import type { ModuleQueue } from "#/modules/shared";
 
 import { useTerminalActions, type TerminalQueue } from "../hooks/use-terminal-actions.ts";
+import { useTerminalDevice } from "../hooks/use-terminal-device.ts";
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 import { tillView } from "../utils/terminal-view.ts";
 import { TerminalAmountForm } from "./terminal-amount-form.tsx";
@@ -26,8 +28,14 @@ export function TerminalSell({ pairing, staffId, copy, queued, account, problem 
     isPending: record.isPending,
     mutate: (action, options) => record.mutate({ pairing, staffId, action }, options),
   };
+  const moduleQueue: ModuleQueue = {
+    isPending: record.isPending,
+    mutate: (action, onSuccess) =>
+      record.mutate({ pairing, staffId, action }, onSuccess === undefined ? {} : { onSuccess }),
+  };
   const [closing, setClosing] = useState(false);
-  const view = tillView(copy, queued);
+  const { modules } = useTerminalDevice();
+  const view = tillView(copy, queued, modules);
   const refusal =
     record.error === null ? null : (
       <p role="alert" className="px-5 py-2 font-medium text-destructive">
@@ -47,6 +55,7 @@ export function TerminalSell({ pairing, staffId, copy, queued, account, problem 
         copy={{ ...copy, customers: view.customers }}
         orders={view.orders}
         queue={queue}
+        moduleQueue={moduleQueue}
         account={account}
         problem={problems}
         onEndShift={() => setClosing(true)}

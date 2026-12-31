@@ -9,7 +9,7 @@ import { useDashboardActions } from "../hooks/use-dashboard-actions.ts";
 import { useDashboardSidebar } from "../hooks/use-dashboard-sidebar.ts";
 import { DashboardStoreContext } from "../hooks/use-dashboard-store.ts";
 import { useDashboardStores } from "../hooks/use-dashboard.ts";
-import { mayOpenScreen, screenAt, visibleScreens } from "../utils/dashboard-navigation.ts";
+import { dashboardMenu, type DashboardModules, mayOpenScreen, screenAt } from "../utils/dashboard-navigation.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardSidebar } from "./dashboard-sidebar.tsx";
@@ -19,10 +19,11 @@ export type DashboardFrameProps = {
   readonly me: Me;
   readonly tenantId: string;
   readonly onSwitchTenant: () => void;
+  readonly wired: DashboardModules;
   readonly children: ReactNode;
 };
 
-export function DashboardFrame({ me, tenantId, onSwitchTenant, children }: DashboardFrameProps) {
+export function DashboardFrame({ me, tenantId, onSwitchTenant, wired, children }: DashboardFrameProps) {
   const { signOut } = useDashboardActions();
   const sidebar = useDashboardSidebar();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -43,7 +44,7 @@ export function DashboardFrame({ me, tenantId, onSwitchTenant, children }: Dashb
         }
       >
         <DashboardSidebar
-          screens={visibleScreens(permissions, modules)}
+          groups={dashboardMenu(permissions, modules, wired)}
           collapsed={sidebar.collapsed}
           canToggle={sidebar.canToggle}
           onToggle={sidebar.toggle}
@@ -55,7 +56,7 @@ export function DashboardFrame({ me, tenantId, onSwitchTenant, children }: Dashb
         <div className="min-w-0">
           <header className="sticky top-0 z-10 border-b bg-background/75 backdrop-blur-md">
             <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
-              <p className="truncate text-sm text-muted-foreground">{screenAt(pathname)?.title ?? "Home"}</p>
+              <p className="truncate text-sm text-muted-foreground">{screenAt(pathname, wired)?.title ?? "Home"}</p>
               <DashboardStorePicker
                 stores={stores.data}
                 error={stores.error}
@@ -67,7 +68,11 @@ export function DashboardFrame({ me, tenantId, onSwitchTenant, children }: Dashb
           </header>
           <main className="mx-auto grid w-full max-w-7xl content-start gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:gap-8">
             {signOut.error === null ? null : <Alert>{dashboardProblem(signOut.error)}</Alert>}
-            {mayOpenScreen(pathname, permissions, modules) ? children : <DashboardPageHeader title="Page not found" />}
+            {mayOpenScreen(pathname, permissions, modules, wired) ? (
+              children
+            ) : (
+              <DashboardPageHeader title="Page not found" />
+            )}
           </main>
         </div>
       </div>

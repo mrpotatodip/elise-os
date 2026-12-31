@@ -20,11 +20,11 @@ Ported from ts-elise-lab (ADR 0004).
 
 **1.1 `[House]` One feature, one module** in `src/modules/{module}/` (kebab-case), with only the folders it needs: `api/` (one route per file and an `index.ts` barrel), `handlers/` (services, never importing `hono`'s `Context`), `__tests__/`. Each of `api/` and `handlers/` has an `index.ts` barrel, and other code imports through it.
 
-**1.2 `[House]` One route per file.** Each route file default-exports its own `new Hono<AppEnv>()`. The module's `index.ts` only mounts them at `"/"`, and `app.ts` mounts the module under its prefix with `app.route()`.
+**1.2 `[House]` One route per file.** Each route file default-exports its own `new Hono<AppEnv>()`. The module's `index.ts` only mounts them at `"/"`, and `app.ts` mounts the module under its prefix with `app.route()`. A route whose input depends on the modules the app was built with exports a function of them instead.
 
 **1.3 `[House]` A shape that the web app also reads or sends lives in `@repo/contracts`** (`docs/standards/contracts.md`), never in the module.
 
-**1.4 `[House]` Code two modules need moves to `src/lib/`.** A module never imports from another module's folders.
+**1.4 `[House]` Code two modules need moves to `src/lib/`.** A module never imports from another module's folders, except that a module above the POS may use the POS's handlers that its business module needs (core-and-modules 2.6).
 
 **1.5 `[House]` Imports use the `#/` alias.** The exception is `src/cli/`, which `node` runs without the alias.
 

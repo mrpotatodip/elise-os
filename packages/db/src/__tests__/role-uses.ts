@@ -15,6 +15,14 @@ export const ROLE_USES: ReadonlyMap<string, RoleUse> = new Map([
     },
   ],
   [
+    "packages/db/src/switch-module.ts",
+    {
+      uses: 4,
+      reason:
+        "elise_platform: the operator switches a module for one tenant, and only the platform writes tenant_modules (ADR 0036). Switching off also reads that tenant's unfinished work",
+    },
+  ],
+  [
     "packages/db/src/reset-password.ts",
     { uses: 2, reason: "elise_platform: a locked-out login has no session to act through (ADR 0026)" },
   ],
@@ -69,6 +77,10 @@ export const ROLE_USES: ReadonlyMap<string, RoleUse> = new Map([
   [
     "apps/elise-pos-api/src/cli/create-tenant.ts",
     { uses: 2, reason: "elise_platform: the operator's create-tenant command" },
+  ],
+  [
+    "apps/elise-pos-api/src/cli/switch-module.ts",
+    { uses: 3, reason: "elise_platform: the operator's switch-module command" },
   ],
   [
     "apps/elise-pos-api/src/cli/reset-password.ts",

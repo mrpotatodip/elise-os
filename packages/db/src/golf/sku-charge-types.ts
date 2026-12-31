@@ -3,8 +3,8 @@ import { and, asc, eq, isNotNull, ne } from "drizzle-orm";
 import type { Id } from "@repo/core";
 import type { ChargeType } from "@repo/golf";
 
-import type { Tx } from "./database.ts";
-import { golfSkuChargeTypes } from "./schema/index.ts";
+import type { Tx } from "../database.ts";
+import { golfSkuChargeTypes } from "../schema/index.ts";
 
 // -----
 // A charge type that only one SKU holds moves from the SKU that had it.

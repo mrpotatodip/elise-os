@@ -5,7 +5,6 @@ import {
   findPassport,
   findTerminalCode,
   insertPassport,
-  isModuleOn,
   listActivePassports,
   listCaddies,
   listClosedPassportOrders,
@@ -24,10 +23,11 @@ import type { PassportRow, StaffContext, TerminalRef, Tx } from "@repo/db";
 import type { AppDeps } from "#/lib/app-deps";
 import { type DbError, dbQuery, NotFound, Refused } from "#/lib/effect-runner";
 import { toOrder } from "#/lib/order-reads";
-import { type WriteError, writeQuery } from "#/lib/write-query";
+import type { WriteError } from "#/lib/write-query";
 import { openOrderSvc } from "#/modules/orders/handlers/orders-svc";
 
 import { requireActiveCaddie } from "./caddie-svc";
+import { writeQuery } from "./golf-write-query";
 
 type LockerKeyRow = Awaited<ReturnType<typeof listLockerKeys>>[number];
 type RoundLineRow = Awaited<ReturnType<typeof listRoundLines>>[number];
@@ -118,10 +118,9 @@ export const setCaddieSvc = (
 // -----
 // The golf module's part of the terminal copy.
 // -----
-export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCopy | null, DbError> =>
+export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCopy, DbError> =>
   Effect.gen(function* () {
     const { tenantId, storeId } = terminal;
-    if (!(yield* dbQuery(() => isModuleOn(tx, tenantId, "golf")))) return null;
     const caddies = yield* dbQuery(() => listCaddies(tx, tenantId));
     const rows = yield* dbQuery(() => listActivePassports(tx, tenantId, storeId));
     const closed = yield* dbQuery(() => listClosedPassportOrders(tx, tenantId, storeId));

@@ -13,7 +13,7 @@
 
 **1.1 `[House]` A table name starts with its group,** and `table-names.test.ts` fails on any other name: `tenant_`, `party_`, `platform_` or `access_` for the platform core, `pos_` for the POS, `golf_` for golf. `tenants`, `parties` and `audit_log` are roots with no prefix. A new module adds its group to that test.
 
-**1.2 `[House]` Each group's tables are in one schema file,** such as `src/schema/pos.ts`. A module's package holds no table; `@repo/db` maps rows to the module's types.
+**1.2 `[House]` Each group's tables are in one schema file,** such as `src/schema/pos.ts`. A module above the POS keeps its schema file and queries in its own folder, such as `src/golf/schema.ts` (core-and-modules 2.6). A module's package holds no table; `@repo/db` maps rows to the module's types.
 
 **1.3 `[House]` A migration is generated, then completed by hand in the same file.** Run `pnpm --filter @repo/db db:generate`, then append the owner (`OWNER TO elise_owner`), grants, row-level security, policies and triggers for every table it creates (tenancy 1.3). Never edit a migration that has run on a shared database; add a new one.
 

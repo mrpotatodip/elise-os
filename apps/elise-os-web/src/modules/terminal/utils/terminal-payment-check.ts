@@ -1,13 +1,14 @@
-import { lockerKeyCheck } from "@repo/golf";
-import type { PaymentCheck } from "@repo/pos";
+import type { TerminalCopy } from "@repo/contracts";
 
-import type { TillOrder } from "./terminal-view.ts";
+import type { TillOrder, WebModules } from "#/modules/shared";
+
+import { modulesOn } from "./terminal-module-set.ts";
 
 // -----
 // The POS's payment check extension point (ADR 0024). The server asks the same
-// module checks.
+// module checks, and the first refusal answers.
 // -----
-const CHECKS: readonly PaymentCheck<TillOrder>[] = [({ heldKey }) => lockerKeyCheck(heldKey)];
-
-export const paymentRefusalOf = (order: TillOrder) =>
-  CHECKS.map((check) => check(order)).find((refusal) => refusal !== null) ?? null;
+export const paymentRefusalOf = (modules: WebModules, copy: TerminalCopy, order: TillOrder) =>
+  modulesOn(modules, copy)
+    .map(([, module]) => module.paymentCheck?.(order) ?? null)
+    .find((refusal) => refusal !== null) ?? null;

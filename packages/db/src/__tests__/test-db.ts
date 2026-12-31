@@ -16,6 +16,7 @@ export async function openTestDb() {
     db,
     asApp: () => client.exec("set role elise_app"),
     asOwner: () => client.exec("reset role"),
+    allowAnyModule: () => client.exec("alter table tenant_modules drop constraint if exists tenant_modules_module"),
     close: () => client.close(),
   };
 }

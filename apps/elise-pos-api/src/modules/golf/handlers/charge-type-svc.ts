@@ -5,7 +5,9 @@ import type { SkuChargeType, SkuChargeTypeBody } from "@repo/contracts";
 import type { StaffContext, Tx } from "@repo/db";
 
 import { type DbError, dbQuery } from "#/lib/effect-runner";
-import { type WriteError, writeQuery } from "#/lib/write-query";
+import type { WriteError } from "#/lib/write-query";
+
+import { writeQuery } from "./golf-write-query";
 
 export const listSkuChargeTypesSvc = (tx: Tx, staff: StaffContext): Effect.Effect<SkuChargeType[], DbError> =>
   dbQuery(() => listSkuChargeTypes(tx, staff.tenantId));

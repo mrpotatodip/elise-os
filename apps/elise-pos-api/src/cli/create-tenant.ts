@@ -6,6 +6,7 @@ import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
 
 import { newId } from "../lib/new-id.ts";
+import { CreateTenantArgsSchema } from "./create-tenant-args.ts";
 
 // -----
 // Makes a tenant, its first store and its first manager. It connects as a
@@ -13,17 +14,6 @@ import { newId } from "../lib/new-id.ts";
 // neither shows in a process list or a shell history.
 // -----
 const EnvSchema = z.object({ PLATFORM_DATABASE_URL: z.string().min(1), MANAGER_PASSWORD: z.string().min(12) });
-
-const ArgsSchema = z.object({
-  name: z.string().trim().min(1),
-  currency: z.string().regex(/^[A-Z]{3}$/u),
-  store: z.string().trim().min(1),
-  timezone: z.string().min(1),
-  "day-cutoff": z.coerce.number().int().default(0),
-  module: z.array(z.enum(["pos", "golf"])).default([]),
-  "manager-name": z.string().trim().min(1),
-  "manager-email": z.email(),
-});
 
 const text = { type: "string" } as const;
 
@@ -39,7 +29,7 @@ const { values } = parseArgs({
     "manager-email": text,
   },
 });
-const args = ArgsSchema.parse(values);
+const args = CreateTenantArgsSchema.parse(values);
 const env = EnvSchema.parse(process.env);
 const passwordHash = await hashPassword(env.MANAGER_PASSWORD);
 const tenantId = newId<"Tenant">();

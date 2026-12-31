@@ -27,6 +27,7 @@ Not in the first release: sales and discount reports, business days, tender batc
 - The tenant comes from the session (`PUT /me/tenant`). No page or request names it.
 - A store picker shows the stores the staff role reaches. Catalogue, prices, customers, staff and roles are tenant-wide.
 - A module that is off for the tenant has no screens.
+- The menu groups the platform core's and the POS's screens by task: Selling, Trading, People and Store. Each module above the POS has its own group below them, such as Golf (ADR 0036). A group with no screen to open is hidden.
 - Money is shown in the tenant's currency and sent as integer minor units. Dates and times use the store's timezone.
 
 The design and style are the ts-elise-lab dashboard's (`apps/elise-frontend-web`: `DESIGN.md`, `DESIGN-SCREENS.md`, `src/components/ui`, `src/modules/shell`). There are no separate mockups. Slice 1 ports the tokens, the shell and the components its screens need, and later slices reuse them.

@@ -2,17 +2,16 @@ import type { TerminalCopy } from "@repo/contracts";
 import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
-
-import { isRoundOver } from "@repo/golf";
-
-import { GolfBagTagForm, GolfCaddieSelect, GolfLockerKey, GolfRound } from "#/modules/golf";
+import type { ModuleQueue, TillLine, TillOrder } from "#/modules/shared";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
+import { useTerminalDevice } from "../hooks/use-terminal-device.ts";
 import { cashTender, changeOf } from "../utils/terminal-actions.ts";
 import { skuName } from "../utils/terminal-catalogue.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
+import { modulesOn, orderWordsOf } from "../utils/terminal-module-set.ts";
 import { paymentRefusalOf } from "../utils/terminal-payment-check.ts";
-import { dueOf, totalOf, type TillLine, type TillOrder } from "../utils/terminal-view.ts";
+import { dueOf, totalOf } from "../utils/terminal-view.ts";
 import { TerminalAmountForm } from "./terminal-amount-form.tsx";
 import { TerminalVoidForm } from "./terminal-void-form.tsx";
 
@@ -20,6 +19,7 @@ export type TerminalOrderProps = {
   readonly copy: TerminalCopy;
   readonly order: TillOrder;
   readonly queue: TerminalQueue;
+  readonly moduleQueue: ModuleQueue;
   readonly onPaid: (change: number) => void;
   readonly onVoided: () => void;
 };
@@ -39,10 +39,12 @@ const cashSuggestions = (due: number) => [
   ...new Set([due, ...[10_000, 50_000, 100_000].map((note) => due + ((note - (due % note)) % note))]),
 ];
 
-export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: TerminalOrderProps) {
+export function TerminalOrder({ copy, order, queue, moduleQueue, onPaid, onVoided }: TerminalOrderProps) {
   const due = dueOf(order);
-  const refusal = paymentRefusalOf(order);
-  const orderId = order.id;
+  const { modules } = useTerminalDevice();
+  const refusal = paymentRefusalOf(modules, copy, order);
+  const on = modulesOn(modules, copy);
+  const words = orderWordsOf(on, order);
   const [voiding, setVoiding] = useState<string | null>(null);
   // -----
   // An order with any payment is never voided, nor are its lines (ADR 0018).
@@ -53,54 +55,11 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b border-dashed p-5">
         <h2 className="text-xl font-semibold">Order {order.number}</h2>
-        {order.passport === null ? null : (
-          <p className="break-all text-sm">
-            Passport {order.passport.number} · Paper serial {order.passport.paperSerial}
-          </p>
+        {order.externalId === null || words?.showsExternalId === true ? null : (
+          <p className="break-all text-sm">External ID {order.externalId}</p>
         )}
-        {order.passport === null || copy.golf === null ? null : (
-          <GolfCaddieSelect
-            caddies={copy.golf.caddies}
-            value={order.passport.caddieId ?? ""}
-            disabled={queue.isPending || isRoundOver(order.passport.state)}
-            onChange={(caddieId) => {
-              if (caddieId !== "") queue.mutate({ type: "passport.set_caddie", orderId: order.id, caddieId });
-            }}
-          />
-        )}
-        {order.passport === null ? null : (
-          <GolfRound
-            state={order.passport.state}
-            holes={order.passport.holes}
-            holesPlayed={order.passport.holesPlayed}
-            rating={order.passport.rating}
-            pending={queue.isPending}
-            onExtend={(holes) => queue.mutate({ type: "passport.extend_round", orderId, holes })}
-            onMark={(body) => queue.mutate({ type: "passport.set_round", orderId: order.id, body })}
-            onRate={(rating) => queue.mutate({ type: "passport.set_rating", orderId: order.id, rating })}
-          />
-        )}
-        {order.externalId === null ? null : (
-          <p className="break-all text-sm">
-            {order.passport === null ? "External ID" : "Bag tag"} {order.externalId}
-          </p>
-        )}
-        {order.passport === null ? null : (
-          <GolfBagTagForm
-            key={order.externalId}
-            bagTag={order.externalId ?? ""}
-            pending={queue.isPending}
-            onSave={(bagTag) => queue.mutate({ type: "passport.tag", orderId: order.id, bagTag })}
-          />
-        )}
-        {order.passport === null ? null : (
-          <GolfLockerKey
-            lockerKey={order.passport.lockerKey}
-            pending={queue.isPending}
-            onLend={(keyNumber) => queue.mutate({ type: "key.lend", orderId, keyNumber })}
-            onReturn={() => queue.mutate({ type: "key.return", orderId })}
-            onLose={() => queue.mutate({ type: "key.lose", orderId })}
-          />
+        {on.map(([name, { details: Details }]) =>
+          Details === undefined ? null : <Details key={name} copy={copy} order={order} queue={moduleQueue} />,
         )}
       </div>
       <ul className="min-h-24 flex-1 overflow-y-auto px-5">
@@ -112,7 +71,7 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
                 {lineName(copy, line)}
                 {line.note === null ? null : (
                   <span className="block text-xs text-muted-foreground">
-                    {order.passport === null ? line.note : `Slip ${line.note}`}
+                    {words === null ? line.note : `${words.notePrefix} ${line.note}`}
                   </span>
                 )}
               </span>
@@ -144,9 +103,11 @@ export function TerminalOrder({ copy, order, queue, onPaid, onVoided }: Terminal
         {refusal !== null ? (
           <p role="alert">{refusal.message}</p>
         ) : order.voided ? (
-          <p className="text-sm">This passport is void. End its round to free the bag tag.</p>
+          <p className="text-sm">{words?.voided ?? "This order is void."}</p>
         ) : due <= 0 ? null : order.closed ? (
-          <p className="text-sm">This passport is paid. Added items go on a linked order, to pay once they are sent.</p>
+          <p className="text-sm">
+            {words?.paid ?? "This order is paid. Added items go on a linked order, to pay once they are sent."}
+          </p>
         ) : cashTender(copy) === null ? (
           <p role="alert">No cash tender type yet, so no payment can be taken. Ask a manager to add one.</p>
         ) : (

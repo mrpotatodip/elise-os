@@ -8,6 +8,7 @@
     "dev": "node ../../scripts/env-schema.mjs check . && CLOUDFLARE_DEV_REGISTRY_PATH=../../.wrangler/dev-registry wrangler dev",
     "create-tenant": "node src/cli/create-tenant.ts",
     "reset-password": "node src/cli/reset-password.ts",
+    "switch-module": "node src/cli/switch-module.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -16,6 +17,7 @@
     "@repo/core": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/golf": "workspace:*",
+    "@repo/modules": "workspace:*",
     "@repo/pos": "workspace:*",
     "better-auth": "^1.6.35",
     "drizzle-orm": "0.45.2",

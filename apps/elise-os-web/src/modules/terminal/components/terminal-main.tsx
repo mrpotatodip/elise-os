@@ -1,6 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
 
+import type { WebModules } from "#/modules/shared";
+import { WEB_MODULES } from "#/wiring";
+
 import { terminalApi } from "../api/terminal-api.ts";
 import { TerminalDeviceContext } from "../hooks/use-terminal-device.ts";
 import { useSuspenseTerminalPairing } from "../hooks/use-terminal.ts";
@@ -14,6 +17,7 @@ export type TerminalMainProps = {
   readonly send: typeof fetch;
   readonly databases: IDBFactory;
   readonly locks: Locks;
+  readonly modules?: WebModules;
 };
 
 // -----
@@ -25,9 +29,14 @@ const newQueryClient = () =>
     defaultOptions: { queries: { networkMode: "always", retry: false }, mutations: { networkMode: "always" } },
   });
 
-export function TerminalMain({ send, databases, locks }: TerminalMainProps) {
+export function TerminalMain({ send, databases, locks, modules = WEB_MODULES }: TerminalMainProps) {
   const [queryClient] = useState(newQueryClient);
-  const [device] = useState(() => ({ api: terminalApi(send), store: deviceStore(databases), locks }));
+  const [device] = useState(() => ({
+    api: terminalApi(send, modules),
+    store: deviceStore(databases, modules),
+    locks,
+    modules,
+  }));
   return (
     <QueryClientProvider client={queryClient}>
       <TerminalDeviceContext value={device}>

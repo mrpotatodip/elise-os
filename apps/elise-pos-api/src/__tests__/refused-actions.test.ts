@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { openTestApp } from "./harness.ts";
+import { openTestApp, type TestApp } from "./harness.ts";
 import { AT, newBusiness, newTill } from "./sync-harness.ts";
 
 // -----
@@ -8,8 +8,17 @@ import { AT, newBusiness, newTill } from "./sync-harness.ts";
 // terminals, and what was already resolved.
 // -----
 describe("the refused actions of a store", () => {
+  let test: TestApp;
+
+  beforeAll(async () => {
+    test = await openTestApp();
+  });
+
+  afterAll(async () => {
+    await test.close();
+  });
+
   it("name who signed each and on which terminal", async () => {
-    const test = await openTestApp();
     const business = await newBusiness(test, "Coda");
     const till = await newTill(test, business);
     const lost = till.line(till.id());
@@ -34,8 +43,7 @@ describe("the refused actions of a store", () => {
   });
 
   it("show a resolved one with its note, who resolved it and when", async () => {
-    const test = await openTestApp();
-    const business = await newBusiness(test, "Coda");
+    const business = await newBusiness(test, "Dune");
     const till = await newTill(test, business);
     const [lost, waiting] = [till.line(till.id()), till.line(till.id())];
     await till.sync(lost, waiting);

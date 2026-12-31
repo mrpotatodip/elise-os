@@ -76,7 +76,7 @@ const applyGolfCommandSvc = (
 
 const isGolfCommand = (command: QueuedCommand): command is GolfSyncCommand => command.type.startsWith("golf.");
 
-export const golfActions = (
+export const applyGolfActionSvc = (
   context: ModuleActionContext,
   command: QueuedCommand,
 ): Effect.Effect<string[], WriteError> =>

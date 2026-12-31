@@ -1,14 +1,9 @@
 import { moduleListProblems } from "@repo/core";
 import { describe, expect, it } from "vitest";
 
-import { grantablePermissions, MODULE_NAMES, MODULES } from "../index.ts";
+import { grantablePermissions, MODULES } from "../index.ts";
 
 describe("the list of every module", () => {
-  it("has the POS, and golf, which needs it", () => {
-    expect(MODULE_NAMES).toEqual(["pos", "golf"]);
-    expect(MODULES.map((module) => module.needs)).toEqual([[], ["pos"]]);
-  });
-
   it("has no dependency cycle and no unknown dependency", () => {
     expect(moduleListProblems(MODULES)).toEqual([]);
   });

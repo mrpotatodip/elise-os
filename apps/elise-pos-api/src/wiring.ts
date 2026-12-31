@@ -7,7 +7,7 @@ import type { ModuleName } from "@repo/modules";
 import type { ApiModule } from "#/lib/api-module";
 import golfTerminal, { golfDashboard } from "#/modules/golf";
 import {
-  golfActions,
+  applyGolfActionSvc,
   golfCopySvc,
   joinRoundLinesSvc,
   lockerKeyRefusalSvc,
@@ -35,7 +35,7 @@ export const API_MODULES = {
     lines: { added: joinRoundLinesSvc, split: splitRoundLineSvc },
     copy: golfCopySvc,
     paymentCheck: lockerKeyRefusalSvc,
-    actions: { schemas: MODULE_CONTRACTS.golf.syncCommands, apply: golfActions },
+    actions: { schemas: MODULE_CONTRACTS.golf.syncCommands, apply: applyGolfActionSvc },
   },
 } satisfies Record<ModuleName, ApiModule> & {
   [Name in keyof typeof MODULE_CONTRACTS]: ApiPartsFor<(typeof MODULE_CONTRACTS)[Name]>;

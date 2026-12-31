@@ -60,7 +60,6 @@ export function DashboardInvitePassword({ pending, error, onSubmit }: DashboardI
               <Field id={id} label={FIELDS[name].label} message={message}>
                 <Input
                   id={id}
-                  density="compact"
                   name={field.name}
                   type={FIELDS[name].type}
                   autoComplete={FIELDS[name].autoComplete}

@@ -8,6 +8,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvid
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { chooseOption } from "#/components/ui/__tests__/choose-option";
 import { DashboardProvider } from "#/modules/dashboard";
 
 import { GolfChargeTypes } from "../components/golf-charge-types.tsx";
@@ -72,9 +73,8 @@ describe("golf charge types in the dashboard", () => {
       </RouterContextProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Set golf charge" }));
-    await screen.findByRole("option", { name: "GF18: Green fee 18 holes" });
-    fireEvent.change(screen.getByLabelText("SKU"), { target: { value: SKU } });
-    fireEvent.change(screen.getByLabelText("Golf charge"), { target: { value: "green" } });
+    await chooseOption(screen.getByRole("combobox", { name: "SKU" }), "GF18: Green fee 18 holes");
+    await chooseOption(screen.getByRole("combobox", { name: "Golf charge" }), "Green fee");
     fireEvent.click(screen.getByRole("button", { name: "Set charge" }));
     fireEvent.click(await screen.findByRole("button", { name: "Clear Green fee 18 holes" }));
     expect(data).toEqual([{ skuId: SKU, chargeType: "green" }]);

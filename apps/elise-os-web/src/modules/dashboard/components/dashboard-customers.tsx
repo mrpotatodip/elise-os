@@ -58,7 +58,6 @@ export function DashboardCustomers() {
         <div className="flex justify-end border-b px-5 py-3">
           <Input
             type="search"
-            density="compact"
             className="w-full sm:w-80"
             aria-label="Search customers"
             placeholder="Name"

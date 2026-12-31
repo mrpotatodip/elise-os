@@ -1,7 +1,7 @@
 import type { StoreListItem } from "@repo/contracts";
 
 import { Button } from "#/components/ui/button";
-import { Select } from "#/components/ui/select";
+import { OptionSelect } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
@@ -38,19 +38,13 @@ export function DashboardStorePicker({ stores, error, selected, onSelect, onRetr
       <span aria-hidden className="text-sm text-muted-foreground">
         Store
       </span>
-      <Select
+      <OptionSelect
         aria-label="Store"
-        density="compact"
         className="w-56"
-        value={selected}
-        onChange={(event) => onSelect(event.target.value)}
-      >
-        {stores.map((store) => (
-          <option key={store.id} value={store.id}>
-            {store.name}
-          </option>
-        ))}
-      </Select>
+        options={stores.map((store) => ({ value: store.id, label: store.name }))}
+        value={selected ?? stores[0]?.id ?? ""}
+        onValueChange={onSelect}
+      />
     </div>
   );
 }

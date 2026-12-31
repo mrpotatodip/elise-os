@@ -45,7 +45,7 @@ export function DashboardStaffInvite({ staff, onClose }: DashboardStaffInvitePro
         onClose={onClose}
       >
         <Field id="invite-link" label="Link" message={undefined}>
-          <Input id="invite-link" density="compact" readOnly value={link} onFocus={(event) => event.target.select()} />
+          <Input id="invite-link" readOnly value={link} onFocus={(event) => event.target.select()} />
         </Field>
       </DashboardFormDialog>
     );

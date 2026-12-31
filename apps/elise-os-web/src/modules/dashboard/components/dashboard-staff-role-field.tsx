@@ -1,6 +1,6 @@
 import { Alert } from "#/components/ui/alert";
 import { Field } from "#/components/ui/field";
-import { Select } from "#/components/ui/select";
+import { OptionSelect } from "#/components/ui/select";
 
 import { useDashboardRoles } from "../hooks/use-dashboard-roles.ts";
 import { dashboardProblem } from "../utils/dashboard-problems.ts";
@@ -16,21 +16,17 @@ export function DashboardStaffRoleField({ value, onChange, message }: DashboardS
   return (
     <>
       <Field id="staff-role" label="Role" message={message}>
-        <Select
+        <OptionSelect
           id="staff-role"
-          density="compact"
+          options={[
+            { value: "", label: roles.isPending ? "Loading…" : "Pick a role" },
+            ...(roles.data ?? []).map((role) => ({ value: role.id, label: role.name })),
+          ]}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onValueChange={onChange}
           aria-invalid={message !== undefined}
           aria-describedby={message === undefined ? undefined : "staff-role-error"}
-        >
-          <option value="">{roles.isPending ? "Loading…" : "Pick a role"}</option>
-          {roles.data?.map((role) => (
-            <option key={role.id} value={role.id}>
-              {role.name}
-            </option>
-          ))}
-        </Select>
+        />
       </Field>
       {roles.error === null ? null : <Alert>{dashboardProblem(roles.error)}</Alert>}
     </>

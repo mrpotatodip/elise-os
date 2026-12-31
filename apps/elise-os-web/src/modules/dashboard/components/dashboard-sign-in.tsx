@@ -41,7 +41,6 @@ export function DashboardSignIn({ onBack }: DashboardSignInProps) {
                 <Field id={name} label={name === "email" ? "Email" : "Password"} message={message}>
                   <Input
                     id={name}
-                    density="compact"
                     name={field.name}
                     type={name}
                     autoComplete={name === "email" ? "email" : "current-password"}

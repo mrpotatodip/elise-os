@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { chooseOption } from "#/components/ui/__tests__/choose-option";
 import { DashboardStoreContext } from "#/modules/dashboard";
 
 import { GolfOutlets } from "../components/golf-outlets.tsx";
@@ -49,12 +50,12 @@ describe("outlet setup in the dashboard", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Add outlet" }));
     fireEvent.change(screen.getByLabelText("Outlet name"), { target: { value: " Tee house " } });
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add outlet" }));
-    await screen.findByRole("option", { name: "Tee house" });
+    await screen.findByRole("cell", { name: "Tee house" });
     const [outlet] = data.outlets;
     expect(outlet?.name).toBe("Tee house");
 
-    fireEvent.change(screen.getByLabelText("Outlet of TH1"), { target: { value: outlet?.id } });
+    await chooseOption(screen.getByRole("combobox", { name: "Outlet of TH1" }), "Tee house");
     await waitFor(() => expect(data.terminals[0]?.outletId).toBe(outlet?.id));
-    await waitFor(() => expect(screen.getByLabelText<HTMLSelectElement>("Outlet of TH1").value).toBe(outlet?.id));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Outlet of TH1" }).textContent).toBe("Tee house"));
   });
 });

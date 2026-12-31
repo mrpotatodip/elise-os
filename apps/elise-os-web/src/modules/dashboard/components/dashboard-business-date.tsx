@@ -53,7 +53,6 @@ export function DashboardBusinessDate(props: DashboardBusinessDateProps) {
         </Button>
         <Input
           type="date"
-          density="compact"
           aria-label="Business date"
           className="w-44"
           value={shown}

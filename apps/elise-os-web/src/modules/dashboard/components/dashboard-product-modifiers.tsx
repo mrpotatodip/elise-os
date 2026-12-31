@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
-import { Select } from "#/components/ui/select";
+import { OptionSelect } from "#/components/ui/select";
 
 import { useDashboardCatalogueActions } from "../hooks/use-dashboard-catalogue-actions.ts";
 import { useDashboardModifierGroups } from "../hooks/use-dashboard-catalogue.ts";
@@ -53,20 +53,16 @@ export function DashboardProductModifiers({ productId, offeredIds }: DashboardPr
         )}
         {mayEdit && offerable.length > 0 ? (
           <div className="flex flex-wrap items-center gap-3 border-t p-5">
-            <Select
-              density="compact"
+            <OptionSelect
               className="w-auto"
               aria-label="Modifier group to offer"
+              options={[
+                { value: "", label: "Pick a group" },
+                ...offerable.map((group) => ({ value: group.id, label: group.name })),
+              ]}
               value={groupId}
-              onChange={(event) => setGroupId(event.target.value)}
-            >
-              <option value="">Pick a group</option>
-              {offerable.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </Select>
+              onValueChange={setGroupId}
+            />
             <Button
               disabled={groupId === "" || offerModifierGroup.isPending}
               onClick={() =>

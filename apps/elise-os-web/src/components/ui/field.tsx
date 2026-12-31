@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Label } from "#/components/ui/label";
+
 export type FieldProps = {
   readonly id: string;
   readonly label: string;
@@ -14,9 +16,7 @@ export type FieldProps = {
 export function Field({ id, label, message, children }: FieldProps) {
   return (
     <div className="grid gap-2">
-      <label htmlFor={id} className="text-sm font-medium leading-none">
-        {label}
-      </label>
+      <Label htmlFor={id}>{label}</Label>
       {children}
       {message === undefined ? null : (
         <p id={`${id}-error`} role="alert" className="text-xs text-status-danger">

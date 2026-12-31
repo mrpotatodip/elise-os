@@ -12,7 +12,6 @@ export function DashboardStaffPinField({ value, onChange, message }: DashboardSt
     <Field id="staff-pin" label="Staff PIN (4 to 6 digits)" message={message}>
       <Input
         id="staff-pin"
-        density="compact"
         type="password"
         inputMode="numeric"
         autoComplete="off"

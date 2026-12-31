@@ -6,7 +6,7 @@ import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { DataTable } from "#/components/ui/data-table";
-import { Select } from "#/components/ui/select";
+import { OptionSelect } from "#/components/ui/select";
 import { dataTableColumns } from "#/lib/data-table";
 import {
   DashboardEmpty,
@@ -90,21 +90,17 @@ type TerminalRow = StoreOutlets["terminals"][number] &
 
 function OutletPicker({ terminal }: { readonly terminal: TerminalRow }) {
   return (
-    <Select
-      density="compact"
+    <OptionSelect
       className="w-56"
       aria-label={`Outlet of ${terminal.code}`}
       disabled={terminal.assigning}
+      options={[
+        { value: "", label: "No outlet" },
+        ...terminal.outlets.map((outlet) => ({ value: outlet.id, label: outlet.name })),
+      ]}
       value={terminal.outletId ?? ""}
-      onChange={(event) => terminal.onAssign(terminal.id, event.target.value === "" ? null : event.target.value)}
-    >
-      <option value="">No outlet</option>
-      {terminal.outlets.map((outlet) => (
-        <option key={outlet.id} value={outlet.id}>
-          {outlet.name}
-        </option>
-      ))}
-    </Select>
+      onValueChange={(value) => terminal.onAssign(terminal.id, value === "" ? null : value)}
+    />
   );
 }
 

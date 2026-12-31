@@ -7,7 +7,7 @@ import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
-import { Select } from "#/components/ui/select";
+import { OptionSelect } from "#/components/ui/select";
 import { DataTable } from "#/components/ui/data-table";
 import { dataTableColumns } from "#/lib/data-table";
 
@@ -91,6 +91,11 @@ const COLUMNS = column.columns([
   }),
 ]);
 
+const STATUS_OPTIONS = [
+  { value: "false", label: "Active" },
+  { value: "true", label: "Archived" },
+];
+
 export function DashboardProductList() {
   const [q, setQ] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -117,34 +122,26 @@ export function DashboardProductList() {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
           <div className="flex flex-wrap items-center gap-3">
-            <Select
-              density="compact"
+            <OptionSelect
               className="w-auto"
               aria-label="Category"
+              options={[
+                { value: "", label: "All categories" },
+                ...(categories.data ?? []).map((category) => ({ value: category.id, label: category.name })),
+              ]}
               value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
-            >
-              <option value="">All categories</option>
-              {categories.data?.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </Select>
-            <Select
-              density="compact"
+              onValueChange={setCategoryId}
+            />
+            <OptionSelect
               className="w-auto"
               aria-label="Status"
+              options={STATUS_OPTIONS}
               value={archived}
-              onChange={(event) => setArchived(event.target.value === "true" ? "true" : "false")}
-            >
-              <option value="false">Active</option>
-              <option value="true">Archived</option>
-            </Select>
+              onValueChange={(value) => setArchived(value === "true" ? "true" : "false")}
+            />
           </div>
           <Input
             type="search"
-            density="compact"
             className="w-full sm:w-80"
             aria-label="Search products"
             placeholder="Name, SKU code or barcode"

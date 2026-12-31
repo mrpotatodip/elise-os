@@ -1,6 +1,7 @@
 import { Combobox } from "@base-ui/react/combobox";
 
 import { Field } from "#/components/ui/field";
+import { Input } from "#/components/ui/input";
 
 export type DashboardSkuFieldProps = {
   readonly id: string;
@@ -29,7 +30,7 @@ export function DashboardSkuField({ id, label, value, options, message, onChange
           placeholder="Type a SKU code or product name"
           aria-invalid={message !== undefined}
           aria-describedby={message === undefined ? undefined : `${id}-error`}
-          className="h-10 w-full rounded-lg border border-input bg-background/60 px-3 text-sm shadow-control focus-visible:outline-2 focus-visible:outline-ring"
+          render={<Input />}
         />
         <Combobox.Portal>
           <Combobox.Positioner sideOffset={4} className="z-[60]">

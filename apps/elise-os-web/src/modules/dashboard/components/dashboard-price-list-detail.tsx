@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
-import { Select } from "#/components/ui/select";
+import { OptionSelect } from "#/components/ui/select";
 
 import { useDashboardCategories, useDashboardProducts } from "../hooks/use-dashboard-catalogue.ts";
 import { useDashboardCustomerGroups } from "../hooks/use-dashboard-customers.ts";
@@ -67,23 +67,18 @@ export function DashboardPriceListDetail({ priceListId }: DashboardPriceListDeta
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
-              <Select
-                density="compact"
+              <OptionSelect
                 className="w-auto"
                 aria-label="Category"
+                options={[
+                  { value: "", label: "All categories" },
+                  ...(categories.data ?? []).map((category) => ({ value: category.id, label: category.name })),
+                ]}
                 value={categoryId}
-                onChange={(event) => setCategoryId(event.target.value)}
-              >
-                <option value="">All categories</option>
-                {categories.data?.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </Select>
+                onValueChange={setCategoryId}
+              />
               <Input
                 type="search"
-                density="compact"
                 className="w-full sm:w-80"
                 aria-label="Search prices"
                 placeholder="Product or SKU code"

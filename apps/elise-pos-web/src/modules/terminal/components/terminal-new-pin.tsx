@@ -5,10 +5,12 @@ export type TerminalNewPinProps = { readonly name: string; readonly message: str
 
 export function TerminalNewPin({ name, message, onDone }: TerminalNewPinProps) {
   return (
-    <div className="space-y-4">
-      <h1 className="text-3xl font-bold">{name} needs a new staff PIN</h1>
+    <div className="space-y-6">
+      <h1 className="text-3xl font-medium tracking-tight">{name}, you need a new staff PIN</h1>
       <Alert variant="destructive">{message}. Your old PIN no longer works on any terminal.</Alert>
-      <Button onClick={onDone}>I have my new PIN</Button>
+      <Button size="compact" onClick={onDone}>
+        I’ve got my new PIN
+      </Button>
     </div>
   );
 }

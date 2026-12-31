@@ -32,7 +32,7 @@ const enterPin = (pin: string) => {
 describe("an unpaired device", () => {
   it("opens to the pairing screen", async () => {
     open(fakeApi(), new IDBFactory());
-    expect(await screen.findByRole("heading", { name: "Pair this terminal" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Let’s pair this terminal" })).toBeTruthy();
     expect(screen.getByLabelText("Pairing code")).toBeTruthy();
   });
 
@@ -75,6 +75,17 @@ describe("staff PIN sign-in", () => {
   });
 });
 
+describe("a terminal whose store has no staff who can sign in", () => {
+  it("says a manager sets a staff PIN", async () => {
+    const api = fakeApi();
+    api.ana.ended = true;
+    api.ben.ended = true;
+    await openPaired(api);
+    expect(await screen.findByText(/Nobody can sign in here yet/u)).toBeTruthy();
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+});
+
 describe("a refused sign-in", () => {
   it("shows an error for a wrong staff PIN and lets them try again", async () => {
     await openPaired(fakeApi());
@@ -91,12 +102,12 @@ describe("a refused sign-in", () => {
     await openPaired(api);
     await chooseStaff(/Ana Reyes/u);
     enterPin("4821");
-    expect(await screen.findByRole("heading", { name: "Ana Reyes needs a new staff PIN" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Ana Reyes, you need a new staff PIN" })).toBeTruthy();
     expect(screen.getByText(/Ask a manager to set a new staff PIN/u)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
 
     api.ana.pin = "2468";
-    fireEvent.click(screen.getByRole("button", { name: "I have my new PIN" }));
+    fireEvent.click(screen.getByRole("button", { name: "I’ve got my new PIN" }));
     await screen.findByRole("button", { name: "Sign in" });
     enterPin("2468");
     expect(await screen.findByRole("heading", { name: "Ana Reyes is signed in" })).toBeTruthy();
@@ -111,7 +122,7 @@ describe("a refused sign-in", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Ana Reyes cannot sign in on this terminal. Their staff role may have ended.",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Someone else" }));
+    fireEvent.click(screen.getByRole("button", { name: "I’m someone else" }));
     expect(await screen.findByRole("button", { name: /Ben Cruz/u })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Ana Reyes/u })).toBeNull();
   });

@@ -21,6 +21,7 @@ export const buttonVariants = cva(
       },
       size: {
         default: "min-h-12 px-5 text-base",
+        compact: "mx-auto flex min-h-10 w-full max-w-72 px-4 text-sm",
         key: "min-h-18 text-2xl",
         tile: "min-h-24 flex-col px-3 py-4 text-base",
       },

@@ -67,7 +67,7 @@ describe("an unreadable pairing", () => {
   it("shows the actions that are waiting and takes no pairing code", async () => {
     const { databases } = await unreadable([opening(10)]);
     render(createElement(TerminalMain, { send: fakeApi().send, databases, locks: fakeLocks() }));
-    expect(await screen.findByRole("heading", { name: "This terminal cannot read its pairing" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "We can’t read this terminal’s pairing" })).toBeTruthy();
     expect(await screen.findByRole("region", { name: "Actions" })).toBeTruthy();
     expect(screen.queryByLabelText("Pairing code")).toBeNull();
   });

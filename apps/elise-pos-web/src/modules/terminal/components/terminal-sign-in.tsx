@@ -13,6 +13,7 @@ import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
 import { useSuspenseTerminalTill } from "../hooks/use-terminal-till.ts";
 import { initialsOf } from "../utils/terminal-initials.ts";
 import { codeOf, isUnreachable, signInProblem } from "../utils/terminal-problems.ts";
+import { TerminalColumn } from "./terminal-column.tsx";
 import { TerminalLocked } from "./terminal-locked.tsx";
 import { TerminalNewPin } from "./terminal-new-pin.tsx";
 import { TerminalPinPad } from "./terminal-pin-pad.tsx";
@@ -45,7 +46,7 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
 
   if (chosen === null) {
     return (
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-10 text-center text-balance">
+      <TerminalColumn className="flex flex-1 flex-col gap-10">
         <div className="flex flex-1 flex-col justify-center gap-6">
           <h1 className="text-3xl font-medium tracking-tight">Hi there, who’s signing in?</h1>
           {staff.isPending ? (
@@ -104,7 +105,7 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
           )}
         </div>
         <TerminalUnpair unsent={unsent} />
-      </div>
+      </TerminalColumn>
     );
   }
 
@@ -112,12 +113,12 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
   // The way out sits at the foot of the screen, where unpairing is on the list of staff.
   // -----
   const staged = (content: ReactNode) => (
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-10 text-center text-balance">
+    <TerminalColumn className="flex flex-1 flex-col gap-10">
       <div className="my-auto space-y-6">{content}</div>
       <Button variant="ghost" size="compact" onClick={leave}>
         I’m someone else
       </Button>
-    </div>
+    </TerminalColumn>
   );
 
   if (signIn.error !== null && codeOf(signIn.error) === "PIN_NOT_SET") {

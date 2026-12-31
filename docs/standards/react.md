@@ -139,7 +139,7 @@ Only the module root has a barrel. Inside the module, import a file by its relat
 
 **7.3 `[House]` Colors come from the tokens in `src/styles/globals.css`.** No hex values and no palette classes such as `text-red-600`. Lint refuses both (`no-raw-colors`).
 
-**7.4 `[House]` A thing a finger presses on the terminal is at least 48px tall** (`min-h-12`). The terminal runs on a tablet, and is a shadcn project of its own (ADR 0042, `apps/elise-pos-web/components.json`), its components in `apps/elise-pos-web/src/components/ui`. Its button sizes are `default`, `key` and `tile`.
+**7.4 `[House]` A thing a finger presses on the terminal is at least 48px tall** (`min-h-12`). The terminal runs on a tablet, and is a shadcn project of its own (ADR 0042, `apps/elise-pos-web/components.json`), its components in `apps/elise-pos-web/src/components/ui`. Its button sizes are `default`, `key`, `tile` and `compact`. `compact` is 40px: the one exception, for the single action of a screen before sign-in.
 
 **7.5 `[House]` Inline `style` only for what a class can't express.**
 
@@ -149,6 +149,18 @@ Only the module root has a barrel. Inside the module, import a file by its relat
 - restyle it to match the components beside it, with theme tokens only
 
 A file in `src/components/ui` may export the parts of one component together (`Card`, `CardHeader`, `CardContent`), as shadcn writes them: 5.2 does not apply there.
+
+**7.7 `[House]` A terminal screen before sign-in sits in `TerminalColumn`,** which sets the one width and centring. `TerminalScreen` is the frame after sign-in. Look at a changed screen with `pnpm --filter elise-pos-web screens`.
+
+**7.8 `[House]` Space those screens in two steps:** 8px between a heading and the line that describes it (`space-y-2`), 24px between blocks (`space-y-6` or `gap-6`).
+
+**7.9 `[House]` Words on those screens talk to the person,** as in "Hi there, who’s signing in?" and "I’m someone else", not a label such as "Select staff".
+
+**7.10 `[House]` The way out of a screen before sign-in sits at its foot, as a `ghost` button:** unpairing on the list of staff, going back to that list on a staff member's screens.
+
+**7.11 `[House]` Enter a code of fixed length in `InputOTP`,** as the pairing code is.
+
+**7.12 `[House]` A person or a PIN key is round.** A staff member is a tile with their initials, and a long name is cut off with "…" (`truncate`), the full name in `title`.
 
 ---
 

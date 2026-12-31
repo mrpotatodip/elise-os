@@ -93,7 +93,7 @@ export const openOrderFor = async (externalId: string) => {
 // -----
 // Between an order and its passport: from the front desk to the order, and back.
 // -----
-export const toOrder = () => press("Open order");
+export const toOrder = () => press("View order");
 
 export const toPassport = () => press("Open in Front desk");
 

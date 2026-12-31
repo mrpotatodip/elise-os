@@ -50,6 +50,7 @@ export function GolfBagTagForm({ bagTag, pending, problem, onEdit, onSave }: Gol
                     field.handleChange(event.target.value);
                   }}
                   aria-invalid={message !== undefined}
+                  aria-describedby={message === undefined ? undefined : `${id}-error`}
                 />
                 <Button
                   type="submit"
@@ -61,7 +62,11 @@ export function GolfBagTagForm({ bagTag, pending, problem, onEdit, onSave }: Gol
                   Save
                 </Button>
               </span>
-              {message === undefined ? null : <span className="block text-sm text-status-danger">{message}</span>}
+              {message === undefined ? null : (
+                <span id={`${id}-error`} role="alert" className="block text-sm text-status-danger">
+                  {message}
+                </span>
+              )}
             </>
           );
         }}

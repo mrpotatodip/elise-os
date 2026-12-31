@@ -11,7 +11,7 @@ export function TerminalUnpair({ unsent }: TerminalUnpairProps) {
   const { forget } = useTerminalActions();
   const [asking, setAsking] = useState(false);
   return (
-    <div className="space-y-2 text-center">
+    <div className="space-y-2">
       {asking && unsent === 0 ? (
         <>
           <p>A manager must make a new pairing code to use this device again.</p>
@@ -23,7 +23,7 @@ export function TerminalUnpair({ unsent }: TerminalUnpairProps) {
           </Button>
         </>
       ) : (
-        <Button variant="ghost" disabled={unsent > 0} onClick={() => setAsking(true)}>
+        <Button variant="outline" className="text-[15px]" disabled={unsent > 0} onClick={() => setAsking(true)}>
           Unpair this terminal
         </Button>
       )}

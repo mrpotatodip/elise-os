@@ -1,7 +1,8 @@
 import type { TerminalCopy } from "@repo/contracts";
-import { Plus } from "lucide-react";
+import { Ban, Check, Plus, ReceiptText, ShoppingBasket, UserPlus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
+import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Empty } from "#/components/ui/empty";
 import { Problem } from "#/components/ui/problem";
@@ -43,8 +44,19 @@ const unitsOf = (order: TillOrder, skuId?: string) =>
 // -----
 const owedOn = (order: TillOrder) => {
   if (order.voided) return "Void";
-  return order.paid > 0 && dueOf(order) <= 0 ? "Paid" : formatAmount(dueOf(order));
+  if (dueOf(order) < 0) return "Overpaid";
+  return order.paid > 0 && dueOf(order) === 0 ? "Paid" : formatAmount(dueOf(order));
 };
+
+// -----
+// A button of the top bar keeps its size, so the sync status takes what is left.
+// -----
+const TOOL = "shrink-0 whitespace-nowrap px-3 text-[15px]";
+
+// -----
+// The open screen's tab is told by its darker text and the line under it.
+// -----
+const TAB = `${TOOL} relative aria-[current=page]:text-foreground aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:bottom-1 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-primary`;
 
 export function TerminalOrders(props: TerminalOrdersProps) {
   const { copy, orders, queue, moduleQueue, account, problem, onEndShift } = props;
@@ -53,7 +65,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [asking, setAsking] = useState(false);
-  const [change, setChange] = useState<number | null>(null);
+  const [paid, setPaid] = useState<{ readonly number: string; readonly change: number } | null>(null);
   // -----
   // The module whose screen is open, and the order it was opened on. It is looked
   // up among the modules that are on, so the screen of one switched off closes.
@@ -63,8 +75,16 @@ export function TerminalOrders(props: TerminalOrdersProps) {
   const full = screens.find((each) => each.name === shown?.module);
   const listedBy = (each: TillOrder) => on.flatMap(([, module]) => module.search?.(each) ?? []);
   const order = orders.find((each) => each.id === chosen);
+  // -----
+  // The unpaid order that takes what is added to this one once it is paid.
+  // -----
+  const linked = orders.find((each) => each.linkedOrderId === chosen && !each.closed);
   const nameOf = (each: TillOrder) =>
     copy.customers.find((customer) => customer.id === each.customerId)?.name ?? "Walk-in";
+  // -----
+  // Many orders are walk-ins, so one is told by its number and not by a name.
+  // -----
+  const titleOf = (each: TillOrder) => (each.customerId === null ? (each.externalId ?? each.number) : nameOf(each));
   const wanted = search.trim().toLowerCase();
   const found = orders.filter((each) =>
     `${each.number} ${nameOf(each)} ${each.externalId ?? ""} ${listedBy(each).join(" ")}`
@@ -73,7 +93,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
   );
   const choose = (orderId: string | null) => {
     queue.clearProblem();
-    setChange(null);
+    setPaid(null);
     setChosen(orderId);
   };
   const show = (next: typeof shown) => {
@@ -96,9 +116,10 @@ export function TerminalOrders(props: TerminalOrdersProps) {
   // -----
   const tabs =
     screens.length === 0 ? null : (
-      <nav aria-label="Screens" className="flex gap-2">
+      <nav aria-label="Screens" className="flex gap-1">
         <Button
-          variant={full === undefined ? "default" : "outline"}
+          variant="ghost"
+          className={TAB}
           aria-current={full === undefined ? "page" : undefined}
           onClick={() => show(null)}
         >
@@ -107,7 +128,8 @@ export function TerminalOrders(props: TerminalOrdersProps) {
         {screens.map(({ name, label }) => (
           <Button
             key={name}
-            variant={full?.name === name ? "default" : "outline"}
+            variant="ghost"
+            className={TAB}
             aria-current={full?.name === name ? "page" : undefined}
             onClick={() => show({ module: name, orderId: null })}
           >
@@ -158,109 +180,188 @@ export function TerminalOrders(props: TerminalOrdersProps) {
     <TerminalScreen
       account={account}
       problem={problem}
+      panel
       toolbar={
         <>
           {tabs}
-          <SearchInput
-            className="w-52"
-            aria-label="Find order"
-            placeholder="Find order"
-            value={search}
-            onValueChange={setSearch}
-          />
-          <Button variant="outline" disabled={queue.isPending} onClick={() => openOrder(null, "")}>
+          {tabs === null ? null : <span aria-hidden className="h-5 w-px shrink-0 bg-border max-md:hidden" />}
+          <Button
+            variant="ghost"
+            className={cn(TOOL, "min-w-12 text-foreground")}
+            disabled={queue.isPending}
+            onClick={() => openOrder(null, "")}
+          >
             <Plus aria-hidden className="size-4" />
-            New order
+            <span className="max-sm:sr-only">New order</span>
           </Button>
-          <Button variant="outline" onClick={() => ask(true)}>
-            Order for customer
+          <Button variant="ghost" className={cn(TOOL, "min-w-12")} onClick={() => ask(true)}>
+            <UserPlus aria-hidden className="size-4" />
+            <span className="max-md:sr-only">Order for customer</span>
           </Button>
         </>
       }
     >
-      <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[16rem_minmax(0,1fr)_21rem] lg:overflow-hidden">
-        <section aria-label="Open orders" className="flex min-h-0 flex-col gap-2 p-3">
-          <h2 className="text-lg font-semibold">Open orders</h2>
-          {asking ? null : <Problem problem={queue.problem} actions={["order.open"]} />}
-          {wanted && found.length === 0 ? (
-            <div className="space-y-2">
-              <p className="text-muted-foreground">No order matches “{search.trim()}”.</p>
-              <Button variant="outline" className="w-full" onClick={() => setSearch("")}>
-                Show all orders
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto lg:contents">
+        <div className="contents min-h-0 lg:row-start-3 lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-x-12 lg:pr-12">
+          <section
+            aria-label="Orders"
+            className={cn(
+              "flex min-h-0 shrink-0 flex-col gap-3 p-4 lg:pr-0",
+              order !== undefined && !order.voided && "max-lg:order-last",
+            )}
+          >
+            <h2 className="sr-only">Orders</h2>
+            <SearchInput aria-label="Find order" placeholder="Find order" value={search} onValueChange={setSearch} />
+            {asking ? null : <Problem problem={queue.problem} actions={["order.open"]} />}
+            {wanted && found.length === 0 ? (
+              <div className="space-y-2">
+                <p className="text-muted-foreground">No order matches “{search.trim()}”.</p>
+                <Button variant="outline" className="w-full" onClick={() => setSearch("")}>
+                  Show all orders
+                </Button>
+              </div>
+            ) : null}
+            <ul className="-mx-1 min-h-0 flex-1 space-y-2 overflow-y-auto p-1">
+              {found.map((each) => (
+                <li key={each.id}>
+                  <button
+                    type="button"
+                    aria-label={
+                      dueOf(each) < 0
+                        ? `${each.number} · ${owedOn(each)} ${formatAmount(-dueOf(each))}`
+                        : `${each.number} · ${formatAmount(dueOf(each))}`
+                    }
+                    aria-describedby={`order-${each.id}`}
+                    aria-pressed={each.id === chosen}
+                    className={cn(
+                      "grid w-full gap-1 rounded-xl border bg-card px-3 py-3 text-left shadow-control active:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                      each.id === chosen && "border-primary bg-card dark:bg-secondary",
+                    )}
+                    onClick={() => choose(each.id)}
+                  >
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate font-semibold tabular-nums">{titleOf(each)}</span>
+                      {!each.voided && dueOf(each) < 0 ? (
+                        <Badge variant="warning" className="px-2 py-0">
+                          {owedOn(each)}
+                        </Badge>
+                      ) : dueOf(each) > 0 ? (
+                        <span className="shrink-0 font-semibold tabular-nums">{owedOn(each)}</span>
+                      ) : (
+                        <span className="shrink-0 text-sm font-medium text-muted-foreground tabular-nums">
+                          {owedOn(each)}
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      id={`order-${each.id}`}
+                      className="flex items-baseline justify-between gap-3 text-sm text-muted-foreground"
+                    >
+                      <span className="min-w-0 truncate tabular-nums">
+                        {[
+                          nameOf(each),
+                          each.externalId,
+                          each.number,
+                          ...(orderWordsOf(on, each)?.hidesSearch ? [] : listedBy(each)),
+                        ]
+                          .filter((text) => text !== null && text !== titleOf(each))
+                          .join(" · ")}
+                      </span>
+                      <span className="shrink-0">{unitsOf(each) === 1 ? "1 item" : `${unitsOf(each)} items`}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <Button variant="outline" className="text-[15px]" onClick={onEndShift}>
+              Close shift
+            </Button>
+          </section>
+          <section aria-label="Items" className="flex min-h-0 shrink-0 flex-col gap-3 p-4 lg:px-0 lg:pb-0">
+            <h2 className="sr-only">Items</h2>
+            <Problem problem={queue.problem} actions={["item.add"]} />
+            {order === undefined ? (
+              <div className="flex flex-col items-center justify-center lg:flex-1 lg:pb-6">
+                <Empty icon={ShoppingBasket} className="pb-5">
+                  Choose an order, or open a new one, to add items.
+                </Empty>
+                <Button className="min-h-14 px-8" disabled={queue.isPending} onClick={() => openOrder(null, "")}>
+                  Open new order
+                </Button>
+              </div>
+            ) : order.voided ? (
+              <Empty icon={Ban} className="lg:flex-1">
+                A void order takes no items.
+              </Empty>
+            ) : (
+              <>
+                {order.closed ? (
+                  <div className="flex min-h-12 items-center gap-2 rounded-xl bg-muted pl-3 text-sm font-medium">
+                    <p aria-live="polite" className="flex-1 py-3">
+                      {linked === undefined
+                        ? "Paid. New items go on a linked order."
+                        : `Paid. New items go on ${linked.number}, now ${formatAmount(dueOf(linked))}.`}
+                    </p>
+                    {linked === undefined ? null : (
+                      <Button variant="ghost" className="px-3 text-foreground" onClick={() => choose(linked.id)}>
+                        <span className="rounded-lg border border-foreground/20 bg-card px-2.5 py-1.5 text-sm">
+                          View order
+                        </span>
+                      </Button>
+                    )}
+                  </div>
+                ) : null}
+                <TerminalItems
+                  key={order.id}
+                  categories={copy.catalogue.categories}
+                  items={tillItems(copy, order, Date.now())}
+                  names={(skuId) => skuName(copy, skuId)}
+                  sold={(skuId) =>
+                    unitsOf(order, skuId) + (order.closed && linked !== undefined ? unitsOf(linked, skuId) : 0)
+                  }
+                  pending={queue.isPending}
+                  noteLabel={orderWordsOf(on, order)?.noteLabel ?? null}
+                  onAdd={(skuId, choiceIds, note) =>
+                    queue.mutate({ type: "item.add", orderId: order.id, skuId, choiceIds, note })
+                  }
+                />
+              </>
+            )}
+          </section>
+        </div>
+        <aside
+          className={cn(
+            "flex min-h-0 shrink-0 flex-col border-t bg-card lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:border-t-0 lg:border-l",
+            (order !== undefined || paid !== null) && "max-lg:order-first max-lg:border-b",
+          )}
+        >
+          {paid === null ? null : (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-center">
+              <span aria-hidden className="grid size-12 place-items-center rounded-full bg-muted">
+                <Check className="size-5" />
+              </span>
+              <p className="text-lg font-semibold">Order {paid.number} is paid.</p>
+              <p role="status">
+                <span className="sr-only">Change {formatAmount(paid.change)}</span>
+                <span aria-hidden className="block text-lg font-medium text-muted-foreground">
+                  Change
+                </span>
+                <span aria-hidden className="block text-5xl font-semibold tracking-tight tabular-nums">
+                  {formatAmount(paid.change)}
+                </span>
+              </p>
+              <Button variant="outline" className="mt-3 min-h-14 w-full max-w-xs" onClick={() => setPaid(null)}>
+                Done
               </Button>
             </div>
-          ) : null}
-          <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-1">
-            {found.map((each) => (
-              <li key={each.id}>
-                <button
-                  type="button"
-                  aria-label={`${each.number} · ${formatAmount(dueOf(each))}`}
-                  aria-pressed={each.id === chosen}
-                  className={cn(
-                    "grid w-full gap-0.5 rounded-xl border bg-card px-3 py-2 text-left shadow-card focus-visible:outline-2 focus-visible:outline-ring",
-                    each.id === chosen && "border-primary bg-card ring-1 ring-primary dark:bg-secondary",
-                  )}
-                  onClick={() => choose(each.id)}
-                >
-                  <span className="truncate text-[15px] font-semibold">{nameOf(each)}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {[each.externalId, each.number, ...(orderWordsOf(on, each)?.hidesSearch ? [] : listedBy(each))]
-                      .filter((text) => text !== null)
-                      .join(" · ")}
-                  </span>
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs text-muted-foreground">
-                      {unitsOf(each) === 1 ? "1 item" : `${unitsOf(each)} items`}
-                    </span>
-                    <span className="text-[15px] font-semibold tabular-nums">{owedOn(each)}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <Button variant="ghost" onClick={onEndShift}>
-            End shift
-          </Button>
-        </section>
-        <section aria-label="Items" className="flex min-h-0 flex-col gap-2 p-3">
-          <h2 className="sr-only">Items</h2>
-          <Problem problem={queue.problem} actions={["item.add"]} />
+          )}
           {order === undefined ? (
-            <Empty>Choose an order, or open a new one, to add items.</Empty>
-          ) : order.voided ? (
-            <Empty>A void order takes no items.</Empty>
-          ) : (
-            <>
-              {order.closed ? (
-                <p className="rounded-lg bg-muted px-3 py-2 text-sm font-medium">
-                  Paid. New items go on a linked order.
-                </p>
+            <div className={cn("flex flex-col gap-2 p-5", paid === null && "flex-1")}>
+              {paid === null ? (
+                <Empty icon={ReceiptText} className="flex-1">
+                  No order selected.
+                </Empty>
               ) : null}
-              <TerminalItems
-                key={order.id}
-                categories={copy.catalogue.categories}
-                items={tillItems(copy, order, Date.now())}
-                names={(skuId) => skuName(copy, skuId)}
-                sold={(skuId) => unitsOf(order, skuId)}
-                pending={queue.isPending}
-                noteLabel={orderWordsOf(on, order)?.noteLabel ?? null}
-                onAdd={(skuId, choiceIds, note) =>
-                  queue.mutate({ type: "item.add", orderId: order.id, skuId, choiceIds, note })
-                }
-              />
-            </>
-          )}
-        </section>
-        <aside className="flex min-h-0 flex-col border-t bg-card lg:border-t-0 lg:border-l">
-          {change === null ? null : (
-            <p role="status" className="p-5 text-3xl font-semibold tabular-nums">
-              Change {formatAmount(change)}
-            </p>
-          )}
-          {order === undefined ? (
-            <div className="space-y-2 p-5">
-              <Empty>No order selected.</Empty>
               <Problem problem={queue.problem} actions={["cash.pay", "line.void", "order.void"]} />
             </div>
           ) : (
@@ -272,7 +373,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
               onOpenScreen={(module) => show({ module, orderId: order.id })}
               onPaid={(given) => {
                 setChosen(null);
-                setChange(given);
+                setPaid({ number: order.number, change: given });
               }}
               onVoided={() => choose(null)}
             />

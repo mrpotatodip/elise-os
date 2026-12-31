@@ -72,8 +72,7 @@ const openPassport = async (caddie = "12 · Cai Santos", holes = "") => {
 
 const shows = (text: string) => waitFor(() => expect(document.body.textContent).toContain(text));
 
-const listed = () =>
-  within(screen.getByRole("region", { name: "Open orders" })).queryAllByRole("button", { name: / · / });
+const listed = () => within(screen.getByRole("region", { name: "Orders" })).queryAllByRole("button", { name: / · / });
 
 describe("the round of a passport at the register", () => {
   it("is started, rated and finished offline, and sent in that order", async () => {
@@ -86,6 +85,7 @@ describe("the round of a passport at the register", () => {
     await choose("Caddie rating", "Good");
     await waitFor(() => expect(chosenIn("Caddie rating")).toBe("Good"));
     await press("Finish round");
+    await press("Yes, finish round");
     await roundIs("Finished");
     expect(screen.queryByRole("button", { name: "Cancel round" })).toBeNull();
 
@@ -109,6 +109,7 @@ describe("the round of a passport at the register", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Type the holes played, 1 to 35");
     await type("Holes played", "7");
     await press("Mark partial");
+    await press("Yes, end round");
     await roundIs("Partial");
     await shows("7 holes played");
     connection(api.network, false);
@@ -152,6 +153,7 @@ describe("the round of a passport at the register", () => {
     await press("FD1-00001 · 0.00");
     await toPassport();
     await press("Finish round");
+    await press("Yes, finish round");
     await press("Sell");
     await waitFor(() => expect(listed()).toHaveLength(0));
   });
@@ -202,6 +204,7 @@ describe("the round of a passport at the register", () => {
     await shows("9 holes");
     expect(screen.queryByRole("button", { name: "Extend to 9 holes" })).toBeNull();
     await press("Extend to 18 holes");
+    await press("Extend round");
     await roundIs("Checked in");
     await shows("18 holes");
     expect(screen.queryByRole("button", { name: "Extend to 18 holes" })).toBeNull();

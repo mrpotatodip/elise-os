@@ -45,6 +45,7 @@ export function TerminalLastShift({ copy, queued, justClosed }: TerminalLastShif
           <p className="font-medium">
             {`${justClosed ? "Counted" : "Last shift: counted"} ${formatAmount(shift.countedCash)}, expected ${formatAmount(shift.expectedCash)}, variance ${formatAmount(shift.variance)}`}
           </p>
+          <p className="text-muted-foreground">Expected is the opening float plus cash taken, less cash paid out.</p>
           <p className="text-muted-foreground">Reason: {shift.reason}</p>
         </>
       )}

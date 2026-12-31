@@ -56,8 +56,7 @@ const checkedIn = async () => {
   return api;
 };
 
-const listed = () =>
-  within(screen.getByRole("region", { name: "Open orders" })).queryAllByRole("button", { name: / · / });
+const listed = () => within(screen.getByRole("region", { name: "Orders" })).queryAllByRole("button", { name: / · / });
 
 // -----
 // A passport paid at check-in, then lent a key, with the network off.

@@ -5,7 +5,7 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Problem } from "#/components/ui/problem";
-import { OptionSelect } from "#/components/ui/select";
+import { SearchSelect } from "#/components/ui/search-select";
 import { TouchDialog } from "#/components/ui/touch-dialog";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
@@ -30,21 +30,24 @@ export function TerminalNewOrder({ customers, queue, onOpen, onClose }: Terminal
   const picked = customers.find((each) => each.id === customerId);
   return (
     <TouchDialog title="New order for a customer" onClose={onClose}>
-      {customers.length === 0 ? null : (
-        <div className="space-y-1">
-          <Label htmlFor={customerFieldId}>Customer</Label>
-          <OptionSelect
-            id={customerFieldId}
-            options={[
-              { value: "", label: "No customer" },
-              ...customers.map((customer) => ({ value: customer.id, label: customer.name })),
-            ]}
-            value={picked?.id ?? ""}
-            onValueChange={setCustomerId}
-          />
-        </div>
-      )}
-      <TerminalNewCustomer queue={queue} onAdded={setCustomerId} />
+      <div className="space-y-2">
+        {customers.length === 0 ? null : (
+          <div className="space-y-1">
+            <Label htmlFor={customerFieldId}>Customer</Label>
+            <SearchSelect
+              id={customerFieldId}
+              searchLabel="Find customer"
+              options={[
+                { value: "", label: "Walk-in" },
+                ...customers.map((customer) => ({ value: customer.id, label: customer.name })),
+              ]}
+              value={picked?.id ?? ""}
+              onValueChange={setCustomerId}
+            />
+          </div>
+        )}
+        <TerminalNewCustomer queue={queue} onAdded={setCustomerId} />
+      </div>
       <div className="space-y-1">
         <label className="block space-y-1">
           <span className="block text-sm font-medium">External ID</span>

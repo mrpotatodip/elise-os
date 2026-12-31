@@ -70,11 +70,14 @@ describe("opening a passport at the register", () => {
       "Checked in\nPassport 270115-FD1-001 · Paper serial A-0001",
     );
     await press("Front desk");
-    await type("Find passport", "pat");
+    const find = "Find passport by tag, number, serial or player";
+    await type(find, "pat");
     expect(screen.getByRole("button", { name: /270115-FD1-001/u })).toBeDefined();
-    await type("Find passport", "nobody");
+    await type(find, "nobody");
     expect(screen.queryByRole("button", { name: /270115-FD1-001/u })).toBeNull();
-    await type("Find passport", "");
+    await type(find, "a-0001");
+    expect(screen.getByRole("button", { name: /270115-FD1-001/u })).toBeDefined();
+    await type(find, "");
 
     await press("New passport");
     await addPlayer("Sam Reyes");

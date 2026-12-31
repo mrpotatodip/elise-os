@@ -44,9 +44,9 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
   }
 
   return (
-    <section className="w-full max-w-2xl space-y-6 p-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <TerminalHeader pairing={pairing} />
+    <section className="min-h-dvh w-full max-w-2xl space-y-6 p-[max(1.5rem,env(safe-area-inset-bottom))] lg:pt-16">
       {problem}
+      <TerminalHeader pairing={pairing} />
       {revoked ? (
         <TerminalUnpaired unsent={unsent} />
       ) : (

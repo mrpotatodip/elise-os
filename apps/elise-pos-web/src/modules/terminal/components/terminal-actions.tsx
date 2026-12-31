@@ -14,6 +14,7 @@ export function TerminalActions({ queue, onSeen }: TerminalActionsProps) {
   const { modules } = useTerminalDevice();
   return (
     <section aria-label="Actions">
+      <h2 className="pb-2 text-sm font-semibold">Actions on this terminal, newest first</h2>
       <ul className="space-y-1">
         {queue.toReversed().map((entry) => (
           <li

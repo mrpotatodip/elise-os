@@ -51,13 +51,18 @@ function LendForm({ pending, onLend }: Pick<GolfLockerKeyProps, "pending" | "onL
                   onBlur={field.handleBlur}
                   onChange={(event) => field.handleChange(event.target.value)}
                   aria-invalid={message !== undefined}
+                  aria-describedby={message === undefined ? undefined : `${id}-error`}
                   autoComplete="off"
                 />
                 <Button type="submit" variant="outline" className="whitespace-nowrap" disabled={pending}>
                   Give key
                 </Button>
               </span>
-              {message === undefined ? null : <span className="block text-sm text-status-danger">{message}</span>}
+              {message === undefined ? null : (
+                <span id={`${id}-error`} role="alert" className="block text-sm text-status-danger">
+                  {message}
+                </span>
+              )}
             </div>
           );
         }}
@@ -77,10 +82,10 @@ export function GolfLockerKey({ lockerKey, pending, lostCharge, onLend, onReturn
       )}
       {lockerKey?.status === "out" ? (
         <div className="grid grid-cols-2 gap-2">
-          <Button disabled={pending} onClick={onReturn}>
+          <Button variant="outline" disabled={pending} onClick={onReturn}>
             Key returned
           </Button>
-          <Button variant="ghost" disabled={pending} onClick={() => setLosing(true)}>
+          <Button variant="outline" disabled={pending} onClick={() => setLosing(true)}>
             Key lost
           </Button>
         </div>

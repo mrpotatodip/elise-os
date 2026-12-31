@@ -9,6 +9,10 @@ export type GolfCaddieSelectProps = {
   readonly caddies: NonNullable<TerminalCopy["golf"]>["caddies"];
   readonly value: string;
   readonly disabled?: boolean;
+  // -----
+  // False once a round has its caddie: they can be changed but not taken off.
+  // -----
+  readonly clearable?: boolean;
   readonly onChange: (caddieId: string) => void;
 };
 
@@ -16,7 +20,7 @@ export type GolfCaddieSelectProps = {
 // Only an active caddie can be chosen. An ended one stays listed where a round
 // already has them.
 // -----
-export function GolfCaddieSelect({ caddies, value, disabled, onChange }: GolfCaddieSelectProps) {
+export function GolfCaddieSelect({ caddies, value, disabled, clearable = true, onChange }: GolfCaddieSelectProps) {
   const fieldId = useId();
   const offered = caddies.filter(({ id, status }) => status === "active" || id === value);
   return (
@@ -25,7 +29,7 @@ export function GolfCaddieSelect({ caddies, value, disabled, onChange }: GolfCad
       <OptionSelect
         id={fieldId}
         options={[
-          { value: "", label: "Not set" },
+          ...(clearable ? [{ value: "", label: "Not set" }] : []),
           ...offered.map(({ id, number, name }) => ({ value: id, label: `${number} · ${name}` })),
         ]}
         value={value}

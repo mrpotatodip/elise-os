@@ -108,7 +108,7 @@ export function TerminalShiftClose(props: TerminalShiftCloseProps) {
             <p className="text-3xl font-semibold tabular-nums">{formatAmount(review.countedCash)}</p>
             <p className="text-sm break-words">Reason: {review.reason}</p>
           </Card>
-          <p className="text-sm">The difference shows after the close. A closed shift cannot be changed.</p>
+          <p className="text-sm">The variance shows after the close. A closed shift cannot be changed.</p>
           {problem}
           <Button className="w-full" disabled={pending} onClick={() => onClose(review.countedCash, review.reason)}>
             Close shift

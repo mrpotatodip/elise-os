@@ -27,7 +27,7 @@ export function OptionSelect({ id, options, value, disabled = false, onValueChan
       <SelectPrimitive.Trigger
         id={id}
         data-slot="select-trigger"
-        className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-input bg-card px-4 text-left text-base shadow-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+        className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-base shadow-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
       >
         <SelectPrimitive.Value data-slot="select-value">
           {() => options.find((option) => option.value === value)?.label ?? ""}

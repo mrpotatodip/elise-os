@@ -23,8 +23,8 @@ export type GolfPassportDetailProps = {
 
 function Group({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   return (
-    <section aria-label={title} className="space-y-3 rounded-xl border bg-card p-4 shadow-card">
-      <h3 className="text-sm font-semibold text-muted-foreground uppercase">{title}</h3>
+    <section aria-label={title} className="space-y-4 rounded-xl border bg-card p-5 shadow-control">
+      <h3 className="text-lg font-semibold">{title}</h3>
       {children}
     </section>
   );
@@ -42,13 +42,14 @@ export function GolfPassportDetail(props: GolfPassportDetailProps) {
     queue.mutate(action);
   };
   return (
-    <div className="grid items-start gap-3 lg:grid-cols-2">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
       <Group title="Round">
         {copy.golf === null ? null : (
           <GolfCaddieSelect
             caddies={copy.golf.caddies}
             value={passport.caddieId ?? ""}
             disabled={queue.isPending || isRoundOver(passport.state)}
+            clearable={passport.caddieId === null}
             onChange={(caddieId) => {
               if (caddieId !== "") act({ type: "passport.set_caddie", orderId, caddieId });
             }}
@@ -69,7 +70,7 @@ export function GolfPassportDetail(props: GolfPassportDetailProps) {
           onRate={(rating) => act({ type: "passport.set_rating", orderId, rating })}
         />
       </Group>
-      <div className="space-y-3">
+      <div className="space-y-4">
         <Group title="Locker">
           <GolfLockerKey
             lockerKey={passport.lockerKey}

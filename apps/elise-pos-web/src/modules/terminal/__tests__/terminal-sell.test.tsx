@@ -61,7 +61,7 @@ describe("selling with the network off", () => {
     expect((await screen.findByText("Change 49.50")).textContent).toBe("Change 49.50");
     expect(screen.queryByRole("button", { name: /FD1-00001 ·/u })).toBeNull();
 
-    await press("End shift");
+    await press("Close shift");
     await type("Counted cash", "750.50");
     await type("Reason", "Counted at handover");
     await press("Review count");
@@ -286,7 +286,7 @@ describe("closing a shift", () => {
     const { api } = await atTheTill();
     await openShift("500");
     connection(api.network, true);
-    await press("End shift");
+    await press("Close shift");
     await type("Counted cash", "490");
     await type("Reason", "Short a note");
     await press("Review count");

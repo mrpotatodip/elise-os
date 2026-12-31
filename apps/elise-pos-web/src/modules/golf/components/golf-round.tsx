@@ -43,56 +43,84 @@ const MOVES = [
 ] as const;
 
 function GolfPartialForm({ pending, onMark }: Pick<GolfRoundProps, "pending" | "onMark">) {
+  const [ending, setEnding] = useState<number | null>(null);
   const form = useForm({
     defaultValues: { holesPlayed: "" },
     validators: { onSubmit: HolesPlayedFormSchema },
-    onSubmit: ({ value }) => onMark({ state: "partial", holesPlayed: Number(value.holesPlayed) }),
+    onSubmit: ({ value }) => setEnding(Number(value.holesPlayed)),
   });
 
   return (
-    <form
-      noValidate
-      className="flex items-end gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void form.handleSubmit();
-      }}
-    >
-      <form.Field name="holesPlayed">
-        {(field) => {
-          const message = field.state.meta.errors[0]?.message;
-          return (
-            <div className="flex-1 space-y-1">
-              <label className="block space-y-1">
-                <span className="block text-sm font-medium">Holes played</span>
-                <Input
-                  className="min-h-12"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  aria-invalid={message !== undefined}
-                />
-              </label>
-              {message === undefined ? null : (
-                <p role="alert" className="text-sm text-status-danger">
-                  {message}
-                </p>
-              )}
-            </div>
-          );
+    <>
+      {ending === null ? null : (
+        <TouchDialog title={`End the round after ${ending} holes?`} onClose={() => setEnding(null)}>
+          <p>A partial round cannot be started again, and its holes cannot be changed.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" onClick={() => setEnding(null)}>
+              Keep playing
+            </Button>
+            <Button
+              disabled={pending}
+              onClick={() => {
+                setEnding(null);
+                onMark({ state: "partial", holesPlayed: ending });
+              }}
+            >
+              Yes, end round
+            </Button>
+          </div>
+        </TouchDialog>
+      )}
+      <form
+        noValidate
+        className="flex items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
         }}
-      </form.Field>
-      <Button type="submit" variant="outline" disabled={pending}>
-        Mark partial
-      </Button>
-    </form>
+      >
+        <form.Field name="holesPlayed">
+          {(field) => {
+            const message = field.state.meta.errors[0]?.message;
+            return (
+              <div className="flex-1 space-y-1">
+                <label className="block space-y-1">
+                  <span className="block text-sm font-medium">Holes played</span>
+                  <Input
+                    className="min-h-12"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    aria-invalid={message !== undefined}
+                  />
+                </label>
+                {message === undefined ? null : (
+                  <p role="alert" className="text-sm text-status-danger">
+                    {message}
+                  </p>
+                )}
+              </div>
+            );
+          }}
+        </form.Field>
+        <Button type="submit" variant="outline" disabled={pending}>
+          Mark partial
+        </Button>
+      </form>
+    </>
   );
 }
 
 export function GolfRound(props: GolfRoundProps) {
   const { state, holes, holesPlayed, rating, pending, onExtend, onMark, onRate } = props;
   const [cancelling, setCancelling] = useState(false);
+  // -----
+  // "Finish round" takes the place of "Start round", so a second tap would end
+  // the round: it asks first.
+  // -----
+  const [finishing, setFinishing] = useState(false);
+  const [extending, setExtending] = useState<Holes | null>(null);
   const ratingId = useId();
   // -----
   // A round with no holes recorded was booked for at least nine.
@@ -100,37 +128,89 @@ export function GolfRound(props: GolfRoundProps) {
   const extensions = isRoundOver(state)
     ? []
     : HolesSchema.options.map((option) => option.value).filter((each) => each > (holes ?? 9));
+  const verb = holes === null ? "Set" : "Extend";
   return (
-    <div className="space-y-3">
-      {holes === null && holesPlayed === null ? null : (
+    <div className="space-y-4">
+      {extensions.length === 0 ? (
         <p className="font-medium">
-          {[holes === null ? "" : `${holes} holes`, holesPlayed === null ? "" : `${holesPlayed} holes played`]
+          {[
+            holes === null ? "Holes not set" : `${holes} holes`,
+            holesPlayed === null ? "" : `${holesPlayed} holes played`,
+          ]
             .filter(Boolean)
             .join(", ")}
         </p>
+      ) : (
+        <div className="space-y-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-sm font-medium">Holes</p>
+            <p className="font-semibold">{holes === null ? "Not set" : `${holes} holes`}</p>
+          </div>
+          <div className="flex gap-2">
+            {extensions.map((each) => (
+              <Button
+                key={each}
+                variant="outline"
+                className="flex-1 px-1"
+                aria-label={`${verb} to ${each} holes`}
+                disabled={pending}
+                onClick={() => setExtending(each)}
+              >
+                {each}
+              </Button>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">Tap for a longer round.</p>
+        </div>
+      )}
+      {extending === null ? null : (
+        <TouchDialog title={`${verb} to ${extending} holes?`} onClose={() => setExtending(null)}>
+          <p>A round can be made longer, never shorter. This adds no fee: sell any fee on the order.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" onClick={() => setExtending(null)}>
+              Keep holes
+            </Button>
+            <Button
+              disabled={pending}
+              onClick={() => {
+                setExtending(null);
+                onExtend(extending);
+              }}
+            >
+              {holes === null ? "Set holes" : "Extend round"}
+            </Button>
+          </div>
+        </TouchDialog>
       )}
       {MOVES.filter((move) => mayMoveRound(state, move.state)).map((move) => (
-        <Button key={move.state} className="w-full" disabled={pending} onClick={() => onMark({ state: move.state })}>
+        <Button
+          key={move.state}
+          className="w-full"
+          disabled={pending}
+          onClick={() => (move.state === "finished" ? setFinishing(true) : onMark({ state: move.state }))}
+        >
           {move.label}
         </Button>
       ))}
-      {extensions.length === 0 ? null : (
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium whitespace-nowrap">Extend to</span>
-          {extensions.map((each) => (
-            <Button
-              key={each}
-              variant="outline"
-              className="flex-1 px-1"
-              aria-label={`Extend to ${each} holes`}
-              disabled={pending}
-              onClick={() => onExtend(each)}
-            >
-              {each}
+      {finishing ? (
+        <TouchDialog title="Finish this round?" onClose={() => setFinishing(false)}>
+          <p>A finished round cannot be started again or made longer.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" onClick={() => setFinishing(false)}>
+              Keep playing
             </Button>
-          ))}
-        </div>
-      )}
+            <Button
+              disabled={pending}
+              onClick={() => {
+                setFinishing(false);
+                onMark({ state: "finished" });
+              }}
+            >
+              Yes, finish round
+            </Button>
+          </div>
+        </TouchDialog>
+      ) : null}
       {mayMoveRound(state, "partial") ? <GolfPartialForm pending={pending} onMark={onMark} /> : null}
       {mayRateCaddie(state) ? (
         <div className="space-y-1">
@@ -138,7 +218,7 @@ export function GolfRound(props: GolfRoundProps) {
           <OptionSelect
             id={ratingId}
             options={[
-              { value: "", label: "Not rated" },
+              ...(rating === null ? [{ value: "", label: "Not rated" }] : []),
               ...RoundRatingSchema.options.map((value) => ({ value, label: RATINGS[value] })),
             ]}
             value={rating ?? ""}
@@ -151,7 +231,7 @@ export function GolfRound(props: GolfRoundProps) {
         </div>
       ) : null}
       {mayMoveRound(state, "cancelled") ? (
-        <Button variant="ghost" className="w-full text-sm" disabled={pending} onClick={() => setCancelling(true)}>
+        <Button variant="outline" className="-mt-2 w-full" disabled={pending} onClick={() => setCancelling(true)}>
           Cancel round
         </Button>
       ) : null}

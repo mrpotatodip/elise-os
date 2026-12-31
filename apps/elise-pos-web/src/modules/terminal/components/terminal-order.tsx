@@ -1,9 +1,11 @@
 import type { TerminalCopy } from "@repo/contracts";
+import { ReceiptText } from "lucide-react";
 import { useState } from "react";
 
 import { Alert } from "#/components/ui/alert";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
+import { Empty } from "#/components/ui/empty";
 import { Problem } from "#/components/ui/problem";
 import { TouchDialog } from "#/components/ui/touch-dialog";
 import { cn } from "#/lib/cn";
@@ -46,13 +48,26 @@ const rowName = (copy: TerminalCopy, { bundleSkuId, count, last }: LineRow) => {
 // The exact amount, then the next whole notes above it, in hundredths.
 // -----
 const cashSuggestions = (due: number) =>
-  [...new Set([due, ...[10_000, 50_000, 100_000].map((note) => due + ((note - (due % note)) % note))])].slice(0, 3);
+  [...new Set([due, ...[10_000, 50_000, 100_000].map((note) => due + ((note - (due % note)) % note))])].slice(0, 4);
 
 // -----
-// A row added or grown while the order is shown is brought into view.
+// A row added or grown while the order is shown is brought into view. Only the
+// list scrolls: on a narrow screen the page holds the items too, and moving it
+// would take the tiles from under the finger.
 // -----
-const reveal = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" });
+const reveal = (row: HTMLElement | null) => {
+  const list = row?.parentElement;
+  if (row === null || !list) return;
+  const [seen, box] = [list.getBoundingClientRect(), row.getBoundingClientRect()];
+  if (box.top < seen.top) list.scrollTop -= seen.top - box.top;
+  else if (box.bottom > seen.bottom) list.scrollTop += box.bottom - seen.bottom;
+};
 const keyOf = (row: LineRow) => `${row.key} ${row.count}`;
+
+// -----
+// A quiet button drawn smaller than what a finger can press, which is 48px.
+// -----
+const CHIP = "rounded-lg border border-foreground/20 px-2.5 py-1.5 text-sm";
 
 type Voiding = { readonly name: string; readonly row: LineRow | null };
 
@@ -77,6 +92,7 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
   // -----
   const voidable = order.paid === 0 && !order.voided;
   const paidUp = !order.voided && order.paid > 0 && due <= 0;
+  const overpaid = !order.voided && due < 0;
   const keep = () => {
     queue.clearProblem();
     setVoiding(null);
@@ -97,17 +113,13 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
   };
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="space-y-1 border-b border-dashed px-4 py-2">
+      <div className="space-y-1 border-b px-4 py-2 lg:px-5">
         <div className="flex min-h-12 items-center gap-2">
           <h2 className="min-w-0 flex-1 text-lg font-semibold">Order {order.number}</h2>
-          {paidUp ? <Badge variant="success">Paid</Badge> : null}
+          {paidUp ? <Badge variant={overpaid ? "warning" : "success"}>{overpaid ? "Overpaid" : "Paid"}</Badge> : null}
           {voidable ? (
-            <Button
-              variant="ghost"
-              className="px-2 text-sm"
-              onClick={() => setVoiding({ name: order.number, row: null })}
-            >
-              Void order
+            <Button variant="ghost" className="px-0" onClick={() => setVoiding({ name: order.number, row: null })}>
+              <span className={CHIP}>Void order</span>
             </Button>
           ) : null}
         </div>
@@ -119,7 +131,7 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
           if (line === null) return null;
           return (
             <div key={name} className="space-y-1">
-              <p className="text-xs break-words whitespace-pre-line text-muted-foreground">{line}</p>
+              <p className="pb-1 text-sm break-words whitespace-pre-line text-muted-foreground">{line}</p>
               {screen === undefined || refused?.name === name ? null : (
                 <Button variant="outline" className="w-full" onClick={() => onOpenScreen(name)}>
                   Open in {screen.label}
@@ -129,9 +141,11 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
           );
         })}
       </div>
-      <ul className="min-h-24 flex-1 overflow-y-auto px-4">
-        {rows.length > 0 || order.voided || order.closed ? null : (
-          <li className="py-4 text-muted-foreground">Tap an item to add it.</li>
+      <ul className="min-h-24 flex-1 overflow-y-auto">
+        {rows.length > 0 || order.voided ? null : (
+          <li className="grid h-full place-items-center">
+            <Empty icon={ReceiptText}>{order.closed ? "No items on this order." : "Tap an item to add it."}</Empty>
+          </li>
         )}
         {rows.map((row) => {
           const name = rowName(copy, row);
@@ -141,20 +155,27 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
               key={keyOf(row)}
               ref={reveal}
               className={cn(
-                "flex min-h-12 items-center gap-2 border-b border-dashed pl-2 text-sm transition-[background-color,box-shadow] duration-1000",
+                "flex min-h-14 items-center gap-3 border-b px-4 lg:px-5 transition-[background-color,box-shadow] duration-1000",
                 !first.has(keyOf(row)) &&
                   "starting:bg-[oklch(0.94_0.05_240)] starting:shadow-[inset_4px_0_0_oklch(0.62_0.17_250)] dark:starting:bg-[oklch(0.34_0.07_250)]",
               )}
             >
-              <span className="min-w-0 flex-1 py-1 break-words">
-                <span>{name}</span>
+              <span className="min-w-0 flex-1 py-2 leading-snug break-words">
+                <span
+                  className={cn(
+                    "block font-medium tabular-nums",
+                    row.count > 9 ? "pl-9.5 -indent-9.5" : "pl-7 -indent-7",
+                  )}
+                >
+                  {name}
+                </span>
                 {row.bundleSkuId === null ? null : (
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block pl-7 text-sm text-muted-foreground">
                     {row.last.map((part) => `${part.quantity} × ${nameOf(copy, part)}`).join(", ")}
                   </span>
                 )}
                 {line === undefined || line.note === null ? null : (
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block pl-7 text-sm text-muted-foreground">
                     {words === null ? line.note : `${words.notePrefix} ${line.note}`}
                   </span>
                 )}
@@ -163,24 +184,41 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
               {voidable ? (
                 <Button
                   variant="ghost"
-                  className="min-w-12 px-2 text-sm"
+                  className="min-w-12 px-0"
                   aria-label={`Void ${name}`}
                   onClick={() => setVoiding({ name, row })}
                 >
-                  Void
+                  <span className={CHIP}>Void</span>
                 </Button>
               ) : null}
             </li>
           );
         })}
       </ul>
-      <div className="space-y-2 border-t border-dashed px-4 py-3">
-        <p className="text-2xl font-semibold tabular-nums">Total {formatAmount(totalOf(order))}</p>
-        {order.paid === 0 ? null : (
-          <p className="tabular-nums">
-            Paid {formatAmount(order.paid)}, due {formatAmount(due)}
+      <div className="space-y-4 border-t px-4 py-4 lg:px-5">
+        <div className="space-y-1">
+          <p>
+            <span className="sr-only">Total {formatAmount(totalOf(order))}</span>
+            <span aria-hidden className="flex items-baseline justify-between gap-3">
+              <span className="text-lg font-medium text-muted-foreground">{overpaid ? "Overpaid" : "Total"}</span>
+              <span className={cn("text-3xl font-semibold tracking-tight tabular-nums", overpaid && "text-warning")}>
+                {formatAmount(overpaid ? -due : totalOf(order))}
+              </span>
+            </span>
           </p>
-        )}
+          {order.paid === 0 ? null : (
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {overpaid ? (
+                <>
+                  <span className="sr-only">Overpaid by {formatAmount(-due)}. </span>
+                  Paid {formatAmount(order.paid)}, order total {formatAmount(totalOf(order))}
+                </>
+              ) : (
+                `Paid ${formatAmount(order.paid)}, due ${formatAmount(due)}`
+              )}
+            </p>
+          )}
+        </div>
         {refused !== undefined ? (
           <>
             <Alert variant="warning" role="alert" className="font-medium">
@@ -235,8 +273,16 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
           }
           onClose={keep}
         >
+          <p>
+            {voiding.row === null
+              ? `This voids the whole order, ${formatAmount(totalOf(order))}. It cannot be undone.`
+              : voiding.row.count > 1
+                ? `This takes one off the order and leaves ${voiding.row.count - 1}. It cannot be undone.`
+                : "This takes it off the order. It cannot be undone."}
+          </p>
           <TerminalVoidForm
             action={voiding.row === null ? "Void order" : "Void line"}
+            keepLabel={voiding.row === null ? "Keep order" : "Keep line"}
             pending={queue.isPending}
             problem={<Problem problem={queue.problem} actions={["line.void", "order.void"]} />}
             onCancel={keep}

@@ -2,6 +2,7 @@ import { useForm } from "@tanstack/react-form";
 import type { ReactNode } from "react";
 
 import { Button } from "#/components/ui/button";
+import { cn } from "#/lib/cn";
 
 import { AmountFormSchema } from "../schemas/terminal-amount-form.ts";
 import { formatAmount, parseAmount, plainAmount } from "../utils/terminal-money.ts";
@@ -12,7 +13,8 @@ export type TerminalAmountFormProps = {
   readonly action: string;
   readonly suggestions?: readonly number[];
   // -----
-  // The amount owed: the change from what is typed is shown before it is taken.
+  // The amount owed: the change from what is typed is shown before it is taken,
+  // on the label's line so that no button moves under the finger.
   // -----
   readonly due?: number;
   readonly pending: boolean;
@@ -34,7 +36,7 @@ export function TerminalAmountForm(props: TerminalAmountFormProps) {
   return (
     <form
       noValidate
-      className="space-y-2"
+      className="relative space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -55,36 +57,65 @@ export function TerminalAmountForm(props: TerminalAmountFormProps) {
           />
         )}
       </form.Field>
-      {suggestions.length === 0 ? null : (
-        <div className="grid grid-cols-3 gap-2">
-          {suggestions.map((amount) => (
-            <Button
-              key={amount}
-              variant="outline"
-              className="px-1"
-              onClick={() => {
-                onEdit();
-                form.setFieldValue("amount", plainAmount(amount));
-              }}
-            >
-              {formatAmount(amount)}
-            </Button>
-          ))}
-        </div>
-      )}
-      {due === undefined ? null : (
-        <form.Subscribe selector={(state) => parseAmount(state.values.amount)}>
-          {(typed) =>
-            typed === null || typed < due ? null : (
-              <p className="text-lg font-semibold tabular-nums">Change to give {formatAmount(typed - due)}</p>
-            )
-          }
-        </form.Subscribe>
-      )}
-      {problem}
-      <Button type="submit" className="w-full" disabled={pending}>
-        {action}
-      </Button>
+      <form.Subscribe selector={(state) => state.values.amount}>
+        {(text) => {
+          const typed = parseAmount(text);
+          const empty = due !== undefined && text.trim() === "";
+          const short = due !== undefined && typed !== null && typed < due;
+          return (
+            <>
+              {suggestions.length === 0 ? null : (
+                <div
+                  className={cn(
+                    "grid gap-2",
+                    suggestions.length === 3 ? "grid-cols-3" : "grid-cols-2",
+                    suggestions.length === 4 && Math.max(...suggestions) < 1_000_000 && "xl:grid-cols-4",
+                    suggestions.length === 1 && "grid-cols-1",
+                  )}
+                >
+                  {suggestions.map((amount) => (
+                    <Button
+                      key={amount}
+                      variant="outline"
+                      className="px-1 text-[15px] tabular-nums aria-pressed:border-primary dark:aria-pressed:bg-secondary"
+                      aria-pressed={typed === amount}
+                      onClick={() => {
+                        onEdit();
+                        form.setFieldValue("amount", plainAmount(amount));
+                      }}
+                    >
+                      {formatAmount(amount)}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {due === undefined ? null : (
+                <p
+                  aria-live="polite"
+                  className={cn(
+                    "absolute top-0 right-0 text-lg leading-5 font-semibold tabular-nums",
+                    short && "text-warning",
+                  )}
+                >
+                  {typed === null
+                    ? null
+                    : short
+                      ? `Short by ${formatAmount(due - typed)}`
+                      : `Change to give ${formatAmount(typed - due)}`}
+                </p>
+              )}
+              {problem}
+              <Button
+                type="submit"
+                className="min-h-14 w-full text-lg font-semibold"
+                disabled={pending || empty || short}
+              >
+                {action}
+              </Button>
+            </>
+          );
+        }}
+      </form.Subscribe>
     </form>
   );
 }

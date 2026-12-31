@@ -1,3 +1,5 @@
+import { CloudAlert, CloudCheck, CloudOff } from "lucide-react";
+
 import { cn } from "#/lib/cn";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
@@ -23,18 +25,33 @@ const summaryOf = (queue: readonly QueueEntry[], offline: boolean) => {
 export function TerminalSyncStatus({ queue, offline, onSeen }: TerminalSyncStatusProps) {
   if (queue.length === 0 && !offline) return null;
   const summary = summaryOf(queue, offline);
+  const synced = summary === "Synced";
+  const Icon = synced ? CloudCheck : offline ? CloudOff : CloudAlert;
   return (
-    <details className="relative">
+    <details
+      className="relative"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+      }}
+    >
       <summary
         className={cn(
-          "flex h-12 cursor-pointer items-center gap-2 text-sm font-medium text-warning",
-          summary === "Synced" && "text-muted-foreground",
+          "flex h-12 min-w-12 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium text-warning active:bg-accent",
+          synced && "text-muted-foreground",
         )}
       >
-        <span aria-hidden className="size-2 rounded-full bg-current" />
-        {summary}
+        <Icon aria-hidden className="size-4 shrink-0" />
+        <span className={cn(synced && "max-md:sr-only")}>{summary}</span>
       </summary>
-      <div className="absolute right-0 z-40 max-h-96 w-96 max-w-[90vw] overflow-y-auto rounded-xl border bg-popover p-4 shadow-raised">
+      <div
+        tabIndex={-1}
+        className="outline-none absolute right-0 z-40 max-h-96 w-96 max-w-[90vw] overflow-y-auto rounded-xl border bg-popover p-4 shadow-raised"
+      >
+        {queue.some((entry) => entry.status === "waiting") ? (
+          <p className="pb-3 text-sm">
+            What is not synced is saved on this terminal. It is sent by itself once the server can be reached.
+          </p>
+        ) : null}
         <TerminalActions queue={queue} onSeen={onSeen} />
       </div>
     </details>

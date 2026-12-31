@@ -46,6 +46,9 @@ export function TerminalLocked({ pairing, staff, onUnlocked }: TerminalLockedPro
           <TerminalPinPad
             action="Unlock"
             pending={unlock.isPending}
+            onEdit={() => {
+              if (unlock.error !== null) unlock.reset();
+            }}
             onSubmit={(pin) =>
               unlock.mutate({ pairing, staffId: staff.id, managerId: manager.id, pin }, { onSuccess: onUnlocked })
             }

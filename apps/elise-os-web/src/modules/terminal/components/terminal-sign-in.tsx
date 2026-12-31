@@ -104,6 +104,9 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
       )}
       <TerminalPinPad
         pending={signIn.isPending}
+        onEdit={() => {
+          if (signIn.error !== null) signIn.reset();
+        }}
         onSubmit={(pin) => signIn.mutate({ pairing, staffId: chosen.id, pin }, { onSuccess: onSignedIn })}
       />
       <Button variant="ghost" onClick={leave}>

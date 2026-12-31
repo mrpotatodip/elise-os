@@ -64,6 +64,7 @@ describe("selling with the network off", () => {
     await press("End shift");
     await type("Counted cash", "750.50");
     await type("Reason", "Counted at handover");
+    await press("Review count");
     await press("Close shift");
     expect(await screen.findByRole("button", { name: "Open shift" })).toBeTruthy();
     expect(actions()).toEqual([
@@ -267,8 +268,9 @@ describe("an item that needs a person, for an organisation, with no connection",
     await atTheTill(api);
     connection(api.network, true);
     await openShift("0");
+    await press("Order for customer");
     fireEvent.change(screen.getByLabelText("Customer"), { target: { value: organisation.id } });
-    await press("New order");
+    await press("Open order");
     await press("Ball 250.50");
     if (needs === "choice") {
       await press("Engraving");
@@ -287,12 +289,15 @@ describe("closing a shift", () => {
     await press("End shift");
     await type("Counted cash", "490");
     await type("Reason", "Short a note");
+    await press("Review count");
     await press("Close shift");
     expect(await screen.findByText("The variance shows once the close is sent.")).toBeTruthy();
     expect(screen.queryByText(/variance -/u)).toBeNull();
 
     connection(api.network, false);
-    expect(await screen.findByText("Last shift: counted 490.00, expected 500.00, variance -10.00")).toBeTruthy();
+    expect(await screen.findByText("Counted 490.00, expected 500.00, variance -10.00")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Shift closed" })).toBeTruthy();
+    expect(screen.getByText("Short 10.00")).toBeTruthy();
     expect(screen.getByText("Reason: Short a note")).toBeTruthy();
     expect(screen.queryByText("The variance shows once the close is sent.")).toBeNull();
   });
@@ -359,6 +364,7 @@ describe("order numbers", () => {
 });
 
 const addCustomer = async (name: string) => {
+  await press("Order for customer");
   await press("New customer");
   await type("Customer name", name);
   await press("Add customer");
@@ -373,7 +379,7 @@ describe("a customer added at the counter", () => {
     await openShift("0");
     await addCustomer("  Dan Uy ");
     await chosenCustomer("Dan Uy");
-    await press("New order");
+    await press("Open order");
     expect(await screen.findByRole("button", { name: /FD1-00001 ·/u })).toBeTruthy();
     expect(screen.getByRole("button", { name: /FD1-00001 ·/u }).textContent).toContain("Dan Uy");
 
@@ -400,7 +406,7 @@ describe("a customer added at the counter", () => {
     await openShift("0");
     await addCustomer("Dan Uy");
     await chosenCustomer("Dan Uy");
-    await press("New order");
+    await press("Open order");
     await press("Ball 200.00");
     expect(await screen.findByText("Total 200.00")).toBeTruthy();
     expect(api.received).toEqual([]);
@@ -420,9 +426,10 @@ describe("a customer added at the counter", () => {
     await openShift("0");
     api.refusals.set("customer.add", "COMMAND_FAILED");
     await addCustomer("Dan Uy");
-    await waitFor(() => expect(actions()[0]).toBe("Add customer Dan Uy · refused: the server could not record it"));
     await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
 
+    await press("Cancel");
+    await waitFor(() => expect(actions()[0]).toBe("Add customer Dan Uy · refused: the server could not record it"));
     await press("New order");
     await waitFor(() => expect(api.received.at(-1)?.type).toBe("order.open"));
     expect(api.received.at(-1)).toMatchObject({ body: { customerId: null } });

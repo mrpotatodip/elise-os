@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
+import { Problem } from "#/components/ui/problem";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { CustomerFormSchema, type CustomerForm } from "../schemas/terminal-customer-form.ts";
@@ -62,6 +63,7 @@ function NameForm({ queue, onAdded, onClose }: NameFormProps) {
           );
         }}
       </form.Field>
+      <Problem problem={queue.problem} actions={["customer.add"]} />
       <div className="grid grid-cols-2 gap-2">
         <Button type="submit" disabled={queue.isPending}>
           Add customer

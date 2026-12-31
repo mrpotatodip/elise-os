@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { PairedTerminal } from "@repo/contracts";
 
-import type { ModuleAction } from "#/modules/shared";
+import type { ModuleAction, QueueProblem } from "#/modules/shared";
 
 import { queueAction, type TillAction } from "../utils/terminal-actions.ts";
 import type { Till } from "../utils/terminal-device-store.ts";
@@ -25,6 +25,8 @@ type Queued = {
 // -----
 export type TerminalQueue = {
   readonly isPending: boolean;
+  readonly problem: QueueProblem | null;
+  readonly clearProblem: () => void;
   readonly mutate: (action: TillAction, options?: { readonly onSuccess: (till: Till) => void }) => void;
 };
 

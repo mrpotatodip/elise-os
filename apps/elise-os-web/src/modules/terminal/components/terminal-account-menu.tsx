@@ -11,7 +11,7 @@ export type TerminalAccountMenuProps = {
 };
 
 const ITEM =
-  "flex h-11 cursor-default items-center gap-3 rounded-lg px-3 text-sm font-medium outline-none data-highlighted:bg-accent";
+  "flex h-12 cursor-default items-center gap-3 rounded-lg px-3 text-sm font-medium outline-none data-highlighted:bg-accent";
 
 export function TerminalAccountMenu({ name, place, onSignOut }: TerminalAccountMenuProps) {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === "dark");
@@ -24,7 +24,7 @@ export function TerminalAccountMenu({ name, place, onSignOut }: TerminalAccountM
     <Menu.Root>
       <Menu.Trigger
         aria-label={`${name}, account`}
-        className="flex h-11 items-center gap-2 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-ring"
+        className="flex h-12 items-center gap-2 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-ring"
       >
         <span aria-hidden className="grid size-10 place-items-center rounded-lg bg-secondary text-sm font-semibold">
           {initialsOf(name)}

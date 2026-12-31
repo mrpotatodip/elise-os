@@ -48,12 +48,21 @@ const openOrder = async (number: string) => {
   await screen.findByRole("heading", { name: `Order ${number}` });
 };
 
-describe("a module's order details at the register", () => {
+const stamp = async () => {
+  await press("Open in Stamp board");
+  await press("Stamp");
+  await screen.findByText("1 stamped");
+  await press("Open order");
+};
+
+const tab = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-current");
+
+describe("a module's summary of an order at the register", () => {
   it("shows on the order with the module's words for it", async () => {
     await offline({ stamped: [] });
     await openOrder("FD1-00001");
     expect(screen.queryByLabelText("Card number")).toBeNull();
-    await press("Stamp");
+    await stamp();
     expect(await screen.findByText("Stamps: 1")).toBeDefined();
     await type("Card number", "77");
     await press(/^Ball /u);
@@ -63,7 +72,9 @@ describe("a module's order details at the register", () => {
   it("leaves nothing while the module is off", async () => {
     await offline(null);
     await openOrder("FD1-00001");
-    expect(screen.getByRole("heading", { name: "Order FD1-00001" }).parentElement?.children).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", { name: "Order FD1-00001" }).parentElement?.parentElement?.children,
+    ).toHaveLength(1);
   });
 });
 
@@ -73,7 +84,7 @@ describe("a module's order search at the register", () => {
   it("lists and finds an order by what the module answers for it", async () => {
     await offline({ stamped: [] });
     await openOrder("FD1-00001");
-    await press("Stamp");
+    await stamp();
     await screen.findByText("Stamps: 1");
     await openOrder("FD1-00002");
     expect(list()).toHaveLength(2);
@@ -83,17 +94,28 @@ describe("a module's order search at the register", () => {
 });
 
 describe("a module's full screen at the register", () => {
-  it("opens from the register and goes back to the orders", async () => {
+  it("is a tab beside selling, and keeps the order chosen there", async () => {
     await offline({ stamped: [] });
     await openOrder("FD1-00001");
-    await press("Stamp");
-    await screen.findByText("Stamps: 1");
+    expect(tab("Sell")).toBe("page");
     await press("Stamp board");
-    expect(screen.getByRole("heading", { name: "Stamp board" })).toBeDefined();
-    expect(screen.getByText("1 stamped")).toBeDefined();
+    expect(tab("Stamp board")).toBe("page");
+    expect(screen.getByText("0 stamped")).toBeDefined();
     expect(screen.queryByRole("region", { name: "Open orders" })).toBeNull();
-    await press("Back to orders");
+    await press("Sell");
     expect(screen.getByRole("heading", { name: "Order FD1-00001" })).toBeDefined();
+  });
+
+  it("opens on the order it was opened from", async () => {
+    await offline({ stamped: [] });
+    await openOrder("FD1-00001");
+    await openOrder("FD1-00002");
+    await press("Open in Stamp board");
+    await press("Stamp");
+    await screen.findByText("1 stamped");
+    await press("Open order");
+    expect(await screen.findByRole("heading", { name: "Order FD1-00002" })).toBeDefined();
+    expect(screen.getByText("Stamps: 1")).toBeDefined();
   });
 
   it("is not offered while the module is off", async () => {
@@ -106,24 +128,18 @@ describe("a module's full screen at the register", () => {
     await press("Stamp board");
     api.data.copy = Object.assign({ ...api.data.copy }, { fake: null });
     connection(api.network, false);
-    await waitFor(() => expect(screen.queryByRole("heading", { name: "Stamp board" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Stamp board" })).toBeNull());
     expect(screen.getByRole("region", { name: "Open orders" })).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Stamp board" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Screens" })).toBeNull();
   });
 });
 
-describe("a module's start of an order at the register", () => {
-  it("opens an order from the module's own panel, offline", async () => {
+describe("an order started on a module's screen", () => {
+  it("opens for selling, offline", async () => {
     await offline({ stamped: [] });
-    await press("New stamp card");
-    expect(screen.getByRole("region", { name: "New stamp card" })).toBeDefined();
+    await press("Stamp board");
     await press("Open stamp card");
     expect(await screen.findByRole("heading", { name: "Order FD1-00001" })).toBeDefined();
-    expect(screen.queryByRole("region", { name: "New stamp card" })).toBeNull();
-  });
-
-  it("is not offered while the module is off", async () => {
-    await offline(null);
-    expect(screen.queryByRole("button", { name: "New stamp card" })).toBeNull();
+    expect(tab("Sell")).toBe("page");
   });
 });

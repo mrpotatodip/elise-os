@@ -71,7 +71,7 @@ Shared code and lower modules never name a higher module. Each app, `@repo/contr
 | Database | Its setup when switched on, and its check for unfinished work |
 | API | Its routes, its handlers for sync actions and the terminal copy, its payment check, and its order line hooks (ADR 0037) |
 | Dashboard | Its screens, in its own menu group. The platform core and the POS keep the task groups (Selling, Trading, People, Store) |
-| Terminal | Its parts of the slots (start an order, order details, order search) or a full screen, its words for its orders (a line's note, a paid or void order), and its payment check |
+| Terminal | Its full screen, its summary line and search on an order, its words for its orders (a line's note, a paid or void order), and its payment check (ADR 0039) |
 
 ### Switching a module on or off (ADR 0036)
 

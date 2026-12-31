@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { cleanup, connection, press, signIn, type } from "./till.ts";
+import { cleanup, connection, newPassport, press, signIn, toOrder, type } from "./till.ts";
 
 // -----
 // 10:00 at the store on 15 January 2027.
@@ -35,13 +35,14 @@ describe("an order slip number at the register", () => {
     connection(api.network, true);
     await type("Opening float", "0");
     await press("Open shift");
-    await press("New passport");
+    await newPassport();
     await press("New customer");
     await type("Customer name", "Pat Cruz");
     await press("Add customer");
     await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
     await type("Paper serial", "A-0001");
     await press("Open passport");
+    await toOrder();
 
     await type("Slip number", " 1042 ");
     await press(/^Ball /u);

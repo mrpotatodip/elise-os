@@ -18,6 +18,10 @@ export type TillLine = {
   // order.
   // -----
   readonly afterClose?: boolean;
+  // -----
+  // The bundle sale a line is a part of (ADR 0017).
+  // -----
+  readonly bundle?: { readonly id: string; readonly skuId: string } | null;
 };
 
 // -----
@@ -97,6 +101,11 @@ type Price = { readonly standardPrice: number; readonly unitPrice: number; reado
 // -----
 export type ModuleAction = { readonly type: string; readonly orderId?: string };
 
+// -----
+// An action the register refused to queue, and why.
+// -----
+export type QueueProblem = { readonly action: string; readonly message: string };
+
 export type DraftContext = {
   readonly copy: TerminalCopy;
   readonly view: TillView;
@@ -137,30 +146,9 @@ export type ApplyContext = {
 // -----
 export type ModuleQueue = {
   readonly isPending: boolean;
+  readonly problem: QueueProblem | null;
+  readonly clearProblem: () => void;
   readonly mutate: (action: ModuleAction, onSuccess?: () => void) => void;
-};
-
-export type StartProps = {
-  readonly copy: TerminalCopy;
-  readonly queue: ModuleQueue;
-  readonly newId: () => string;
-  // -----
-  // The register's own form for a customer who is not in the list yet.
-  // -----
-  readonly newCustomer: (onAdded: (partyId: string) => void) => ReactNode;
-  // -----
-  // Call `onStart` as the action is queued, and `onStarted` once its order is
-  // there to show.
-  // -----
-  readonly onStart: () => void;
-  readonly onStarted: (orderId: string) => void;
-  readonly onClose: () => void;
-};
-
-export type DetailsProps = {
-  readonly copy: TerminalCopy;
-  readonly order: TillOrder;
-  readonly queue: ModuleQueue;
 };
 
 // -----
@@ -168,9 +156,13 @@ export type DetailsProps = {
 // -----
 export type OrderWords = {
   // -----
-  // The module's details show the external ID under its own name.
+  // The module's summary shows the external ID under its own name.
   // -----
   readonly showsExternalId: boolean;
+  // -----
+  // What `search` answers is too long for an order's card: found by, not shown.
+  // -----
+  readonly hidesSearch?: boolean;
   readonly noteLabel: string;
   readonly notePrefix: string;
   readonly paid: string;
@@ -181,6 +173,24 @@ export type ScreenProps = {
   readonly copy: TerminalCopy;
   readonly orders: readonly TillOrder[];
   readonly queue: ModuleQueue;
+  readonly newId: () => string;
+  // -----
+  // The register's own form for a customer who is not in the list yet.
+  // -----
+  readonly newCustomer: (onAdded: (partyId: string) => void) => ReactNode;
+  // -----
+  // The order the screen was opened on, or null from the register's top bar.
+  // -----
+  readonly orderId: string | null;
+  // -----
+  // What a SKU is called and costs on an order, such as "Towel 350.00", or null
+  // when the till cannot price it.
+  // -----
+  readonly charge: (orderId: string, skuId: string) => string | null;
+  // -----
+  // Goes back to selling, on this order.
+  // -----
+  readonly onOpenOrder: (orderId: string) => void;
 };
 
 // -----
@@ -221,15 +231,16 @@ export type TerminalModule = {
   // -----
   readonly externalIdTaken?: (order: TillOrder) => string | null;
   // -----
-  // The register's three slots: start an order, order details and order search.
-  // `search` answers what an order is also listed and found by.
+  // The register shows only text of a module's on its own screen. `summary`
+  // answers a short read-only text about an order of the module's, a line or two,
+  // and `search` what an order is also listed and found by.
   // -----
-  readonly start?: { readonly label: string; readonly Panel: ComponentType<StartProps> };
-  readonly details?: ComponentType<DetailsProps>;
+  readonly summary?: (order: TillOrder) => string | null;
   readonly orderWords?: (order: TillOrder) => OrderWords | null;
   readonly search?: (order: TillOrder) => string | null;
   // -----
-  // A full screen of the module's own, opened from the register.
+  // A full screen of the module's own, one tap from selling. The module's forms
+  // are here, those that start an order included.
   // -----
   readonly screen?: { readonly label: string; readonly Screen: ComponentType<ScreenProps> };
   readonly words?: Readonly<Record<string, string>>;

@@ -15,6 +15,16 @@ export const PassportFormSchema = z.object({
 
 export type PassportForm = z.infer<typeof PassportFormSchema>;
 
+// -----
+// A bag tag another order holds is refused before the passport is opened:
+// `tagHeld` says who has it.
+// -----
+export const passportFormSchema = (tagHeld: (bagTag: string) => string | null) =>
+  PassportFormSchema.superRefine(({ bagTag }, context) => {
+    const held = tagHeld(bagTag.trim());
+    if (held !== null) context.addIssue({ code: "custom", path: ["bagTag"], message: held });
+  });
+
 const HOLES_PLAYED = "Type the holes played, 1 to 35";
 
 export const HolesPlayedFormSchema = z.object({

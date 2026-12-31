@@ -46,6 +46,45 @@ export const signOut = async () => {
   fireEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
 };
 
+// -----
+// From selling to the front desk and its new passport form.
+// -----
+export const newPassport = async () => {
+  await press("Front desk");
+  await press("New passport");
+};
+
+// -----
+// The round's state, as the badge on the passport at the front desk has it.
+// -----
+export const roundIs = (state: string) =>
+  waitFor(() => within(screen.getByRole("region", { name: "Passport" })).getByText(state));
+
+// -----
+// Cancelling a round asks first.
+// -----
+export const cancelRound = async () => {
+  await press("Cancel round");
+  await press("Yes, cancel round");
+};
+
+// -----
+// A new order for a walk-in is one tap. A customer or an external ID is typed in
+// a dialog.
+// -----
+export const openOrderFor = async (externalId: string) => {
+  await press("Order for customer");
+  await type("External ID", externalId);
+  await press("Open order");
+};
+
+// -----
+// Between an order and its passport: from the front desk to the order, and back.
+// -----
+export const toOrder = () => press("Open order");
+
+export const toPassport = () => press("Open in Front desk");
+
 export const actions = () =>
   within(screen.getByRole("region", { name: "Actions" }))
     .queryAllByRole("listitem")

@@ -1,25 +1,33 @@
 import type { TerminalModule, TillOrder } from "#/modules/shared";
 
-import { GolfNewPassport } from "../components/golf-new-passport.tsx";
-import { GolfOrderDetails } from "../components/golf-order-details.tsx";
+import { GolfFrontDesk } from "../components/golf-front-desk.tsx";
 import { golfTerminal, passportOf } from "./golf-terminal.ts";
+import { LOCKER_KEY_STATUS_WORDS, PASSPORT_WORDS, ROUND_STATE_WORDS } from "./golf-words.ts";
 
-const PASSPORT_WORDS = {
-  showsExternalId: true,
-  noteLabel: "Slip number",
-  notePrefix: "Slip",
-  paid: "This passport is paid. Added items go on a linked order, to pay once they are sent.",
-  voided: "This passport is void. End its round to free the bag tag.",
+// -----
+// The two lines the register shows on a passport's order: what is going on, then
+// which passport it is.
+// -----
+const summary = (order: TillOrder) => {
+  const passport = passportOf(order);
+  if (passport === null) return null;
+  const { number, paperSerial, state, lockerKey } = passport;
+  const now = [
+    ROUND_STATE_WORDS[state],
+    ...(lockerKey === null ? [] : [`Key ${lockerKey.number} ${LOCKER_KEY_STATUS_WORDS[lockerKey.status]}`]),
+    ...(order.externalId === null ? [] : [`Bag tag ${order.externalId}`]),
+  ];
+  return `${now.join(" · ")}\nPassport ${number} · Paper serial ${paperSerial}`;
 };
 
 // -----
-// Everything golf connects to the register: its actions and its parts of the
-// register's screens.
+// Everything golf connects to the register: its actions, its front desk screen
+// and its words on an order.
 // -----
 export const golfRegister = {
   ...golfTerminal,
-  start: { label: "New passport", Panel: GolfNewPassport },
-  details: GolfOrderDetails,
+  screen: { label: "Front desk", Screen: GolfFrontDesk },
+  summary,
   orderWords: (order: TillOrder) => (passportOf(order) === null ? null : PASSPORT_WORDS),
   search: (order: TillOrder) => passportOf(order)?.number ?? null,
 } satisfies TerminalModule;

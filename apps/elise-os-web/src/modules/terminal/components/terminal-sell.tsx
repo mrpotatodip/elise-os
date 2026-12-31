@@ -1,7 +1,7 @@
 import type { PairedTerminal, TerminalCopy } from "@repo/contracts";
 import { type ReactNode, useState } from "react";
 
-import { Button } from "#/components/ui/button";
+import { Problem } from "#/components/ui/problem";
 import type { ModuleQueue } from "#/modules/shared";
 
 import { useTerminalActions, type TerminalQueue } from "../hooks/use-terminal-actions.ts";
@@ -12,6 +12,7 @@ import { TerminalAmountForm } from "./terminal-amount-form.tsx";
 import { TerminalLastShift } from "./terminal-last-shift.tsx";
 import { TerminalOrders } from "./terminal-orders.tsx";
 import { TerminalScreen } from "./terminal-screen.tsx";
+import { TerminalShiftClose } from "./terminal-shift-close.tsx";
 
 export type TerminalSellProps = {
   readonly pairing: PairedTerminal;
@@ -22,32 +23,28 @@ export type TerminalSellProps = {
   readonly problem: ReactNode;
 };
 
-export function TerminalSell({ pairing, staffId, copy, queued, account, problem }: TerminalSellProps) {
+export function TerminalSell({ pairing, staffId, copy, queued, account, problem: syncProblem }: TerminalSellProps) {
   const { queue: record } = useTerminalActions();
+  const problem =
+    record.error === null || record.variables === undefined
+      ? null
+      : { action: record.variables.action.type, message: record.error.message };
   const queue: TerminalQueue = {
     isPending: record.isPending,
+    problem,
+    clearProblem: record.reset,
     mutate: (action, options) => record.mutate({ pairing, staffId, action }, options),
   };
   const moduleQueue: ModuleQueue = {
     isPending: record.isPending,
+    problem,
+    clearProblem: record.reset,
     mutate: (action, onSuccess) =>
       record.mutate({ pairing, staffId, action }, onSuccess === undefined ? {} : { onSuccess }),
   };
   const [closing, setClosing] = useState(false);
   const { modules } = useTerminalDevice();
   const view = tillView(copy, queued, modules);
-  const refusal =
-    record.error === null ? null : (
-      <p role="alert" className="px-5 py-2 font-medium text-destructive">
-        {record.error.message}
-      </p>
-    );
-  const problems = (
-    <>
-      {problem}
-      {refusal}
-    </>
-  );
 
   if (view.shiftId !== null && !closing) {
     return (
@@ -57,41 +54,53 @@ export function TerminalSell({ pairing, staffId, copy, queued, account, problem 
         queue={queue}
         moduleQueue={moduleQueue}
         account={account}
-        problem={problems}
-        onEndShift={() => setClosing(true)}
+        problem={syncProblem}
+        onEndShift={() => {
+          queue.clearProblem();
+          setClosing(true);
+        }}
       />
     );
   }
 
+  const openShift = copy.openShift?.id === view.shiftId ? copy.openShift : null;
+  // -----
+  // Still closing with no shift left: this staff member has just closed one.
+  // -----
+  const lastShift = <TerminalLastShift copy={copy} queued={queued} justClosed={closing} />;
   return (
-    <TerminalScreen account={account} problem={problems}>
-      <div className="mx-auto w-full max-w-md space-y-3 p-6">
+    <TerminalScreen account={account} problem={syncProblem}>
+      <div className="mx-auto min-h-0 w-full max-w-md space-y-4 overflow-y-auto p-6">
         {view.shiftId === null ? (
           <>
-            <TerminalLastShift copy={copy} queued={queued} />
+            {closing ? lastShift : null}
+            <h2 className="text-2xl font-semibold">{closing ? "Open next shift" : "Open shift"}</h2>
             <TerminalAmountForm
               label="Opening float"
               action="Open shift"
               pending={queue.isPending}
+              problem={<Problem problem={problem} actions={["shift.open"]} />}
+              onEdit={queue.clearProblem}
               onSubmit={(openingFloat) => {
                 setClosing(false);
                 queue.mutate({ type: "shift.open", openingFloat });
               }}
             />
+            {closing ? null : lastShift}
           </>
         ) : (
-          <>
-            <TerminalAmountForm
-              label="Counted cash"
-              action="Close shift"
-              withReason
-              pending={queue.isPending}
-              onSubmit={(countedCash, reason) => queue.mutate({ type: "shift.close", countedCash, reason })}
-            />
-            <Button variant="ghost" onClick={() => setClosing(false)}>
-              Keep selling
-            </Button>
-          </>
+          <TerminalShiftClose
+            shift={openShift}
+            openedBy={copy.staff.find((each) => each.id === openShift?.openedBy)?.name ?? null}
+            openOrders={view.orders.filter((order) => !order.closed).length}
+            pending={queue.isPending}
+            problem={<Problem problem={problem} actions={["shift.close"]} />}
+            onClose={(countedCash, reason) => queue.mutate({ type: "shift.close", countedCash, reason })}
+            onKeepSelling={() => {
+              queue.clearProblem();
+              setClosing(false);
+            }}
+          />
         )}
       </div>
     </TerminalScreen>

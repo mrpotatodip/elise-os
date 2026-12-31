@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { cleanup, connection, press, signIn, type } from "./till.ts";
+import { cleanup, connection, newPassport, press, signIn, toOrder, type } from "./till.ts";
 
 const CADDIE_A = "01900000-0000-7000-8000-0000000000c1";
 const CADDIE_B = "01900000-0000-7000-8000-0000000000c2";
@@ -52,19 +52,29 @@ const addPlayer = async (name: string) => {
 };
 
 const passportShown = async (orderNumber: string) =>
-  (await screen.findByRole("heading", { name: `Order ${orderNumber}` })).parentElement?.textContent;
+  (await screen.findByText(new RegExp(`Paper serial .* · Order ${orderNumber}$`, "u"))).closest("section")?.textContent;
 
 describe("opening a passport at the register", () => {
   it("adds the player, numbers each passport of the day and refuses a serial in use, offline", async () => {
     const api = await offline(true);
-    await press("New passport");
+    await newPassport();
     await addPlayer("Pat Cruz");
     await type("Paper serial", " A-0001 ");
-    await type("Holes", "18");
+    await press("18 holes");
     await type("Cart number", "7");
     await type("Tee time", "06:30");
     await press("Open passport");
     expect(await passportShown("FD1-00001")).toContain("Passport 270115-FD1-001 · Paper serial A-0001");
+    await toOrder();
+    expect((await screen.findByRole("heading", { name: "Order FD1-00001" })).closest("aside")?.textContent).toContain(
+      "Checked in\nPassport 270115-FD1-001 · Paper serial A-0001",
+    );
+    await press("Front desk");
+    await type("Find passport", "pat");
+    expect(screen.getByRole("button", { name: /270115-FD1-001/u })).toBeDefined();
+    await type("Find passport", "nobody");
+    expect(screen.queryByRole("button", { name: /270115-FD1-001/u })).toBeNull();
+    await type("Find passport", "");
 
     await press("New passport");
     await addPlayer("Sam Reyes");
@@ -90,7 +100,7 @@ describe("opening a passport at the register", () => {
       { id: CADDIE_B, name: "Lee Tan", number: "14", status: "active" },
       { id: CADDIE_C, name: "Old Hand", number: "3", status: "ended" },
     ]);
-    await press("New passport");
+    await newPassport();
     await addPlayer("Pat Cruz");
     await type("Paper serial", "A-0001");
     const offered = [...(await screen.findByLabelText("Caddie")).querySelectorAll("option")];
@@ -112,6 +122,7 @@ describe("opening a passport at the register", () => {
 
   it("is not offered while the golf module is off", async () => {
     await offline(false);
+    expect(screen.queryByRole("button", { name: "Front desk" })).toBeNull();
     expect(screen.queryByRole("button", { name: "New passport" })).toBeNull();
   });
 });

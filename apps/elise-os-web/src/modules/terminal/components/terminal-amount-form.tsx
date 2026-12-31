@@ -1,36 +1,40 @@
 import { useForm } from "@tanstack/react-form";
+import type { ReactNode } from "react";
 
 import { Button } from "#/components/ui/button";
 
-import { AmountFormSchema, CountFormSchema, type AmountForm } from "../schemas/terminal-amount-form.ts";
-import { formatAmount, parseAmount } from "../utils/terminal-money.ts";
+import { AmountFormSchema } from "../schemas/terminal-amount-form.ts";
+import { formatAmount, parseAmount, plainAmount } from "../utils/terminal-money.ts";
 import { TerminalTextField } from "./terminal-text-field.tsx";
-
-const EMPTY: AmountForm = { amount: "", reason: "" };
 
 export type TerminalAmountFormProps = {
   readonly label: string;
   readonly action: string;
-  readonly withReason?: boolean;
   readonly suggestions?: readonly number[];
+  // -----
+  // The amount owed: the change from what is typed is shown before it is taken.
+  // -----
+  readonly due?: number;
   readonly pending: boolean;
-  readonly onSubmit: (amount: number, reason: string) => void;
+  readonly problem: ReactNode;
+  readonly onEdit: () => void;
+  readonly onSubmit: (amount: number) => void;
 };
 
 export function TerminalAmountForm(props: TerminalAmountFormProps) {
-  const { label, action, withReason, suggestions = [], pending, onSubmit } = props;
+  const { label, action, suggestions = [], due, pending, problem, onEdit, onSubmit } = props;
   const form = useForm({
-    defaultValues: EMPTY,
-    validators: { onSubmit: withReason ? CountFormSchema : AmountFormSchema },
+    defaultValues: { amount: "" },
+    validators: { onSubmit: AmountFormSchema },
     onSubmit: ({ value }) => {
       const amount = parseAmount(value.amount);
-      if (amount !== null) onSubmit(amount, value.reason);
+      if (amount !== null) onSubmit(amount);
     },
   });
   return (
     <form
       noValidate
-      className="space-y-3"
+      className="space-y-2"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -44,33 +48,40 @@ export function TerminalAmountForm(props: TerminalAmountFormProps) {
             value={field.state.value}
             message={field.state.meta.errors[0]?.message}
             onBlur={field.handleBlur}
-            onChange={field.handleChange}
+            onChange={(value) => {
+              onEdit();
+              field.handleChange(value);
+            }}
           />
         )}
       </form.Field>
       {suggestions.length === 0 ? null : (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {suggestions.map((amount) => (
-            <Button key={amount} variant="secondary" onClick={() => form.setFieldValue("amount", formatAmount(amount))}>
+            <Button
+              key={amount}
+              variant="secondary"
+              className="px-1"
+              onClick={() => {
+                onEdit();
+                form.setFieldValue("amount", plainAmount(amount));
+              }}
+            >
               {formatAmount(amount)}
             </Button>
           ))}
         </div>
       )}
-      {withReason ? (
-        <form.Field name="reason">
-          {(field) => (
-            <TerminalTextField
-              title="Reason"
-              inputMode="text"
-              value={field.state.value}
-              message={field.state.meta.errors[0]?.message}
-              onBlur={field.handleBlur}
-              onChange={field.handleChange}
-            />
-          )}
-        </form.Field>
-      ) : null}
+      {due === undefined ? null : (
+        <form.Subscribe selector={(state) => parseAmount(state.values.amount)}>
+          {(typed) =>
+            typed === null || typed < due ? null : (
+              <p className="text-lg font-semibold tabular-nums">Change to give {formatAmount(typed - due)}</p>
+            )
+          }
+        </form.Subscribe>
+      )}
+      {problem}
       <Button type="submit" className="w-full" disabled={pending}>
         {action}
       </Button>

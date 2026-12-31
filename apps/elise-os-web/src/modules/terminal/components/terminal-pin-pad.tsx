@@ -9,12 +9,19 @@ const LONGEST_PIN = 6;
 export type TerminalPinPadProps = {
   readonly action?: string;
   readonly pending: boolean;
+  // -----
+  // A digit was typed, so what was said about the last PIN no longer holds.
+  // -----
+  readonly onEdit: () => void;
   readonly onSubmit: (pin: string) => void;
 };
 
-export function TerminalPinPad({ action = "Sign in", pending, onSubmit }: TerminalPinPadProps) {
+export function TerminalPinPad({ action = "Sign in", pending, onEdit, onSubmit }: TerminalPinPadProps) {
   const [pin, setPin] = useState("");
-  const press = (digit: string) => setPin((typed) => `${typed}${digit}`.slice(0, LONGEST_PIN));
+  const press = (digit: string) => {
+    onEdit();
+    setPin((typed) => `${typed}${digit}`.slice(0, LONGEST_PIN));
+  };
   const key = (digit: string) => (
     <Button key={digit} variant="secondary" size="key" onClick={() => press(digit)}>
       {digit}
@@ -22,7 +29,11 @@ export function TerminalPinPad({ action = "Sign in", pending, onSubmit }: Termin
   );
   return (
     <div className="mx-auto w-full max-w-xs space-y-4">
-      <p aria-label={`${pin.length} digits typed`} role="status" className="flex h-8 items-center justify-center gap-3">
+      <p
+        aria-label={`${pin.length} ${pin.length === 1 ? "digit" : "digits"} typed`}
+        role="status"
+        className="flex h-8 items-center justify-center gap-3"
+      >
         {Array.from(pin, (_, index) => (
           <span key={index} className="size-4 rounded-full bg-foreground" />
         ))}

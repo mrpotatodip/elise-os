@@ -4,12 +4,28 @@ import type { TillOrder } from "#/modules/shared";
 
 import { archivedSkuIds, orderPrices } from "./terminal-pricing.ts";
 
+type Group = TerminalCopy["catalogue"]["modifierGroups"][number];
+
+// -----
+// A choice says what it adds to the price, or null when the till cannot price
+// it.
+// -----
+export type TillGroup = Omit<Group, "choices"> & {
+  readonly choices: readonly (Group["choices"][number] & { readonly price: number | null })[];
+};
+
 export type TillItem = {
   readonly skuId: string;
   readonly name: string;
   readonly price: number;
   readonly categoryId: string;
-  readonly groups: TerminalCopy["catalogue"]["modifierGroups"];
+  // -----
+  // The product and this SKU's variant of it, to offer one product once.
+  // -----
+  readonly productId: string;
+  readonly product: string;
+  readonly variant: string;
+  readonly groups: readonly TillGroup[];
 };
 
 export const skuName = ({ catalogue }: TerminalCopy, skuId: string) => {
@@ -33,9 +49,13 @@ export function tillItems(copy: TerminalCopy, order: TillOrder, at: number): Til
     if (price === null) return [];
     const groups = modifierGroups
       .filter((group) => product.modifierGroupIds.includes(group.id))
-      .map((group) => ({ ...group, choices: group.choices.filter((choice) => !archived.has(choice.skuId)) }));
-    return [
-      { skuId: sku.id, name: skuName(copy, sku.id), price: price.unitPrice, categoryId: product.categoryId, groups },
-    ];
+      .map((group) => ({
+        ...group,
+        choices: group.choices
+          .filter((choice) => !archived.has(choice.skuId))
+          .map((choice) => ({ ...choice, price: prices.price(choice.skuId)?.unitPrice ?? null })),
+      }));
+    const item = { skuId: sku.id, name: skuName(copy, sku.id), price: price.unitPrice, variant: sku.variant };
+    return [{ ...item, productId: product.id, product: product.name, categoryId: product.categoryId, groups }];
   });
 }

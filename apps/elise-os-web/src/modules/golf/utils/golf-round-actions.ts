@@ -39,16 +39,19 @@ export const roundRefusal = ({ caddieId, state, holes }: MarkedPassport, action:
   return to === "started" && caddieId === null ? "A round needs a caddie before it starts" : null;
 };
 
-export const roundCommand = ({ number }: MarkedPassport, action: RoundAction) => {
+// -----
+// `who` names the passport in the activity list: its player where there is one.
+// -----
+export const roundCommand = (who: string, action: RoundAction) => {
   const { orderId } = action;
   if (action.type === "passport.extend_round") {
-    const label = `Extend round of passport ${number} to ${action.holes} holes`;
+    const label = `Extend round of ${who} to ${action.holes} holes`;
     return { label, type: "golf.extend_round" as const, orderId, body: { holes: action.holes } };
   }
   if (action.type === "passport.set_rating") {
-    const label = `Rate the caddie of passport ${number}`;
+    const label = `Rate the caddie of ${who}`;
     return { label, type: "golf.set_rating" as const, orderId, body: { rating: action.rating } };
   }
-  const label = `${MARKS[action.body.state]} round of passport ${number}`;
+  const label = `${MARKS[action.body.state]} round of ${who}`;
   return { label, type: "golf.set_round" as const, orderId, body: action.body };
 };

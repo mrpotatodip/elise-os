@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import type { CategorySold, TenderMoney } from "@repo/contracts";
 
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { DataTable } from "#/components/ui/data-table";
+import { dataTableColumns } from "#/lib/data-table";
 
 import { useDashboardStore } from "../hooks/use-dashboard-store.ts";
 import { useDashboardDailySummary } from "../hooks/use-dashboard-summary.ts";
@@ -24,6 +25,67 @@ export type DashboardDailySummaryProps = {
 const TITLE = "Daily summary";
 const DESCRIPTION = "Money counts payments taken this day; Sold counts this day's orders, paid or not.";
 const AMOUNT = "text-right tabular-nums";
+const amountClasses = { head: AMOUNT, cell: AMOUNT };
+
+const originals = <TData,>(rows: ReadonlyArray<{ readonly original: TData }>) => rows.map((row) => row.original);
+
+const tenderColumn = dataTableColumns<TenderMoney>();
+const TENDER_COLUMN = tenderColumn.display({
+  id: "tender",
+  header: "Tender",
+  cell: ({ row }) => row.original.tenderName,
+  footer: () => "Total",
+});
+
+const moneyAmount = (label: string, amount: (tender: TenderMoney) => number) => ({
+  label,
+  amount,
+  column: tenderColumn.display({
+    id: label,
+    header: label,
+    meta: amountClasses,
+    cell: ({ row }) => <DashboardAmount minor={amount(row.original)} />,
+    footer: ({ table }) => <DashboardAmount minor={totalOf(originals(table.getRowModel().rows), amount)} />,
+  }),
+});
+
+const MONEY_AMOUNTS = [
+  moneyAmount("Sales", (tender) => tender.sales),
+  moneyAmount("Tips", (tender) => tender.tips),
+  moneyAmount("Paid in", (tender) => tender.paidIn),
+  moneyAmount("Payouts", (tender) => tender.payouts),
+];
+
+const soldColumn = dataTableColumns<CategorySold>();
+const soldQuantity = (id: string, header: string, quantity: (category: CategorySold) => number) =>
+  soldColumn.display({
+    id,
+    header,
+    meta: amountClasses,
+    cell: ({ row }) => quantity(row.original),
+    footer: ({ table }) => totalOf(originals(table.getRowModel().rows), quantity),
+  });
+const soldNet = (id: string, header: string, net: (category: CategorySold) => number) =>
+  soldColumn.display({
+    id,
+    header,
+    meta: amountClasses,
+    cell: ({ row }) => <DashboardAmount minor={net(row.original)} />,
+    footer: ({ table }) => <DashboardAmount minor={totalOf(originals(table.getRowModel().rows), net)} />,
+  });
+
+const SOLD_COLUMNS = soldColumn.columns([
+  soldColumn.display({
+    id: "category",
+    header: "Category",
+    cell: ({ row }) => row.original.categoryName,
+    footer: () => "Total",
+  }),
+  soldQuantity("paidQuantity", "Paid qty", (category) => category.paid.quantity),
+  soldNet("paid", "Paid", (category) => category.paid.net),
+  soldQuantity("openQuantity", "Unpaid qty", (category) => category.open.quantity),
+  soldNet("open", "Unpaid", (category) => category.open.net),
+]);
 
 export function DashboardDailySummary(props: DashboardDailySummaryProps) {
   const store = useDashboardStore();
@@ -86,49 +148,13 @@ function MoneyTable({ money }: { readonly money: readonly TenderMoney[] }) {
   // -----
   // A column nothing moved in says nothing, so it is left out.
   // -----
-  const columns = (
-    [
-      ["Sales", (tender: TenderMoney) => tender.sales],
-      ["Tips", (tender: TenderMoney) => tender.tips],
-      ["Paid in", (tender: TenderMoney) => tender.paidIn],
-      ["Payouts", (tender: TenderMoney) => tender.payouts],
-    ] as const
-  ).filter(([label, amount]) => label === "Sales" || money.some((tender) => amount(tender) !== 0));
+  const moved = MONEY_AMOUNTS.filter(({ label, amount }) => label === "Sales" || money.some((each) => amount(each)));
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Tender</TableHead>
-          {columns.map(([label]) => (
-            <TableHead key={label} className={AMOUNT}>
-              {label}
-            </TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {money.map((tender) => (
-          <TableRow key={tender.tenderTypeId}>
-            <TableCell>{tender.tenderName}</TableCell>
-            {columns.map(([label, amount]) => (
-              <TableCell key={label} className={AMOUNT}>
-                <DashboardAmount minor={amount(tender)} />
-              </TableCell>
-            ))}
-          </TableRow>
-        ))}
-      </TableBody>
-      <TableFooter>
-        <TableRow>
-          <TableCell>Total</TableCell>
-          {columns.map(([label, amount]) => (
-            <TableCell key={label} className={AMOUNT}>
-              <DashboardAmount minor={totalOf(money, amount)} />
-            </TableCell>
-          ))}
-        </TableRow>
-      </TableFooter>
-    </Table>
+    <DataTable
+      columns={[TENDER_COLUMN, ...moved.map((each) => each.column)]}
+      data={money}
+      rowId={(tender) => tender.tenderTypeId}
+    />
   );
 }
 
@@ -138,45 +164,5 @@ function SoldTable({ sold }: { readonly sold: readonly CategorySold[] }) {
       <DashboardEmpty title="Nothing was sold on this date." hint="Orders show here as the terminals sync them." />
     );
   }
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Category</TableHead>
-          <TableHead className={AMOUNT}>Paid qty</TableHead>
-          <TableHead className={AMOUNT}>Paid</TableHead>
-          <TableHead className={AMOUNT}>Unpaid qty</TableHead>
-          <TableHead className={AMOUNT}>Unpaid</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {sold.map((category) => (
-          <TableRow key={category.categoryId}>
-            <TableCell>{category.categoryName}</TableCell>
-            <TableCell className={AMOUNT}>{category.paid.quantity}</TableCell>
-            <TableCell className={AMOUNT}>
-              <DashboardAmount minor={category.paid.net} />
-            </TableCell>
-            <TableCell className={AMOUNT}>{category.open.quantity}</TableCell>
-            <TableCell className={AMOUNT}>
-              <DashboardAmount minor={category.open.net} />
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-      <TableFooter>
-        <TableRow>
-          <TableCell>Total</TableCell>
-          <TableCell className={AMOUNT}>{totalOf(sold, (row) => row.paid.quantity)}</TableCell>
-          <TableCell className={AMOUNT}>
-            <DashboardAmount minor={totalOf(sold, (row) => row.paid.net)} />
-          </TableCell>
-          <TableCell className={AMOUNT}>{totalOf(sold, (row) => row.open.quantity)}</TableCell>
-          <TableCell className={AMOUNT}>
-            <DashboardAmount minor={totalOf(sold, (row) => row.open.net)} />
-          </TableCell>
-        </TableRow>
-      </TableFooter>
-    </Table>
-  );
+  return <DataTable columns={SOLD_COLUMNS} data={sold} rowId={(category) => category.categoryId} />;
 }

@@ -1,12 +1,13 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { PARTY_PAGE_SIZE } from "@repo/contracts";
+import { PARTY_PAGE_SIZE, type PartyListItem } from "@repo/contracts";
 
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
+import { DataTable } from "#/components/ui/data-table";
 import { Input } from "#/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { dataTableColumns } from "#/lib/data-table";
 
 import { useDashboardCustomers } from "../hooks/use-dashboard-customers.ts";
 import { DashboardCustomerAdd } from "./dashboard-customer-add.tsx";
@@ -14,6 +15,28 @@ import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DashboardPageLink } from "./dashboard-page-link.tsx";
+
+const column = dataTableColumns<PartyListItem>();
+const COLUMNS = column.columns([
+  column.display({
+    id: "name",
+    header: "Name",
+    cell: ({ row }) => (
+      <Link
+        to="/dashboard/customers/$partyId"
+        params={{ partyId: row.original.id }}
+        className="font-medium underline-offset-4 after:absolute after:inset-0 hover:underline"
+      >
+        {row.original.name}
+      </Link>
+    ),
+  }),
+  column.display({
+    id: "kind",
+    header: "Kind",
+    cell: ({ row }) => (row.original.kind === "person" ? "Person" : "Organisation"),
+  }),
+]);
 
 export function DashboardCustomers() {
   const [q, setQ] = useState("");
@@ -55,30 +78,12 @@ export function DashboardCustomers() {
           <DashboardEmpty title="No customers found." hint="Try another name, or add a customer." />
         ) : (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Kind</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {customers.data.items.map((customer) => (
-                  <TableRow key={customer.id} className="relative">
-                    <TableCell>
-                      <Link
-                        to="/dashboard/customers/$partyId"
-                        params={{ partyId: customer.id }}
-                        className="font-medium underline-offset-4 after:absolute after:inset-0 hover:underline"
-                      >
-                        {customer.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell>{customer.kind === "person" ? "Person" : "Organisation"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={COLUMNS}
+              data={customers.data.items}
+              rowId={(customer) => customer.id}
+              rowClassName={() => "relative"}
+            />
             <div className="flex items-center justify-between gap-3 border-t px-5 py-3 text-sm text-muted-foreground">
               <span>
                 {shown === 0 ? "0" : `${before + 1}–${before + shown}`} of {customers.data.total}

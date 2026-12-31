@@ -1,8 +1,11 @@
 import { useState } from "react";
 
+import type { ModifierGroup } from "@repo/contracts";
+
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { DataTable } from "#/components/ui/data-table";
+import { dataTableColumns } from "#/lib/data-table";
 
 import { useDashboardModifierGroups } from "../hooks/use-dashboard-catalogue.ts";
 import { useDashboardMay } from "../hooks/use-dashboard.ts";
@@ -13,6 +16,20 @@ import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardModifierGroupDialog } from "./dashboard-modifier-group-dialog.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
+
+type GroupRow = { readonly group: ModifierGroup; readonly choices: string };
+
+const column = dataTableColumns<GroupRow>();
+const COLUMNS = column.columns([
+  column.display({
+    id: "name",
+    header: "Group",
+    meta: { cell: "font-medium" },
+    cell: ({ row }) => row.original.group.name,
+  }),
+  column.display({ id: "picks", header: "Picks", cell: ({ row }) => modifierPicks(row.original.group) }),
+  column.display({ id: "choices", header: "Choices", cell: ({ row }) => row.original.choices }),
+]);
 
 export function DashboardModifierGroups() {
   const groups = useDashboardModifierGroups();
@@ -32,24 +49,14 @@ export function DashboardModifierGroups() {
         ) : groups.data.length === 0 ? (
           <DashboardEmpty title="No modifier groups yet." hint="Add a group of options, then offer it on a product." />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Group</TableHead>
-                <TableHead>Picks</TableHead>
-                <TableHead>Choices</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {groups.data.map((group) => (
-                <TableRow key={group.id}>
-                  <TableCell className="font-medium">{group.name}</TableCell>
-                  <TableCell>{modifierPicks(group)}</TableCell>
-                  <TableCell>{group.choices.map((choice) => skuName(choice.skuId)).join(", ")}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={COLUMNS}
+            data={groups.data.map((group) => ({
+              group,
+              choices: group.choices.map((choice) => skuName(choice.skuId)).join(", "),
+            }))}
+            rowId={(row) => row.group.id}
+          />
         )}
       </Card>
       {adding ? <DashboardModifierGroupDialog onClose={() => setAdding(false)} /> : null}

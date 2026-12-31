@@ -8,7 +8,8 @@ import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Select } from "#/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { DataTable } from "#/components/ui/data-table";
+import { dataTableColumns } from "#/lib/data-table";
 
 import { useDashboardCategories, useDashboardProducts } from "../hooks/use-dashboard-catalogue.ts";
 import { useDashboardMoney } from "../hooks/use-dashboard-money.ts";
@@ -24,6 +25,72 @@ import { DashboardPageLink } from "./dashboard-page-link.tsx";
 import { DashboardPriceRowDialog } from "./dashboard-price-row-dialog.tsx";
 import { DashboardProductDialog } from "./dashboard-product-dialog.tsx";
 
+type ProductRow = {
+  readonly product: ProductListItem;
+  readonly category: string;
+  readonly prices: readonly number[];
+  readonly onPrice: ((skuId: string) => void) | undefined;
+};
+
+function ProductPrice({ product, prices, onPrice }: ProductRow) {
+  const money = useDashboardMoney();
+  const unpriced = product.skus.find((sku) => !sku.archived && sku.noStandardPrice);
+  return (
+    <span className="inline-flex items-center justify-end gap-2">
+      {priceRange(prices, money)}
+      {unpriced === undefined ? null : (
+        <>
+          <Badge variant="warning">No price</Badge>
+          {onPrice === undefined ? null : (
+            <Button variant="outline" className="relative z-10" onClick={() => onPrice(unpriced.id)}>
+              Set price
+            </Button>
+          )}
+        </>
+      )}
+      {unpriced === undefined && prices.length === 0 ? "—" : null}
+    </span>
+  );
+}
+
+const column = dataTableColumns<ProductRow>();
+const COLUMNS = column.columns([
+  column.display({
+    id: "name",
+    header: "Product",
+    cell: ({ row }) => (
+      <Link
+        to="/dashboard/catalogue/$productId"
+        params={{ productId: row.original.product.id }}
+        className="font-medium underline-offset-4 after:absolute after:inset-0 hover:underline"
+      >
+        {row.original.product.name}
+      </Link>
+    ),
+  }),
+  column.display({ id: "category", header: "Category", cell: ({ row }) => row.original.category }),
+  column.display({
+    id: "skus",
+    header: "SKUs",
+    cell: ({ row }) => (
+      <div className="flex flex-wrap gap-1.5">
+        {row.original.product.skus.map((sku) => (
+          <Badge key={sku.id} variant={sku.archived ? "outline" : "neutral"}>
+            {sku.code}
+            {sku.archived ? " (archived)" : ""}
+          </Badge>
+        ))}
+      </div>
+    ),
+  }),
+  column.display({
+    id: "price",
+    header: "Price",
+    meta: { head: "text-right", cell: "whitespace-nowrap text-right tabular-nums" },
+    cell: ({ row }) => <ProductPrice {...row.original} />,
+  }),
+]);
+
 export function DashboardProductList() {
   const [q, setQ] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -37,32 +104,8 @@ export function DashboardProductList() {
   const { listId, prices } = useDashboardStandardPrices();
   const groups = useDashboardCustomerGroups();
   const channels = useDashboardChannels();
-  const money = useDashboardMoney();
   const navigate = useNavigate();
   const categoryName = (id: string) => categories.data?.find((category) => category.id === id)?.name ?? "";
-
-  const priceCell = (product: ProductListItem) => {
-    const live = product.skus.filter((sku) => !sku.archived);
-    const known = live.flatMap((sku) => prices?.get(sku.id) ?? []);
-    const unpriced = live.filter((sku) => sku.noStandardPrice);
-    const [first] = unpriced;
-    return (
-      <span className="inline-flex items-center justify-end gap-2">
-        {priceRange(known, money)}
-        {first === undefined ? null : (
-          <>
-            <Badge variant="warning">No price</Badge>
-            {mayPrice && listId !== undefined ? (
-              <Button variant="outline" className="relative z-10" onClick={() => setPricing(first.id)}>
-                Set price
-              </Button>
-            ) : null}
-          </>
-        )}
-        {first === undefined && known.length === 0 ? "—" : null}
-      </span>
-    );
-  };
 
   return (
     <>
@@ -117,43 +160,17 @@ export function DashboardProductList() {
         ) : products.data.length === 0 ? (
           <DashboardEmpty title="No products found." hint="Change the filters or the search, or add a product." />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>SKUs</TableHead>
-                <TableHead className="text-right">Price</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {products.data.map((product) => (
-                <TableRow key={product.id} className="relative">
-                  <TableCell>
-                    <Link
-                      to="/dashboard/catalogue/$productId"
-                      params={{ productId: product.id }}
-                      className="font-medium underline-offset-4 after:absolute after:inset-0 hover:underline"
-                    >
-                      {product.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{categoryName(product.categoryId)}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1.5">
-                      {product.skus.map((sku) => (
-                        <Badge key={sku.id} variant={sku.archived ? "outline" : "neutral"}>
-                          {sku.code}
-                          {sku.archived ? " (archived)" : ""}
-                        </Badge>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-right tabular-nums">{priceCell(product)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={COLUMNS}
+            data={products.data.map((product) => ({
+              product,
+              category: categoryName(product.categoryId),
+              prices: product.skus.filter((sku) => !sku.archived).flatMap((sku) => prices?.get(sku.id) ?? []),
+              onPrice: mayPrice && listId !== undefined ? setPricing : undefined,
+            }))}
+            rowId={(row) => row.product.id}
+            rowClassName={() => "relative"}
+          />
         )}
       </Card>
       {pricing === undefined || listId === undefined ? null : (

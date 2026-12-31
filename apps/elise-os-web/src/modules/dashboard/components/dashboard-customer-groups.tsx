@@ -1,10 +1,13 @@
 import { useState } from "react";
 
+import type { CustomerGroup } from "@repo/contracts";
+
 import { Alert } from "#/components/ui/alert";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { DataTable } from "#/components/ui/data-table";
+import { dataTableColumns } from "#/lib/data-table";
 
 import { useDashboardCustomerActions } from "../hooks/use-dashboard-customer-actions.ts";
 import { useDashboardCustomerGroups } from "../hooks/use-dashboard-customers.ts";
@@ -15,6 +18,44 @@ import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardNameDialog } from "./dashboard-name-dialog.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
+
+type GroupRow = {
+  readonly group: CustomerGroup;
+  readonly pending: boolean;
+  readonly onMakeDefault: ((groupId: string) => void) | undefined;
+};
+
+function GroupDefault({ group, pending, onMakeDefault }: GroupRow) {
+  if (group.isDefault) return <Badge>Default</Badge>;
+  if (onMakeDefault === undefined) return null;
+  return (
+    <Button variant="ghost" disabled={pending} onClick={() => onMakeDefault(group.id)}>
+      Make default
+    </Button>
+  );
+}
+
+const column = dataTableColumns<GroupRow>();
+const COLUMNS = column.columns([
+  column.display({
+    id: "name",
+    header: "Group",
+    meta: { cell: "font-medium" },
+    cell: ({ row }) => row.original.group.name,
+  }),
+  column.display({
+    id: "key",
+    header: "Key",
+    meta: { cell: "text-muted-foreground" },
+    cell: ({ row }) => row.original.group.key,
+  }),
+  column.display({
+    id: "default",
+    header: () => <span className="sr-only">Default</span>,
+    meta: { cell: "text-right" },
+    cell: ({ row }) => <GroupDefault {...row.original} />,
+  }),
+]);
 
 export function DashboardCustomerGroups() {
   const groups = useDashboardCustomerGroups();
@@ -38,35 +79,15 @@ export function DashboardCustomerGroups() {
         ) : groups.data.length === 0 ? (
           <DashboardEmpty title="No groups yet." hint="Add a group to price some customers differently." />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Group</TableHead>
-                <TableHead>Key</TableHead>
-                <TableHead aria-label="Default" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {groups.data.map((group) => (
-                <TableRow key={group.id}>
-                  <TableCell className="font-medium">{group.name}</TableCell>
-                  <TableCell className="text-muted-foreground">{group.key}</TableCell>
-                  <TableCell className="text-right">
-                    {group.isDefault ? <Badge>Default</Badge> : null}
-                    {!group.isDefault && mayManage ? (
-                      <Button
-                        variant="ghost"
-                        disabled={makeDefaultGroup.isPending}
-                        onClick={() => makeDefaultGroup.mutate(group.id)}
-                      >
-                        Make default
-                      </Button>
-                    ) : null}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={COLUMNS}
+            data={groups.data.map((group) => ({
+              group,
+              pending: makeDefaultGroup.isPending,
+              onMakeDefault: mayManage ? (groupId: string) => makeDefaultGroup.mutate(groupId) : undefined,
+            }))}
+            rowId={(row) => row.group.id}
+          />
         )}
       </Card>
       {adding ? (

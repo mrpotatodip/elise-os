@@ -4,7 +4,6 @@ import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Select } from "#/components/ui/select";
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 
 import { useDashboardCategories, useDashboardProducts } from "../hooks/use-dashboard-catalogue.ts";
 import { useDashboardCustomerGroups } from "../hooks/use-dashboard-customers.ts";
@@ -17,8 +16,8 @@ import { DashboardBreadcrumb } from "./dashboard-breadcrumb.tsx";
 import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardLoadState } from "./dashboard-load-state.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
-import { DashboardPriceLine } from "./dashboard-price-line.tsx";
 import { DashboardPriceRowDialog } from "./dashboard-price-row-dialog.tsx";
+import { DashboardPriceTable } from "./dashboard-price-table.tsx";
 
 export type DashboardPriceListDetailProps = { readonly priceListId: string };
 
@@ -95,31 +94,15 @@ export function DashboardPriceListDetail({ priceListId }: DashboardPriceListDeta
             {lines.length === 0 ? (
               <DashboardEmpty title="No price matches." hint="Try another category or search." />
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>SKU</TableHead>
-                    <TableHead>Product</TableHead>
-                    <TableHead>Group</TableHead>
-                    <TableHead>Channel</TableHead>
-                    {compares ? <TableHead className="text-right">Standard</TableHead> : null}
-                    <TableHead className="text-right">Price</TableHead>
-                    <TableHead>Dates</TableHead>
-                    <TableHead aria-label="History" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {lines.map((line) => (
-                    <DashboardPriceLine
-                      key={line.key}
-                      line={line}
-                      group={groups.data?.find((each) => each.id === line.first.customerGroupId)?.name}
-                      channel={channels.data?.find((each) => each.id === line.first.channelId)?.name}
-                      standard={compares ? (standard.prices?.get(line.first.skuId) ?? null) : undefined}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
+              <DashboardPriceTable
+                compares={compares}
+                lines={lines.map((line) => ({
+                  line,
+                  group: groups.data?.find((each) => each.id === line.first.customerGroupId)?.name,
+                  channel: channels.data?.find((each) => each.id === line.first.channelId)?.name,
+                  standard: standard.prices?.get(line.first.skuId) ?? null,
+                }))}
+              />
             )}
           </>
         )}

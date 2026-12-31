@@ -113,6 +113,8 @@ Only the module root has a barrel. Inside the module, import a file by its relat
 
 **5.4 `[House]` Forms use TanStack Form with a Zod schema from `schemas/`** in `validators.onSubmit`, with the messages the person reads. Put `noValidate` on the `<form>` and show a bad field inline. The contract schema still parses what is sent.
 
+**5.5 `[House]` Dashboard tables use TanStack Table v9 through the shared data table** (`components/ui/data-table.tsx`). No screen writes table rows or cells. Define columns at module scope with `dataTableColumns` (`lib/data-table.ts`). A cell cannot close over component state, so put what it needs in the row, and give every row a stable unique id. A column with a `footer` adds a totals row. No table sorts, filters, selects or pages on the client.
+
 ---
 
 ## 6. React: Effects, state and the browser

@@ -7,7 +7,8 @@ import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Menu } from "#/components/ui/menu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { DataTable } from "#/components/ui/data-table";
+import { dataTableColumns } from "#/lib/data-table";
 import {
   DashboardConfirmDialog,
   DashboardEmpty,
@@ -21,6 +22,64 @@ import { useGolfCaddieActions, useGolfCaddies } from "../hooks/use-golf-caddies.
 import { GolfCaddieDialog } from "./golf-caddie-dialog.tsx";
 
 export type GolfCaddiesProps = { readonly send: typeof fetch };
+
+type CaddieRow = {
+  readonly caddie: Caddie;
+  readonly onOpen: (caddie: Caddie) => void;
+  readonly onEnd: (caddie: Caddie) => void;
+};
+
+function CaddieActions({ caddie, onOpen, onEnd }: CaddieRow) {
+  return (
+    <div className="relative z-10 flex justify-end">
+      <Menu
+        label={`Actions for ${caddie.name}`}
+        actions={[
+          { label: "Edit", onSelect: () => onOpen(caddie) },
+          ...(caddie.status === "active" ? [{ label: "End", destructive: true, onSelect: () => onEnd(caddie) }] : []),
+        ]}
+      />
+    </div>
+  );
+}
+
+const column = dataTableColumns<CaddieRow>();
+const COLUMNS = column.columns([
+  column.display({
+    id: "number",
+    header: "Number",
+    meta: { cell: "tabular-nums" },
+    cell: ({ row }) => row.original.caddie.number,
+  }),
+  column.display({
+    id: "name",
+    header: "Name",
+    cell: ({ row }) => (
+      <button
+        type="button"
+        aria-label={row.original.caddie.name}
+        className="font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
+        onClick={() => row.original.onOpen(row.original.caddie)}
+      >
+        {row.original.caddie.name}
+      </button>
+    ),
+  }),
+  column.display({
+    id: "status",
+    header: "Status",
+    cell: ({ row }) => (
+      <Badge variant={row.original.caddie.status === "active" ? "success" : "neutral"}>
+        {row.original.caddie.status === "active" ? "Active" : "Ended"}
+      </Badge>
+    ),
+  }),
+  column.display({
+    id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
+    cell: ({ row }) => <CaddieActions {...row.original} />,
+  }),
+]);
 
 export function GolfCaddies({ send }: GolfCaddiesProps) {
   const caddies = useGolfCaddies(send);
@@ -55,51 +114,12 @@ export function GolfCaddies({ send }: GolfCaddiesProps) {
         ) : caddies.data.length === 0 ? (
           <DashboardEmpty title="No caddies yet." hint="Add the first caddie so staff can pick one for a round." />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Number</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead aria-label="Actions" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {caddies.data.map((caddie) => (
-                <TableRow key={caddie.id} className="relative">
-                  <TableCell className="tabular-nums">{caddie.number}</TableCell>
-                  <TableCell>
-                    <button
-                      type="button"
-                      aria-label={caddie.name}
-                      className="font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
-                      onClick={() => setOpen(caddie)}
-                    >
-                      {caddie.name}
-                    </button>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={caddie.status === "active" ? "success" : "neutral"}>
-                      {caddie.status === "active" ? "Active" : "Ended"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="relative z-10 flex justify-end">
-                      <Menu
-                        label={`Actions for ${caddie.name}`}
-                        actions={[
-                          { label: "Edit", onSelect: () => setOpen(caddie) },
-                          ...(caddie.status === "active"
-                            ? [{ label: "End", destructive: true, onSelect: () => setEnding(caddie) }]
-                            : []),
-                        ]}
-                      />
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={COLUMNS}
+            data={caddies.data.map((caddie) => ({ caddie, onOpen: setOpen, onEnd: setEnding }))}
+            rowId={(row) => row.caddie.id}
+            rowClassName={() => "relative"}
+          />
         )}
       </Card>
       {ending === undefined ? null : (

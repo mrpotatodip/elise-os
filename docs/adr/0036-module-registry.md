@@ -28,7 +28,7 @@ A module's entry in the API's wiring file, `apps/elise-pos-api/src/wiring.ts`, c
 
 ## Terminal extension points
 
-A module's entry in the web app's wiring file, `apps/elise-os-web/src/wiring.ts`, connects these. Their shape is `TerminalModule`, in `apps/elise-os-web/src/lib/terminal-module.ts`. The terminal is built with a set of entries, so a test adds a module of its own.
+A module's entry in the web app's wiring file, `apps/elise-os-web/src/wiring.ts`, connects these. Their shape is `TerminalModule`, in `apps/elise-os-web/src/modules/shared/utils/shared-terminal-module.ts`. The terminal is built with a set of entries, so a test adds a module of its own.
 
 - **Actions:** the module's screens ask for them; it turns one into a queued action of its own type, offline, and may refuse it. It says how a queued action changes the order view.
 - **Order view:** what it keeps about an order, under its name, read from its part of the terminal copy. It may keep a paid or void order on the register.

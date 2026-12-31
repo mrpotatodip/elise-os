@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
 
-import type { WebModules } from "#/lib/terminal-module";
+import type { WebModules } from "#/modules/shared";
 import { WEB_MODULES } from "#/wiring";
 
 import { terminalApi } from "../api/terminal-api.ts";

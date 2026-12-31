@@ -11,7 +11,7 @@ import {
 } from "@repo/contracts";
 
 import { apiClient } from "#/lib/api-client";
-import type { WebModules } from "#/lib/terminal-module";
+import type { WebModules } from "#/modules/shared";
 import { WEB_MODULES } from "#/wiring";
 
 import { terminalSchemas } from "../utils/terminal-module-set.ts";

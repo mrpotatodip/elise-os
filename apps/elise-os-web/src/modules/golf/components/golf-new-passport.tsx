@@ -1,4 +1,4 @@
-import type { StartProps } from "#/lib/terminal-module";
+import type { StartProps } from "#/modules/shared";
 
 import type { PassportDetails } from "../utils/golf-passport-actions.ts";
 import type { GolfAction } from "../utils/golf-terminal.ts";

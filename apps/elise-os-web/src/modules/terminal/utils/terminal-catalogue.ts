@@ -1,7 +1,8 @@
 import type { TerminalCopy } from "@repo/contracts";
 
+import type { TillOrder } from "#/modules/shared";
+
 import { archivedSkuIds, orderPrices } from "./terminal-pricing.ts";
-import type { TillOrder } from "./terminal-view.ts";
 
 export type TillItem = {
   readonly skuId: string;

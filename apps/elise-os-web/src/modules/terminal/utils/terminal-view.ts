@@ -12,12 +12,10 @@ import {
   type TillView,
   type WebModules,
   withLines,
-} from "#/lib/terminal-module";
+} from "#/modules/shared";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 import { isPosCommand, modulesOn, terminalModules } from "./terminal-module-set.ts";
-
-export type { TillLine, TillOrder, TillView };
 
 export const totalOf = (order: TillOrder) => orderTotal(order.lines);
 export const dueOf = (order: TillOrder) => totalOf(order) - order.paid;

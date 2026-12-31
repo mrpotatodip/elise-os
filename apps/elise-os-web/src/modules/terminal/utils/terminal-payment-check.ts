@@ -1,9 +1,8 @@
 import type { TerminalCopy } from "@repo/contracts";
 
-import type { WebModules } from "#/lib/terminal-module";
+import type { TillOrder, WebModules } from "#/modules/shared";
 
 import { modulesOn } from "./terminal-module-set.ts";
-import type { TillOrder } from "./terminal-view.ts";
 
 // -----
 // The POS's payment check extension point (ADR 0024). The server asks the same

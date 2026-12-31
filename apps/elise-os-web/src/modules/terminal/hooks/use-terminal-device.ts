@@ -1,6 +1,6 @@
 import { createContext, use } from "react";
 
-import type { WebModules } from "#/lib/terminal-module";
+import type { WebModules } from "#/modules/shared";
 
 import type { TerminalApi } from "../api/terminal-api.ts";
 import type { DeviceStore } from "../utils/terminal-device-store.ts";

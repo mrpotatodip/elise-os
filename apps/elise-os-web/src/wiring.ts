@@ -2,8 +2,8 @@ import { MODULE_CONTRACTS } from "@repo/contracts";
 
 import type { ModuleName } from "@repo/modules";
 
-import type { TerminalModule, WebModule } from "#/lib/terminal-module";
-import { golfDashboard, golfRegister, type GolfAction, type GolfOrderPart } from "#/modules/golf";
+import { golfDashboard, golfRegister, type GolfAction } from "#/modules/golf";
+import type { TerminalModule, WebModule } from "#/modules/shared";
 
 // -----
 // What a module's entry in the contracts asks of the register, so that a missing
@@ -29,5 +29,3 @@ export const WEB_MODULES = {
 };
 
 export type WiredAction = GolfAction;
-
-export type WiredOrderParts = { readonly golf?: GolfOrderPart };

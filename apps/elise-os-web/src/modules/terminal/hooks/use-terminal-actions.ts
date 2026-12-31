@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { PairedTerminal } from "@repo/contracts";
 
-import type { ModuleAction } from "#/lib/terminal-module";
+import type { ModuleAction } from "#/modules/shared";
 
 import { queueAction, type TillAction } from "../utils/terminal-actions.ts";
 import type { Till } from "../utils/terminal-device-store.ts";

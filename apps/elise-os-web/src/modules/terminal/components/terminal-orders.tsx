@@ -6,15 +6,15 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Select } from "#/components/ui/select";
 import { cn } from "#/lib/cn";
-import type { ModuleQueue } from "#/lib/terminal-module";
+import type { ModuleQueue, TillOrder } from "#/modules/shared";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { useTerminalDevice } from "../hooks/use-terminal-device.ts";
 import { newId } from "../utils/terminal-actions.ts";
 import { skuName, tillItems } from "../utils/terminal-catalogue.ts";
-import { modulesOn } from "../utils/terminal-module-set.ts";
+import { modulesOn, orderWordsOf } from "../utils/terminal-module-set.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
-import { dueOf, type TillOrder } from "../utils/terminal-view.ts";
+import { dueOf } from "../utils/terminal-view.ts";
 import { TerminalItems } from "./terminal-items.tsx";
 import { TerminalNewCustomer } from "./terminal-new-customer.tsx";
 import { TerminalOrder } from "./terminal-order.tsx";
@@ -234,10 +234,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
               names={(skuId) => skuName(copy, skuId)}
               sold={(skuId) => unitsOf(order, skuId)}
               pending={queue.isPending}
-              noteLabel={
-                on.map(([, module]) => module.orderWords?.(order)?.noteLabel ?? null).find((label) => label !== null) ??
-                null
-              }
+              noteLabel={orderWordsOf(on, order)?.noteLabel ?? null}
               onAdd={(skuId, choiceIds, note) =>
                 queue.mutate({ type: "item.add", orderId: order.id, skuId, choiceIds, note })
               }

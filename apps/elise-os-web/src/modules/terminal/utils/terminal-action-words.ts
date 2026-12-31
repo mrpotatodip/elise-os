@@ -1,4 +1,4 @@
-import type { WebModules } from "#/lib/terminal-module";
+import type { WebModules } from "#/modules/shared";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 import { terminalModules } from "./terminal-module-set.ts";

@@ -4,7 +4,6 @@ import type { ComponentType, ReactNode } from "react";
 import { z } from "zod";
 
 import type { DashboardModule } from "#/lib/dashboard-module";
-import type { WiredOrderParts } from "#/wiring";
 
 export type TillLine = {
   readonly id: string;
@@ -29,7 +28,7 @@ export const ModuleRecordSchema = z.looseObject({});
 
 export type ModuleRecord = z.infer<typeof ModuleRecordSchema>;
 
-export type OrderParts = WiredOrderParts & Readonly<Record<string, ModuleRecord | undefined>>;
+export type OrderParts = Readonly<Record<string, ModuleRecord | undefined>>;
 
 export type TillOrder = {
   readonly id: string;

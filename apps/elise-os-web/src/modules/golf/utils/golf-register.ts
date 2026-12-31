@@ -1,4 +1,4 @@
-import type { TerminalModule, TillOrder } from "#/lib/terminal-module";
+import type { TerminalModule, TillOrder } from "#/modules/shared";
 
 import { GolfNewPassport } from "../components/golf-new-passport.tsx";
 import { GolfOrderDetails } from "../components/golf-order-details.tsx";

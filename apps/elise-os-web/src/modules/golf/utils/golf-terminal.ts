@@ -16,7 +16,7 @@ import {
   type TillOrder,
   TillRefusal,
   type TillView,
-} from "#/lib/terminal-module";
+} from "#/modules/shared";
 
 import {
   type LockerKeyAction,
@@ -49,7 +49,11 @@ export type GolfAction = PassportAction | BagTagAction | LockerKeyAction | Round
 // -----
 export type GolfOrderPart = { readonly passport: TillPassport | null; readonly heldKey: LockerKey | null };
 
-export const passportOf = (order: TillOrder) => order.parts.golf?.passport ?? null;
+const golfPartOf = ({ parts }: TillOrder) =>
+  // SAFETY: only golf writes an order's part under its name, always a `GolfOrderPart`.
+  parts["golf"] as GolfOrderPart | undefined;
+
+export const passportOf = (order: TillOrder) => golfPartOf(order)?.passport ?? null;
 
 const PassportCountSchema = z.object({ date: z.string(), count: z.int().nonnegative() });
 
@@ -268,7 +272,7 @@ export const golfTerminal = {
     return passport !== null && staysWhenClosed(passport);
   },
   settle: holdKeys,
-  paymentCheck: ({ parts }) => lockerKeyCheck(parts.golf?.heldKey ?? null),
+  paymentCheck: (order) => lockerKeyCheck(golfPartOf(order)?.heldKey ?? null),
   externalIdTaken: (order) => {
     const passport = passportOf(order);
     return passport === null ? null : `Passport ${passport.number} already has this bag tag`;

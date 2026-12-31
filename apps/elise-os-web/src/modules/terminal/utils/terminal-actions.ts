@@ -2,7 +2,14 @@ import type { TenderType, TerminalCopy } from "@repo/contracts";
 import { idAt, parseInstant } from "@repo/core";
 import { checkPicks, checkSale, meetsCustomerRule } from "@repo/pos";
 
-import { type DraftContext, type ModuleAction, TillRefusal, type WebModules } from "#/lib/terminal-module";
+import {
+  type DraftContext,
+  type ModuleAction,
+  type TillOrder,
+  TillRefusal,
+  type TillView,
+  type WebModules,
+} from "#/modules/shared";
 import type { WiredAction } from "#/wiring";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
@@ -12,9 +19,7 @@ import { isPosCommand, terminalModules, terminalSchemas } from "./terminal-modul
 import { formatAmount } from "./terminal-money.ts";
 import { paymentRefusalOf } from "./terminal-payment-check.ts";
 import { orderPrices } from "./terminal-pricing.ts";
-import { dueOf, tillView, type TillOrder, type TillView } from "./terminal-view.ts";
-
-export { TillRefusal };
+import { dueOf, tillView } from "./terminal-view.ts";
 
 export const newId = () => idAt<"Command">(parseInstant(Date.now()), crypto.getRandomValues(new Uint8Array(10)));
 

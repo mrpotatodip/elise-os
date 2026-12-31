@@ -1,6 +1,6 @@
 import { isRoundOver } from "@repo/golf";
 
-import type { DetailsProps } from "#/lib/terminal-module";
+import type { DetailsProps } from "#/modules/shared";
 
 import { type GolfAction, passportOf } from "../utils/golf-terminal.ts";
 import { GolfBagTagForm } from "./golf-bag-tag-form.tsx";

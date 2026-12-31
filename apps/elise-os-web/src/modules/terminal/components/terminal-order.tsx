@@ -2,16 +2,16 @@ import type { TerminalCopy } from "@repo/contracts";
 import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
-import type { ModuleQueue } from "#/lib/terminal-module";
+import type { ModuleQueue, TillLine, TillOrder } from "#/modules/shared";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { useTerminalDevice } from "../hooks/use-terminal-device.ts";
 import { cashTender, changeOf } from "../utils/terminal-actions.ts";
 import { skuName } from "../utils/terminal-catalogue.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
-import { modulesOn } from "../utils/terminal-module-set.ts";
+import { modulesOn, orderWordsOf } from "../utils/terminal-module-set.ts";
 import { paymentRefusalOf } from "../utils/terminal-payment-check.ts";
-import { dueOf, totalOf, type TillLine, type TillOrder } from "../utils/terminal-view.ts";
+import { dueOf, totalOf } from "../utils/terminal-view.ts";
 import { TerminalAmountForm } from "./terminal-amount-form.tsx";
 import { TerminalVoidForm } from "./terminal-void-form.tsx";
 
@@ -44,7 +44,7 @@ export function TerminalOrder({ copy, order, queue, moduleQueue, onPaid, onVoide
   const { modules } = useTerminalDevice();
   const refusal = paymentRefusalOf(modules, copy, order);
   const on = modulesOn(modules, copy);
-  const words = on.map(([, module]) => module.orderWords?.(order) ?? null).find((found) => found !== null) ?? null;
+  const words = orderWordsOf(on, order);
   const [voiding, setVoiding] = useState<string | null>(null);
   // -----
   // An order with any payment is never voided, nor are its lines (ADR 0018).

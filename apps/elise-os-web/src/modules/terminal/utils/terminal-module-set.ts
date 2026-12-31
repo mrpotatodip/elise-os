@@ -8,7 +8,7 @@ import {
 } from "@repo/contracts";
 import { z } from "zod";
 
-import type { TerminalModule, WebModules } from "#/lib/terminal-module";
+import type { TerminalModule, TillOrder, WebModules } from "#/modules/shared";
 
 import { queueEntrySchema } from "../schemas/terminal-queue.ts";
 
@@ -26,6 +26,13 @@ export const modulesOn = (modules: WebModules, copy: TerminalCopy) => {
   const parts = new Map(Object.entries(copy));
   return terminalModules(modules).filter(([name]) => (parts.get(name) ?? null) !== null);
 };
+
+// -----
+// What the register calls things on the order: the first module's words that
+// claim it.
+// -----
+export const orderWordsOf = (on: ReturnType<typeof modulesOn>, order: TillOrder) =>
+  on.map(([, module]) => module.orderWords?.(order) ?? null).find((words) => words !== null) ?? null;
 
 const POS_TYPES = {
   "shift.open": true,

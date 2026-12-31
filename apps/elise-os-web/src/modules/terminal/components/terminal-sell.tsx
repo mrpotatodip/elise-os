@@ -2,7 +2,7 @@ import type { PairedTerminal, TerminalCopy } from "@repo/contracts";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "#/components/ui/button";
-import type { ModuleQueue } from "#/lib/terminal-module";
+import type { ModuleQueue } from "#/modules/shared";
 
 import { useTerminalActions, type TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { useTerminalDevice } from "../hooks/use-terminal-device.ts";

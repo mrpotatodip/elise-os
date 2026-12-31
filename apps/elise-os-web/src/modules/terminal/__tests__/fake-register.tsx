@@ -1,5 +1,5 @@
 import { Button } from "#/components/ui/button";
-import type { TerminalModule, TillOrder } from "#/lib/terminal-module";
+import type { TerminalModule, TillOrder } from "#/modules/shared";
 
 import { fakeModule, stampsOf } from "./fake-module.ts";
 

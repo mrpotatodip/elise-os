@@ -1,7 +1,7 @@
 import { PairedTerminalSchema, type PairedTerminal, type TerminalCopy } from "@repo/contracts";
 import { z } from "zod";
 
-import type { ModuleRecord, WebModules } from "#/lib/terminal-module";
+import type { ModuleRecord, WebModules } from "#/modules/shared";
 import { WEB_MODULES } from "#/wiring";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";

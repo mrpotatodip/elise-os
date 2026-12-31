@@ -1,7 +1,7 @@
 import type { QueuedCommand, TerminalCopy } from "@repo/contracts";
 import { z } from "zod";
 
-import { counterChannel, newOrder, type TerminalModule, type TillOrder, type TillView } from "#/lib/terminal-module";
+import { counterChannel, newOrder, type TerminalModule, type TillOrder, type TillView } from "#/modules/shared";
 
 // -----
 // A module only these tests have, built on the POS: it stamps an order. It

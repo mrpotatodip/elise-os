@@ -6,6 +6,7 @@ export * from "./create-tenant.ts";
 export * from "./customer-groups.ts";
 export * from "./daily-summary.ts";
 export * from "./database.ts";
+export * from "./golf/bag-drops.ts";
 export * from "./golf/caddies.ts";
 export * from "./golf/daily-report.ts";
 export * from "./golf/locker-keys.ts";

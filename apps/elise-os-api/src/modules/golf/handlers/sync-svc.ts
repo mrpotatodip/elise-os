@@ -8,6 +8,7 @@ import type { ModuleActionContext, SellLine } from "#/lib/api-module";
 import { dbQuery } from "#/lib/effect-runner";
 import type { WriteError } from "#/lib/write-query";
 
+import { dropBagSvc } from "./bag-drop-svc";
 import { setBagTagSvc } from "./bag-tag-svc";
 import { lendLockerKeySvc, loseLockerKeySvc, returnLockerKeySvc } from "./locker-key-svc";
 import { openPassportSvc, setCaddieSvc } from "./passport-svc";
@@ -33,6 +34,9 @@ const applyGolfCommandSvc = (
 ): Effect.Effect<string[], WriteError> =>
   Effect.gen(function* () {
     switch (command.type) {
+      case "golf.drop_bag":
+        yield* dropBagSvc(deps, tx, terminal, staff, command.body);
+        return [];
       // -----
       // A caddie ended since the terminal's last copy is left off, so the passport
       // and the lines queued after it are kept (ADR 0032).

@@ -131,6 +131,13 @@ _Avoid_: reference, order number
 The external ID of a passport: the number the master caddie gives the player's bag. Taken until the passport is closed and its round has ended.
 _Avoid_: tag number, locker key
 
+**Bag drop**:
+The record the caddie house makes when a player's bag arrives, before any passport: its bag tag and club count, who took it and when (ADR 0046).
+_Avoid_: bag check, check-in
+
+**Club count**:
+The number of clubs in a bag, counted at the bag drop.
+
 **Order group**:
 A named set of orders, such as a table, a golf flight or an event, with an optional organiser, that can be paid together and listed on one statement.
 _Avoid_: group (alone), event

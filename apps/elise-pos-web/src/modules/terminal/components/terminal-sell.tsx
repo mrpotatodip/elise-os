@@ -55,6 +55,7 @@ export function TerminalSell({ pairing, staffId, copy, queued, account, frame }:
       <TerminalOrders
         copy={{ ...copy, customers: view.customers }}
         orders={view.orders}
+        parts={view.parts}
         queue={queue}
         moduleQueue={moduleQueue}
         questionBefore={(orderId, skuId) => addQuestion({ copy, queue: queued, modules }, orderId, skuId)}

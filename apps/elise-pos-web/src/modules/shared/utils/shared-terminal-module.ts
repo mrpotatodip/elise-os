@@ -55,6 +55,10 @@ export type TillView = {
   readonly shiftId: string | null;
   readonly orders: readonly TillOrder[];
   readonly customers: TerminalCopy["customers"];
+  // -----
+  // What a module keeps that belongs to no order, under its name.
+  // -----
+  readonly parts: OrderParts;
 };
 
 export class TillRefusal extends Error {
@@ -174,6 +178,7 @@ export type OrderWords = {
 export type ScreenProps = {
   readonly copy: TerminalCopy;
   readonly orders: readonly TillOrder[];
+  readonly parts: OrderParts;
   readonly queue: ModuleQueue;
   readonly newId: () => string;
   // -----
@@ -220,6 +225,10 @@ export type TerminalModule = {
   // copy keeps for it.
   // -----
   readonly read?: (copy: TerminalCopy, orderId: string) => ModuleRecord | null;
+  // -----
+  // Its part of the register that belongs to no order.
+  // -----
+  readonly readRegister?: (copy: TerminalCopy) => ModuleRecord | null;
   readonly keptOrders?: (copy: TerminalCopy) => TerminalCopy["openOrders"];
   // -----
   // Told of lines added to an order (ADR 0037), as the server tells it.

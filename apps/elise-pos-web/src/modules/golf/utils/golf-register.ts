@@ -1,6 +1,6 @@
 import type { TerminalModule, TillOrder } from "#/modules/shared";
 
-import { GolfFrontDesk } from "../components/golf-front-desk.tsx";
+import { GolfScreen } from "../components/golf-screen.tsx";
 import { golfTerminal, passportOf } from "./golf-terminal.ts";
 import { LOCKER_KEY_STATUS_WORDS, PASSPORT_WORDS, ROUND_STATE_WORDS } from "./golf-words.ts";
 
@@ -26,7 +26,7 @@ const summary = (order: TillOrder) => {
 // -----
 export const golfRegister = {
   ...golfTerminal,
-  screen: { label: "Front desk", Screen: GolfFrontDesk },
+  screen: { label: "Front desk", Screen: GolfScreen },
   summary,
   orderWords: (order: TillOrder) => (passportOf(order) === null ? null : PASSPORT_WORDS),
   search: (order: TillOrder) => passportOf(order)?.number ?? null,

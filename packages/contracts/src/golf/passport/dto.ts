@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { CaddieListSchema } from "../caddie/index.ts";
 import { OrderSchema } from "../../order/index.ts";
+import { BagDropSchema } from "./bag-drop.ts";
 import { FeeSkuSchema, RoundLineSchema } from "./charge-type.ts";
 import { LockerKeySchema } from "./locker-key.ts";
 
@@ -89,9 +90,11 @@ export const PassportSchema = z.object({
 // ended.
 // Ended caddies are there too, to name the one a round already has.
 // `members` are the active memberships, for a player to be found by number.
+// `bags` are the store's bag drops that are not released.
 // -----
 export const GolfCopySchema = z.object({
   passports: z.array(PassportSchema),
+  bags: z.array(BagDropSchema).default([]),
   caddies: CaddieListSchema.default([]),
   members: z.array(z.object({ partyId: z.uuid(), number: z.string() })).default([]),
   closedOrders: z.array(OrderSchema.extend({ paid: z.int() })).default([]),

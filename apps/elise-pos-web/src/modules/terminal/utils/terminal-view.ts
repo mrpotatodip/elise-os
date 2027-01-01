@@ -33,9 +33,18 @@ const partsOf = (modules: Modules, copy: TerminalCopy, orderId: string): OrderPa
     }),
   );
 
+const registerParts = (modules: Modules, copy: TerminalCopy): OrderParts =>
+  Object.fromEntries(
+    modules.flatMap(([name, module]) => {
+      const part = module.readRegister?.(copy) ?? null;
+      return part === null ? [] : [[name, part]];
+    }),
+  );
+
 const fromCopy = (modules: Modules, copy: TerminalCopy): TillView => ({
   shiftId: copy.openShift?.id ?? null,
   customers: copy.customers,
+  parts: registerParts(modules, copy),
   orders: [...copy.openOrders, ...modules.flatMap(([, module]) => module.keptOrders?.(copy) ?? [])].map((order) => ({
     closed: order.status !== "open",
     voided: order.status === "void",

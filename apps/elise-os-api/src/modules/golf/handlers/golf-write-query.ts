@@ -6,6 +6,7 @@ import type { Effect } from "effect";
 // What golf's own constraints answer, on top of the shared ones.
 // -----
 const GOLF_REFUSALS = new Map([
+  ["golf_bag_drops_tag", { code: "BAG_DROP_TAG_TAKEN", message: "Another bag has this tag" }],
   ["golf_passports_paper_serial", { code: "PAPER_SERIAL_TAKEN", message: "A passport has this paper serial" }],
   ["golf_outlets_name", { code: "OUTLET_NAME_TAKEN", message: "An outlet of this store has this name" }],
   ["golf_passports_number", { code: "PASSPORT_NUMBER_TAKEN", message: "A passport has this number" }],

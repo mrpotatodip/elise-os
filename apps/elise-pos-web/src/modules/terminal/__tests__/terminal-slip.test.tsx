@@ -30,6 +30,7 @@ describe("an order slip number at the register", () => {
       closedOrders: [],
       caddies: [],
       members: [],
+      bags: [],
       lostKeySkuId: null,
       feeSkuIds: [],
       feeSkus: [],

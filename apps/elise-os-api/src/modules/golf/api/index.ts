@@ -3,6 +3,7 @@ export { default as createCaddieAPI } from "./create-caddie";
 export { default as createMembershipAPI } from "./create-membership";
 export { default as createOutletAPI } from "./create-outlet";
 export { default as detailPassportAPI } from "./detail-passport";
+export { default as dropBagAPI } from "./drop-bag";
 export { default as endMembershipAPI } from "./end-membership";
 export { default as listMembershipsAPI } from "./list-memberships";
 export { default as extendRoundAPI } from "./extend-round";

@@ -62,6 +62,7 @@ export function syncTerminal(api: TerminalApi, store: DeviceStore, locks: Locks,
       if ((await store.readTill()).queue.some(waiting)) return false;
       const copy = await sealVerifiers(await api.copy(credential), await store.pinKey());
       await store.updateTill((till) => ({ ...till, copy, queue: held(till.queue) }));
+      await store.keepSessionOf(copy.staff.map((member) => member.id));
       return true;
     });
 

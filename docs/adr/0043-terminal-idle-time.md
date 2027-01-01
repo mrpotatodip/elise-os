@@ -1,6 +1,6 @@
 # 0043: An idle terminal asks for the staff PIN again
 
-**Status:** accepted and built, 2027-01-01 (issue 122).
+**Status:** accepted and built, 2027-01-01 (issues 122 and 123).
 
 ## Decision
 
@@ -10,6 +10,9 @@
 - **Anyone else signs the first person out** from the keypad and signs in from the staff list.
 - **A tablet that slept** asks as soon as it wakes, and the touch that wakes it does not start the idle time again.
 - **Invariant:** nothing on an idle terminal's signed-in screen is seen, pressed or read by a screen reader.
+- **A page loaded again keeps the staff member signed in** within the idle time, with or without a connection. The device stores only their staff ID, the sign-in time and the last activity time: never the staff PIN or the staff session token.
+- **The staff PIN is asked after a load** when the idle time has passed, 12 hours have passed since sign-in (ADR 0012), they signed out, their PIN is locked on the terminal, they are not in the terminal copy, or the terminal is revoked or unpaired. A stored session that is refused, or whose staff member a new terminal copy drops, is deleted.
+- **A staff PIN entered on an idle terminal** starts the 12 hours again, as a sign-in does.
 
 The staff session belongs to the platform core, so every module needs these.
 
@@ -20,7 +23,9 @@ The staff session belongs to the platform core, so every module needs these.
 ## Costs
 
 - A cashier who waits on a customer for 5 minutes enters their PIN again.
-- This is a check in the app. Whoever controls the device can get around it.
+- These are checks in the app, like the offline PIN lock (ADR 0021). Whoever controls the device can get around them.
+- A restored session asks the server nothing, so one ended there stays on the terminal until the next sync.
+- The 12 hours end a session only at a page load. A terminal kept busy stays signed in past them, as before.
 - The sync goes on under the keypad, as it does with nobody signed in.
 
 ## Options not taken

@@ -5,6 +5,7 @@ import type { ModuleRecord, WebModules } from "#/modules/shared";
 import { WEB_MODULES } from "#/wiring";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
+import { TerminalSessionSchema, type TerminalSessionRecord } from "../schemas/terminal-session.ts";
 import { terminalModules, terminalSchemas } from "./terminal-module-set.ts";
 import { newPinKey } from "./terminal-pin.ts";
 
@@ -17,6 +18,7 @@ const COUNTER = "counter";
 const PIN_KEY = "pin-key";
 const WRONG_PINS = "wrong-pins";
 const REVOKED = "revoked";
+const SESSION = "session";
 
 // -----
 // Wrong tries by staff member. Unreadable counts are an error: reading them as
@@ -212,6 +214,56 @@ export function deviceStore(databases: IDBFactory, modules: WebModules = WEB_MOD
         return () => null;
       });
       return tries;
+    },
+    // -----
+    // An unreadable session asks for the staff PIN.
+    // -----
+    readSession: async (): Promise<TerminalSessionRecord | null> => {
+      const saved = await transact(databases, "readonly", (store) => {
+        const request = store.get(SESSION);
+        return () => request.result;
+      });
+      return TerminalSessionSchema.safeParse(saved).data ?? null;
+    },
+    saveSession: async (session: TerminalSessionRecord) => {
+      await transact(databases, "readwrite", (store) => {
+        store.put(session, SESSION);
+        return () => null;
+      });
+    },
+    // -----
+    // Only the staff member whose session is stored keeps it going: another tab
+    // may have signed someone else in since.
+    // -----
+    touchSession: async (staffId: string, activeAt: number) => {
+      await transact(databases, "readwrite", (store) => {
+        const request = store.get(SESSION);
+        request.addEventListener("success", () => {
+          const session = TerminalSessionSchema.safeParse(request.result).data;
+          if (session?.staffId === staffId) store.put({ ...session, activeAt }, SESSION);
+        });
+        return () => null;
+      });
+    },
+    clearSession: async () => {
+      await transact(databases, "readwrite", (store) => {
+        store.delete(SESSION);
+        return () => null;
+      });
+    },
+    // -----
+    // A session whose staff member a new terminal copy no longer holds is
+    // over, even if they are back in a later one.
+    // -----
+    keepSessionOf: async (staffIds: readonly string[]) => {
+      await transact(databases, "readwrite", (store) => {
+        const request = store.get(SESSION);
+        request.addEventListener("success", () => {
+          const session = TerminalSessionSchema.safeParse(request.result).data;
+          if (session !== undefined && !staffIds.includes(session.staffId)) store.delete(SESSION);
+        });
+        return () => null;
+      });
     },
     markRevoked: async () => {
       await transact(databases, "readwrite", (store) => {

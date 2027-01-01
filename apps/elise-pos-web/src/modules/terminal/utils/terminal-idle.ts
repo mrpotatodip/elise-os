@@ -13,8 +13,8 @@ export const isIdle = (activeAt: number, now: number) => Math.abs(now - activeAt
 // device that slept runs no timer, so the time is checked again as it wakes and
 // before a touch counts: that touch must not start the five minutes again.
 // -----
-export function idleClock() {
-  let activeAt = Date.now();
+export function idleClock(startedAt: number, onActive: (activeAt: number) => void) {
+  let activeAt = startedAt;
   let idle = false;
   const listeners = new Set<() => void>();
   const set = (next: boolean) => {
@@ -26,7 +26,9 @@ export function idleClock() {
   };
   const act = () => {
     check();
-    if (!idle) activeAt = Date.now();
+    if (idle) return;
+    activeAt = Date.now();
+    onActive(activeAt);
   };
   return {
     idle: () => idle,

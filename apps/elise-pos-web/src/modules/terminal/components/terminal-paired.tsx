@@ -15,18 +15,25 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
   const sync = useTerminalSync(pairing);
   const { markSeen } = useTerminalActions();
   const till = useSuspenseTerminalTill();
-  const { staff, removed, signIn, signOut } = useTerminalSignedIn(till.copy, sync.dataUpdatedAt);
+  const { signedIn, removed, signIn, enteredPin, signOut } = useTerminalSignedIn(
+    pairing,
+    till.copy,
+    sync.dataUpdatedAt,
+  );
   const queue = till.queue;
   const unsent = queue.filter((entry) => entry.status === "waiting").length;
   const revoked = till.revoked === true;
   const offline = sync.error !== null;
 
-  if (staff !== null && !revoked) {
+  if (signedIn !== null && !revoked) {
+    const { staff, activeAt } = signedIn;
     return (
       <TerminalSession
         key={staff.id}
         pairing={pairing}
         staff={staff}
+        activeAt={activeAt}
+        onReturn={() => enteredPin(staff)}
         offline={offline}
         onSeen={markSeen.mutate}
         onSignOut={signOut}

@@ -20,6 +20,8 @@ const pinLock = (terminalId: string) => `elise-pin:${terminalId}`;
 
 const locked = () => new ApiFailure("PIN_LOCKED", "Too many wrong tries on this terminal");
 
+export const isLockedHere = async (store: DeviceStore, staffId: string) => (await store.wrongPins(staffId)) >= TRIES;
+
 // -----
 // The terminal copy holds a verifier only for active staff allowed at this
 // store, so anyone else is not found.
@@ -54,7 +56,7 @@ const check = async (api: TerminalApi, store: DeviceStore, credential: string, a
 // Five wrong tries in a row lock the staff member on this terminal (ADR 0021).
 // -----
 const counted = async <Value>(store: DeviceStore, staffId: string, attempt: () => Promise<Value>) => {
-  if ((await store.wrongPins(staffId)) >= TRIES) throw locked();
+  if (await isLockedHere(store, staffId)) throw locked();
   try {
     const value = await attempt();
     await store.setWrongPins(staffId, () => 0);

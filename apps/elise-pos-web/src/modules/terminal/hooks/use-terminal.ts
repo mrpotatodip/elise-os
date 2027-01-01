@@ -10,6 +10,7 @@ export const terminalKeys = {
   pairing: () => [...terminalKeys.all, "pairing"] as const,
   staff: (terminalId: string) => [...terminalKeys.all, "staff", terminalId] as const,
   till: () => [...terminalKeys.all, "till"] as const,
+  session: (terminalId: string) => [...terminalKeys.all, "session", terminalId] as const,
   sync: (terminalId: string) => [...terminalKeys.all, "sync", terminalId] as const,
 };
 

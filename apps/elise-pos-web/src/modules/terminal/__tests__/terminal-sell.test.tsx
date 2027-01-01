@@ -459,13 +459,13 @@ describe("a customer added at the counter", () => {
 });
 
 describe("what cannot be paid at the till", () => {
-  it("says there is no cash tender type until a manager adds one", async () => {
+  it("says there is no tender type until a manager adds one", async () => {
     const api = fakeApi();
     api.data.copy = { ...api.data.copy, tenderTypes: [] };
     await atTheTill(api);
     await openShift("0");
     await sellABall();
-    expect((await screen.findByRole("alert")).textContent).toContain("No cash tender type yet");
+    expect((await screen.findByRole("alert")).textContent).toContain("No tender type yet");
     expect(screen.queryByRole("button", { name: "Pay" })).toBeNull();
   });
 

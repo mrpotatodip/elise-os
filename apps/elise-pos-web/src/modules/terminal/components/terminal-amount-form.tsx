@@ -19,6 +19,12 @@ export type TerminalAmountFormProps = {
   // -----
   readonly due?: number;
   // -----
+  // Another field of the caller's, above the button, which takes nothing until
+  // `ready`.
+  // -----
+  readonly before?: ReactNode;
+  readonly ready?: boolean;
+  // -----
   // Spaced as the screens before sign-in are, with a quieter button.
   // -----
   readonly spaced?: boolean;
@@ -30,12 +36,13 @@ export type TerminalAmountFormProps = {
 
 export function TerminalAmountForm(props: TerminalAmountFormProps) {
   const { label, action, icon, suggestions = [], due, spaced = false, pending, problem, onEdit, onSubmit } = props;
+  const { before, ready = true } = props;
   const form = useForm({
     defaultValues: { amount: "" },
     validators: { onSubmit: AmountFormSchema },
     onSubmit: ({ value }) => {
       const amount = parseAmount(value.amount);
-      if (amount !== null) onSubmit(amount);
+      if (amount !== null && ready) onSubmit(amount);
     },
   });
   return (
@@ -74,7 +81,9 @@ export function TerminalAmountForm(props: TerminalAmountFormProps) {
                   className={cn(
                     "grid gap-2",
                     suggestions.length === 3 ? "grid-cols-3" : "grid-cols-2",
-                    suggestions.length === 4 && Math.max(...suggestions) < 1_000_000 && "xl:grid-cols-4",
+                    suggestions.length === 4 &&
+                      Math.max(...suggestions) < 1_000_000 &&
+                      "md:max-lg:portrait:grid-cols-4 xl:grid-cols-4",
                     suggestions.length === 1 && "grid-cols-1",
                   )}
                 >
@@ -109,11 +118,12 @@ export function TerminalAmountForm(props: TerminalAmountFormProps) {
                       : `Change to give ${formatAmount(typed - due)}`}
                 </p>
               )}
+              {before}
               {problem}
               <Button
                 type="submit"
                 className={cn("w-full", !spaced && "min-h-14 text-lg font-semibold")}
-                disabled={pending || empty || short}
+                disabled={pending || empty || short || !ready}
               >
                 {icon}
                 {action}

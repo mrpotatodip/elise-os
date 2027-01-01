@@ -66,7 +66,8 @@ const till = async (parts: { readonly fake?: object | null; readonly other?: obj
 };
 
 const addBall = { type: "item.add", orderId: ORDER, skuId: IDS.ball, choiceIds: [], note: "" } as const;
-const pay = { type: "cash.pay", orderId: ORDER, tendered: 25050 } as const;
+const cash = { tenderTypeId: IDS.cash, tendered: 25050, reference: "" };
+const pay = { type: "order.pay", orderId: ORDER, ...cash } as const;
 
 describe("a module's own action on the register", () => {
   it("shows on the order offline, and is sent later once", async () => {

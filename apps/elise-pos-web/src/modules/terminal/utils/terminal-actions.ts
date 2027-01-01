@@ -40,7 +40,16 @@ type PosAction =
       readonly choiceIds: string[];
       readonly note: string;
     }
-  | { readonly type: "cash.pay"; readonly orderId: string; readonly tendered: number }
+  | {
+      readonly type: "order.pay";
+      readonly orderId: string;
+      readonly tenderTypeId: string;
+      // -----
+      // Null for a tender that gives no change: it takes what is due.
+      // -----
+      readonly tendered: number | null;
+      readonly reference: string;
+    }
   | { readonly type: "line.void"; readonly orderId: string; readonly lineId: string; readonly reason: string }
   | { readonly type: "order.void"; readonly orderId: string; readonly reason: string };
 
@@ -52,7 +61,7 @@ const POS_ACTIONS = {
   "customer.add": true,
   "order.open": true,
   "item.add": true,
-  "cash.pay": true,
+  "order.pay": true,
   "line.void": true,
   "order.void": true,
 } satisfies Record<PosAction["type"], true>;
@@ -61,8 +70,8 @@ const isPosAction = (action: TillAction | ModuleAction): action is PosAction => 
 
 export type Signer = { readonly staffId: string; readonly terminalCode: string };
 
-export const cashTender = (copy: TerminalCopy): TenderType | null => {
-  const cash = copy.tenderTypes.filter((tender) => tender.kind === "cash");
+export const cashTender = (tenders: readonly TenderType[]): TenderType | null => {
+  const cash = tenders.filter((tender) => tender.kind === "cash");
   return cash.find((tender) => !tender.needsReference) ?? cash[0] ?? null;
 };
 
@@ -136,23 +145,27 @@ const addItem = (
 
 type Drafting = { readonly copy: TerminalCopy; readonly view: TillView; readonly modules: WebModules };
 
-const payCash = (
+const payOrder = (
   { copy, view, modules }: Drafting,
   order: TillOrder,
-  { tendered }: Extract<PosAction, { type: "cash.pay" }>,
+  { tenderTypeId, tendered, reference }: Extract<PosAction, { type: "order.pay" }>,
 ) => {
-  const tender = cashTender(copy);
-  if (tender === null) throw new TillRefusal("This business has no cash tender type yet");
+  const tender = copy.tenderTypes.find((each) => each.id === tenderTypeId);
+  if (tender === undefined) throw new TillRefusal("That tender type is not in the terminal copy");
   const refusal = paymentRefusalOf(modules, copy, order);
   if (refusal !== null) throw new TillRefusal(refusal.message);
   const amount = dueOf(order);
   const allocation = { orderId: order.id, kind: "charge" as const, amount, version: order.version };
-  const check = checkSale({ tender, amount, tendered, reference: null, allocations: [allocation] });
-  if (check.refusal === "tendered_short") throw new TillRefusal("Cash received is less than the amount due");
+  const typed = reference.trim() === "" ? null : reference.trim();
+  const check = checkSale({ tender, amount, tendered, reference: typed, allocations: [allocation] });
+  if (check.refusal === "reference_required") throw new TillRefusal("Enter the reference number");
+  if (check.refusal === "tendered_short") throw new TillRefusal("The amount received is less than the amount due");
   if (check.refusal === "no_change_given") throw new TillRefusal("This tender gives no change: take the exact amount");
   if (check.refusal !== null) throw new TillRefusal("This payment cannot be taken at the till");
+  const handed = tendered === null ? {} : { tendered };
+  const referred = typed === null ? {} : { reference: typed };
   return {
-    label: `Cash payment ${formatAmount(amount)} for ${order.number}`,
+    label: `${tender.name} payment ${formatAmount(amount)} for ${order.number}`,
     type: "payment.record" as const,
     shiftId: openShiftOf(view),
     body: {
@@ -160,7 +173,8 @@ const payCash = (
       kind: "sale" as const,
       tenderTypeId: tender.id,
       amount,
-      tendered,
+      ...handed,
+      ...referred,
       allocations: [allocation],
     },
   };
@@ -236,8 +250,8 @@ const draftPos = (drafting: Drafting, action: PosAction, number: string, at: num
     }
     case "item.add":
       return addItem(copy, orderIn(view, action.orderId), action, at);
-    case "cash.pay":
-      return payCash(drafting, orderIn(view, action.orderId), action);
+    case "order.pay":
+      return payOrder(drafting, orderIn(view, action.orderId), action);
     case "line.void":
       return voidLine(copy, view, action);
     case "order.void":

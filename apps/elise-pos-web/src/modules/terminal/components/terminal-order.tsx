@@ -13,13 +13,12 @@ import type { TillLine, TillOrder } from "#/modules/shared";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { useTerminalDevice } from "../hooks/use-terminal-device.ts";
-import { cashTender, changeOf } from "../utils/terminal-actions.ts";
 import { skuName } from "../utils/terminal-catalogue.ts";
 import { type LineRow, lineRows } from "../utils/terminal-lines.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
 import { modulesOn, orderWordsOf } from "../utils/terminal-module-set.ts";
 import { dueOf, totalOf } from "../utils/terminal-view.ts";
-import { TerminalAmountForm } from "./terminal-amount-form.tsx";
+import { TerminalPay } from "./terminal-pay.tsx";
 import { TerminalVoidForm } from "./terminal-void-form.tsx";
 
 export type TerminalOrderProps = {
@@ -27,7 +26,7 @@ export type TerminalOrderProps = {
   readonly order: TillOrder;
   readonly queue: TerminalQueue;
   readonly onOpenScreen: (module: string) => void;
-  readonly onPaid: (change: number) => void;
+  readonly onPaid: (change: number | null) => void;
   readonly onVoided: () => void;
 };
 
@@ -43,12 +42,6 @@ const rowName = (copy: TerminalCopy, { bundleSkuId, count, last }: LineRow) => {
   if (line === undefined) return "";
   return count === 0 ? `Share of ${nameOf(copy, line)}` : `${count} × ${nameOf(copy, line)}`;
 };
-
-// -----
-// The exact amount, then the next whole notes above it, in hundredths.
-// -----
-const cashSuggestions = (due: number) =>
-  [...new Set([due, ...[10_000, 50_000, 100_000].map((note) => due + ((note - (due % note)) % note))])].slice(0, 4);
 
 // -----
 // A row added or grown while the order is shown is brought into view. Only the
@@ -258,27 +251,18 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
           <p className="text-sm">
             {words?.paid ?? "This order is paid. Added items go on a linked order, to pay once they are sent."}
           </p>
-        ) : cashTender(copy) === null ? (
+        ) : copy.tenderTypes.length === 0 ? (
           <Alert variant="warning" role="alert">
-            No cash tender type yet, so no payment can be taken. Ask a manager to add one.
+            No tender type yet, so no payment can be taken. Ask a manager to add one.
           </Alert>
         ) : (
-          <TerminalAmountForm
+          <TerminalPay
             key={`${order.id} ${order.version}`}
-            label="Cash received"
-            action="Pay"
-            icon={<Banknote aria-hidden className="size-5" />}
-            suggestions={cashSuggestions(due)}
+            tenders={copy.tenderTypes}
+            orderId={order.id}
             due={due}
-            pending={queue.isPending}
-            problem={<Problem problem={queue.problem} actions={["cash.pay"]} />}
-            onEdit={queue.clearProblem}
-            onSubmit={(tendered) =>
-              queue.mutate(
-                { type: "cash.pay", orderId: order.id, tendered },
-                { onSuccess: (till) => onPaid(changeOf(till)) },
-              )
-            }
+            queue={queue}
+            onPaid={onPaid}
           />
         )}
       </div>

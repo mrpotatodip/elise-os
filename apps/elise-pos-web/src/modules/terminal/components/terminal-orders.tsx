@@ -73,7 +73,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [asking, setAsking] = useState(false);
-  const [paid, setPaid] = useState<{ readonly number: string; readonly change: number } | null>(null);
+  const [paid, setPaid] = useState<{ readonly number: string; readonly change: number | null } | null>(null);
   // -----
   // The module whose screen is open, and the order it was opened on. It is looked
   // up among the modules that are on, so the screen of one switched off closes.
@@ -364,15 +364,17 @@ export function TerminalOrders(props: TerminalOrdersProps) {
                 <Check className="size-5" />
               </span>
               <p className="text-lg font-semibold">Order {paid.number} is paid.</p>
-              <p role="status">
-                <span className="sr-only">Change {formatAmount(paid.change)}</span>
-                <span aria-hidden className="block text-lg font-medium text-muted-foreground">
-                  Change
-                </span>
-                <span aria-hidden className="block text-5xl font-semibold tracking-tight tabular-nums">
-                  {formatAmount(paid.change)}
-                </span>
-              </p>
+              {paid.change === null ? null : (
+                <p role="status">
+                  <span className="sr-only">Change {formatAmount(paid.change)}</span>
+                  <span aria-hidden className="block text-lg font-medium text-muted-foreground">
+                    Change
+                  </span>
+                  <span aria-hidden className="block text-5xl font-semibold tracking-tight tabular-nums">
+                    {formatAmount(paid.change)}
+                  </span>
+                </p>
+              )}
               <Button variant="outline" className="mt-3 min-h-14 w-full max-w-xs" onClick={() => setPaid(null)}>
                 Done
               </Button>
@@ -385,7 +387,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
                   No order selected.
                 </Empty>
               ) : null}
-              <Problem problem={queue.problem} actions={["cash.pay", "line.void", "order.void"]} />
+              <Problem problem={queue.problem} actions={["order.pay", "line.void", "order.void"]} />
             </div>
           ) : (
             <TerminalOrder

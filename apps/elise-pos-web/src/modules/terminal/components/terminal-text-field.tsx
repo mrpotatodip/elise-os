@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { Input } from "#/components/ui/input";
 import { cn } from "#/lib/cn";
 
-import { formatAmount, parseAmount } from "../utils/terminal-money.ts";
+import { formatAmount, groupTyped, parseAmount } from "../utils/terminal-money.ts";
 
 export type TerminalTextFieldProps = {
   readonly title: string;
@@ -22,7 +22,7 @@ export function TerminalTextField(props: TerminalTextFieldProps) {
   const messageId = useId();
   // -----
   // An amount reads as every other amount does, "5,000.00", once the field is
-  // left. While it is edited it stays as typed.
+  // left. While it is edited only its thousands are grouped.
   // -----
   const [editing, setEditing] = useState(false);
   const amount = inputMode === "decimal" && !editing ? parseAmount(value) : null;
@@ -42,7 +42,10 @@ export function TerminalTextField(props: TerminalTextFieldProps) {
             setEditing(false);
             onBlur();
           }}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            const typed = event.target.value;
+            onChange(inputMode === "decimal" ? groupTyped(typed, value) : typed);
+          }}
           aria-invalid={message !== undefined}
           aria-describedby={message !== undefined ? messageId : hint === undefined ? undefined : hintId}
           inputMode={inputMode}

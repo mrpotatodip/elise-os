@@ -154,6 +154,10 @@ export type ModuleQueue = {
 // -----
 export type OrderWords = {
   // -----
+  // Tags an order's card, so the module's orders are told from the others.
+  // -----
+  readonly cardLabel?: string;
+  // -----
   // The module's summary shows the external ID under its own name.
   // -----
   readonly showsExternalId: boolean;

@@ -1,6 +1,7 @@
 import type { LockerKey, RoundState } from "@repo/contracts";
 
 export const PASSPORT_WORDS = {
+  cardLabel: "Passport",
   showsExternalId: true,
   hidesSearch: true,
   noteLabel: "Slip number",

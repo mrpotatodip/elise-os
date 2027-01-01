@@ -1,5 +1,5 @@
 import type { TerminalCopy } from "@repo/contracts";
-import { Ban, Check, Plus, ReceiptText, ShoppingBasket, UserPlus } from "lucide-react";
+import { Ban, Check, Lock, Plus, ReceiptText, ShoppingBasket, UserPlus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
@@ -200,7 +200,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
       }
     >
       <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto lg:contents">
-        <div className="contents min-h-0 lg:row-start-2 lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-x-12 lg:pr-12">
+        <div className="contents min-h-0 lg:row-start-2 lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-x-4 lg:pr-4">
           <section
             aria-label="Orders"
             className={cn(
@@ -219,7 +219,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
                 </Button>
               </div>
             ) : null}
-            <ul className="-mx-1 min-h-0 flex-1 space-y-2 overflow-y-auto p-1">
+            <ul className="-mx-1 min-h-0 flex-1 space-y-3 overflow-y-auto p-1">
               {found.map((each) => (
                 <li key={each.id}>
                   <button
@@ -229,22 +229,29 @@ export function TerminalOrders(props: TerminalOrdersProps) {
                         ? `${each.number} · ${owedOn(each)} ${formatAmount(-dueOf(each))}`
                         : `${each.number} · ${formatAmount(dueOf(each))}`
                     }
-                    aria-describedby={`order-${each.id}`}
+                    aria-describedby={`tag-${each.id} order-${each.id}`}
                     aria-pressed={each.id === chosen}
                     className={cn(
-                      "grid w-full gap-1 rounded-xl border bg-card px-3 py-3 text-left shadow-control active:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                      "grid w-full grid-cols-[minmax(0,1fr)] gap-2 rounded-xl border bg-card p-4 text-left shadow-control active:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
                       each.id === chosen && "border-primary bg-card dark:bg-secondary",
                     )}
                     onClick={() => choose(each.id)}
                   >
+                    {orderWordsOf(on, each)?.cardLabel === undefined ? null : (
+                      <Badge id={`tag-${each.id}`} variant="neutral" className="justify-self-start px-2 py-0 text-xs">
+                        {orderWordsOf(on, each)?.cardLabel}
+                      </Badge>
+                    )}
                     <span className="flex items-baseline justify-between gap-3">
-                      <span className="min-w-0 truncate font-semibold tabular-nums">{titleOf(each)}</span>
+                      <span className="line-clamp-2 min-w-0 text-[17px] leading-snug font-semibold break-words tabular-nums">
+                        {titleOf(each)}
+                      </span>
                       {!each.voided && dueOf(each) < 0 ? (
                         <Badge variant="warning" className="px-2 py-0">
                           {owedOn(each)}
                         </Badge>
                       ) : dueOf(each) > 0 ? (
-                        <span className="shrink-0 font-semibold tabular-nums">{owedOn(each)}</span>
+                        <span className="shrink-0 text-[17px] font-semibold tabular-nums">{owedOn(each)}</span>
                       ) : (
                         <span className="shrink-0 text-sm font-medium text-muted-foreground tabular-nums">
                           {owedOn(each)}
@@ -255,7 +262,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
                       id={`order-${each.id}`}
                       className="flex items-baseline justify-between gap-3 text-sm text-muted-foreground"
                     >
-                      <span className="min-w-0 truncate tabular-nums">
+                      <span className="min-w-0 flex-1 truncate tabular-nums">
                         {[
                           nameOf(each),
                           each.externalId,
@@ -272,6 +279,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
               ))}
             </ul>
             <Button variant="outline" className="text-[15px]" onClick={onEndShift}>
+              <Lock aria-hidden className="size-4" />
               Close shift
             </Button>
           </section>

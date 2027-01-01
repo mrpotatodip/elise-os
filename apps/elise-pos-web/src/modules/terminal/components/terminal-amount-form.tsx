@@ -11,12 +11,17 @@ import { TerminalTextField } from "./terminal-text-field.tsx";
 export type TerminalAmountFormProps = {
   readonly label: string;
   readonly action: string;
+  readonly icon?: ReactNode;
   readonly suggestions?: readonly number[];
   // -----
   // The amount owed: the change from what is typed is shown before it is taken,
   // on the label's line so that no button moves under the finger.
   // -----
   readonly due?: number;
+  // -----
+  // Spaced as the screens before sign-in are, with a quieter button.
+  // -----
+  readonly spaced?: boolean;
   readonly pending: boolean;
   readonly problem: ReactNode;
   readonly onEdit: () => void;
@@ -24,7 +29,7 @@ export type TerminalAmountFormProps = {
 };
 
 export function TerminalAmountForm(props: TerminalAmountFormProps) {
-  const { label, action, suggestions = [], due, pending, problem, onEdit, onSubmit } = props;
+  const { label, action, icon, suggestions = [], due, spaced = false, pending, problem, onEdit, onSubmit } = props;
   const form = useForm({
     defaultValues: { amount: "" },
     validators: { onSubmit: AmountFormSchema },
@@ -36,7 +41,7 @@ export function TerminalAmountForm(props: TerminalAmountFormProps) {
   return (
     <form
       noValidate
-      className="relative space-y-3"
+      className={cn("relative", spaced ? "space-y-6" : "space-y-3")}
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -107,9 +112,10 @@ export function TerminalAmountForm(props: TerminalAmountFormProps) {
               {problem}
               <Button
                 type="submit"
-                className="min-h-14 w-full text-lg font-semibold"
+                className={cn("w-full", !spaced && "min-h-14 text-lg font-semibold")}
                 disabled={pending || empty || short}
               >
+                {icon}
                 {action}
               </Button>
             </>

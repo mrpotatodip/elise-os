@@ -1,5 +1,5 @@
 import type { TerminalCopy } from "@repo/contracts";
-import { ReceiptText } from "lucide-react";
+import { ArrowUpRight, Ban, Banknote, ReceiptText } from "lucide-react";
 import { useState } from "react";
 
 import { Alert } from "#/components/ui/alert";
@@ -67,7 +67,7 @@ const keyOf = (row: LineRow) => `${row.key} ${row.count}`;
 // -----
 // A quiet button drawn smaller than what a finger can press, which is 48px.
 // -----
-const CHIP = "rounded-lg border border-foreground/20 px-2.5 py-1.5 text-sm";
+const CHIP = "inline-flex items-center gap-1.5 rounded-lg border border-foreground/20 px-2.5 py-1.5 text-sm";
 
 type Voiding = { readonly name: string; readonly row: LineRow | null };
 
@@ -113,13 +113,16 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
   };
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="space-y-1 border-b px-4 py-2 lg:px-5">
+      <div className="space-y-3 border-b px-4 py-4 lg:px-6">
         <div className="flex min-h-12 items-center gap-2">
           <h2 className="min-w-0 flex-1 text-lg font-semibold">Order {order.number}</h2>
           {paidUp ? <Badge variant={overpaid ? "warning" : "success"}>{overpaid ? "Overpaid" : "Paid"}</Badge> : null}
           {voidable ? (
             <Button variant="ghost" className="px-0" onClick={() => setVoiding({ name: order.number, row: null })}>
-              <span className={CHIP}>Void order</span>
+              <span className={CHIP}>
+                <Ban aria-hidden className="size-4" />
+                Void order
+              </span>
             </Button>
           ) : null}
         </div>
@@ -130,10 +133,13 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
           const line = summary?.(order) ?? null;
           if (line === null) return null;
           return (
-            <div key={name} className="space-y-1">
-              <p className="pb-1 text-sm break-words whitespace-pre-line text-muted-foreground">{line}</p>
+            <div key={name} className="space-y-4">
+              <p className="text-sm leading-6 break-words whitespace-pre-line text-muted-foreground first-line:font-semibold first-line:text-foreground">
+                {line}
+              </p>
               {screen === undefined || refused?.name === name ? null : (
                 <Button variant="outline" className="w-full" onClick={() => onOpenScreen(name)}>
+                  <ArrowUpRight aria-hidden className="size-4" />
                   Open in {screen.label}
                 </Button>
               )}
@@ -155,12 +161,12 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
               key={keyOf(row)}
               ref={reveal}
               className={cn(
-                "flex min-h-14 items-center gap-3 border-b px-4 lg:px-5 transition-[background-color,box-shadow] duration-1000",
+                "flex min-h-14 items-start gap-3 border-b px-4 py-4 lg:px-6 transition-[background-color,box-shadow] duration-1000",
                 !first.has(keyOf(row)) &&
                   "starting:bg-[oklch(0.94_0.05_240)] starting:shadow-[inset_4px_0_0_oklch(0.62_0.17_250)] dark:starting:bg-[oklch(0.34_0.07_250)]",
               )}
             >
-              <span className="min-w-0 flex-1 py-2 leading-snug break-words">
+              <span className="min-w-0 flex-1 leading-snug break-words">
                 <span
                   className={cn(
                     "block font-medium tabular-nums",
@@ -170,8 +176,14 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
                   {name}
                 </span>
                 {row.bundleSkuId === null ? null : (
-                  <span className="block pl-7 text-sm text-muted-foreground">
-                    {row.last.map((part) => `${part.quantity} × ${nameOf(copy, part)}`).join(", ")}
+                  <span className="mt-2 block space-y-1 pl-7 text-sm text-muted-foreground">
+                    {row.last
+                      .toSorted((a, b) => nameOf(copy, a).localeCompare(nameOf(copy, b)))
+                      .map((part) => (
+                        <span key={part.id} className="block">
+                          {part.quantity === 1 ? nameOf(copy, part) : `${part.quantity} × ${nameOf(copy, part)}`}
+                        </span>
+                      ))}
                   </span>
                 )}
                 {line === undefined || line.note === null ? null : (
@@ -180,22 +192,25 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
                   </span>
                 )}
               </span>
-              <span className="font-semibold tabular-nums">{formatAmount(row.net)}</span>
+              <span className="leading-snug font-semibold tabular-nums">{formatAmount(row.net)}</span>
               {voidable ? (
                 <Button
                   variant="ghost"
-                  className="min-w-12 px-0"
+                  className="-my-3 min-w-12 px-0"
                   aria-label={`Void ${name}`}
                   onClick={() => setVoiding({ name, row })}
                 >
-                  <span className={CHIP}>Void</span>
+                  <span className={CHIP}>
+                    <Ban aria-hidden className="size-4" />
+                    Void
+                  </span>
                 </Button>
               ) : null}
             </li>
           );
         })}
       </ul>
-      <div className="space-y-4 border-t px-4 py-4 lg:px-5">
+      <div className="space-y-5 border-t px-4 py-5 lg:px-6">
         <div className="space-y-1">
           <p>
             <span className="sr-only">Total {formatAmount(totalOf(order))}</span>
@@ -226,11 +241,13 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
             </Alert>
             {refused.screen === undefined ? null : (
               <Button variant="outline" className="w-full" onClick={() => onOpenScreen(refused.name)}>
+                <ArrowUpRight aria-hidden className="size-4" />
                 Open in {refused.screen.label}
               </Button>
             )}
             {order.voided || due <= 0 ? null : (
               <Button className="w-full" disabled>
+                <Banknote aria-hidden className="size-5" />
                 Pay
               </Button>
             )}
@@ -250,6 +267,7 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
             key={`${order.id} ${order.version}`}
             label="Cash received"
             action="Pay"
+            icon={<Banknote aria-hidden className="size-5" />}
             suggestions={cashSuggestions(due)}
             due={due}
             pending={queue.isPending}

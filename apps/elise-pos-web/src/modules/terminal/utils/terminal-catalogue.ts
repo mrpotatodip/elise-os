@@ -26,6 +26,7 @@ export type TillItem = {
   readonly product: string;
   readonly variant: string;
   readonly groups: readonly TillGroup[];
+  readonly bundled: boolean;
 };
 
 export const skuName = ({ catalogue }: TerminalCopy, skuId: string) => {
@@ -56,6 +57,7 @@ export function tillItems(copy: TerminalCopy, order: TillOrder, at: number): Til
           .map((choice) => ({ ...choice, price: prices.price(choice.skuId)?.unitPrice ?? null })),
       }));
     const item = { skuId: sku.id, name: skuName(copy, sku.id), price: price.unitPrice, variant: sku.variant };
-    return [{ ...item, productId: product.id, product: product.name, categoryId: product.categoryId, groups }];
+    const bundled = copy.catalogue.bundles.some((bundle) => bundle.skuId === sku.id);
+    return [{ ...item, bundled, productId: product.id, product: product.name, categoryId: product.categoryId, groups }];
   });
 }

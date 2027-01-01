@@ -39,8 +39,9 @@ const held = (queue: readonly QueueEntry[]) =>
 // -----
 // Sends the queue in order, then downloads a new terminal copy: an older queued
 // line would be refused after it (ADR 0019). One tab at a time does this. The
-// copy lock keeps a new action from being queued on the old copy while the new
-// one is on its way.
+// copy can take long to arrive, so selling goes on while it does. The copy lock
+// then keeps an action from being queued between the last look at the queue and
+// the save. If one was queued meanwhile, it is sent and the copy fetched again.
 // -----
 export function syncTerminal(api: TerminalApi, store: DeviceStore, locks: Locks, pairing: PairedTerminal) {
   const { credential, terminal } = pairing;
@@ -57,14 +58,15 @@ export function syncTerminal(api: TerminalApi, store: DeviceStore, locks: Locks,
     return true;
   };
 
-  const download = () =>
-    locks.request(copyLock(terminal.id), async () => {
+  const download = async () => {
+    const copy = await sealVerifiers(await api.copy(credential), await store.pinKey());
+    return locks.request(copyLock(terminal.id), async () => {
       if ((await store.readTill()).queue.some(waiting)) return false;
-      const copy = await sealVerifiers(await api.copy(credential), await store.pinKey());
       await store.updateTill((till) => ({ ...till, copy, queue: held(till.queue) }));
       await store.keepSessionOf(copy.staff.map((member) => member.id));
       return true;
     });
+  };
 
   return locks.request(sendLock(terminal.id), () =>
     heedRevocation(store, async () => {

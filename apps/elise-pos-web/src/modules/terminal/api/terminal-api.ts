@@ -28,9 +28,10 @@ const post = (body: string, headers: Record<string, string> = {}): RequestInit =
 
 // -----
 // A request on a connection that neither answers nor fails is given up, so the
-// queue is tried again and selling is never held up by it.
+// queue is tried again and selling is never held up by it. The copy is large and
+// is given longer: a far database takes over 10 s to answer it.
 // -----
-const COPY_TIMEOUT = 10_000;
+const COPY_TIMEOUT = 60_000;
 const SIGN_IN_TIMEOUT = 10_000;
 const SEND_TIMEOUT = 30_000;
 

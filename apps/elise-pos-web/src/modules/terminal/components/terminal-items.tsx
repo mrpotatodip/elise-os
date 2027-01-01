@@ -2,6 +2,7 @@ import type { TerminalCopy } from "@repo/contracts";
 import { ChevronLeft } from "lucide-react";
 import { useState } from "react";
 
+import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { SearchInput } from "#/components/ui/search-input";
@@ -175,16 +176,15 @@ export function TerminalItems({ categories, items, names, sold, pending, noteLab
           onValueChange={setSearch}
         />
         {noteLabel === null ? null : (
-          <label className="flex min-w-60 flex-1 items-center gap-3">
-            <span className="text-sm font-medium whitespace-nowrap">{noteLabel}</span>
-            <Input
-              maxLength={500}
-              autoComplete="off"
-              placeholder="Optional"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </label>
+          <Input
+            className="w-64"
+            aria-label={noteLabel}
+            placeholder={`${noteLabel} (optional)`}
+            maxLength={500}
+            autoComplete="off"
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
         )}
       </div>
       <div className="grid shrink-0 grid-cols-3 gap-0.5 rounded-xl bg-muted p-1 sm:max-lg:flex xl:flex xl:flex-wrap">
@@ -216,7 +216,7 @@ export function TerminalItems({ categories, items, names, sold, pending, noteLab
           </Button>
         </div>
       ) : null}
-      <ul className="-mx-1 -mt-1 grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] content-start gap-2 overflow-y-auto p-1 lg:pb-4">
+      <ul className="-mx-1 -mt-1 grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] content-start gap-2 overflow-y-auto p-1 lg:pb-4 2xl:grid-cols-5 2xl:gap-4">
         {found.map((variants) => {
           const [item] = variants;
           if (item === undefined) return null;
@@ -230,26 +230,42 @@ export function TerminalItems({ categories, items, names, sold, pending, noteLab
               <button
                 type="button"
                 aria-label={`${label} ${from}${formatAmount(price)}`}
-                aria-description={quantity > 0 ? `${quantity} on the order` : undefined}
+                aria-description={
+                  [
+                    variants.some((each) => each.bundled) ? "Bundle" : "",
+                    quantity > 0 ? `${quantity} on the order` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || undefined
+                }
                 disabled={pending}
                 className={cn(
-                  "flex h-full min-h-24 w-full touch-manipulation flex-col justify-between gap-1 rounded-xl border bg-card p-3 text-left transition-[transform,opacity,filter] duration-100 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.98] active:brightness-95 disabled:opacity-50 disabled:delay-200 motion-reduce:active:scale-100 dark:active:bg-muted",
+                  "flex aspect-square w-full touch-manipulation flex-col justify-between gap-1 rounded-xl border bg-card p-3 text-left 2xl:p-5 transition-[transform,opacity,filter] duration-100 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.98] active:brightness-95 disabled:opacity-50 disabled:delay-200 motion-reduce:active:scale-100 dark:active:bg-muted",
                   tintOf(item.categoryId)?.card,
                 )}
                 onClick={() => (many ? setSizing(variants) : choose(item))}
               >
-                <span className="flex items-start gap-2">
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "mt-1.5 hidden size-2 shrink-0 rounded-full dark:block",
-                      tintOf(item.categoryId)?.dot,
-                    )}
-                  />
-                  <span className="line-clamp-2 text-[15px] leading-tight font-semibold break-words">{label}</span>
+                <span className="flex flex-col items-start gap-1.5">
+                  {variants.some((each) => each.bundled) ? (
+                    <Badge variant="neutral" className="px-2 py-0 text-xs">
+                      Bundle
+                    </Badge>
+                  ) : null}
+                  <span className="flex items-start gap-2">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "mt-1.5 hidden size-2 shrink-0 rounded-full dark:block",
+                        tintOf(item.categoryId)?.dot,
+                      )}
+                    />
+                    <span className="line-clamp-2 text-[15px] leading-tight font-medium break-words 2xl:line-clamp-3 2xl:text-xl">
+                      {label}
+                    </span>
+                  </span>
                 </span>
                 <span className="flex min-h-6 items-center justify-between gap-2">
-                  <span className="text-[15px] font-medium text-muted-foreground tabular-nums">
+                  <span className="text-[15px] font-semibold tabular-nums 2xl:text-2xl">
                     {from}
                     {formatAmount(price)}
                   </span>

@@ -39,6 +39,7 @@ export function TerminalSignedIn({ pairing, staff, offline, onSeen, onSignOut }:
         copy={till.copy}
         queued={till.queue}
         account={account}
+        frame={{ staffName: staff.name, offline, onSeen, onSignOut }}
       />
     );
   }

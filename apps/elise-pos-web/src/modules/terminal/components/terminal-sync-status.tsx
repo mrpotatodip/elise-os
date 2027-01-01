@@ -1,6 +1,4 @@
-import { CloudAlert, CloudCheck, CloudOff } from "lucide-react";
-
-import { cn } from "#/lib/cn";
+import { Badge } from "#/components/ui/badge";
 
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
 import { TerminalActions } from "./terminal-actions.tsx";
@@ -23,10 +21,19 @@ const summaryOf = (queue: readonly QueueEntry[], offline: boolean) => {
 };
 
 export function TerminalSyncStatus({ queue, offline, onSeen }: TerminalSyncStatusProps) {
-  if (queue.length === 0 && !offline) return null;
+  // -----
+  // With nothing to list, only the connection is said: a pill, not a menu.
+  // -----
+  if (queue.length === 0 && !offline) {
+    return (
+      <Badge role="status" variant="success" className="mr-1">
+        <span aria-hidden className="size-2 rounded-full bg-current" />
+        Online
+      </Badge>
+    );
+  }
   const summary = summaryOf(queue, offline);
   const synced = summary === "Synced";
-  const Icon = synced ? CloudCheck : offline ? CloudOff : CloudAlert;
   return (
     <details
       className="relative"
@@ -34,14 +41,11 @@ export function TerminalSyncStatus({ queue, offline, onSeen }: TerminalSyncStatu
         if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
       }}
     >
-      <summary
-        className={cn(
-          "flex h-12 min-w-12 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium text-warning active:bg-accent",
-          synced && "text-muted-foreground",
-        )}
-      >
-        <Icon aria-hidden className="size-4 shrink-0" />
-        <span className={cn(synced && "max-md:sr-only")}>{summary}</span>
+      <summary className="flex h-12 min-w-12 cursor-pointer list-none items-center justify-center rounded-lg px-1 active:bg-accent">
+        <Badge variant={synced ? "success" : "warning"}>
+          <span aria-hidden className="size-2 rounded-full bg-current" />
+          {summary}
+        </Badge>
       </summary>
       <div
         tabIndex={-1}

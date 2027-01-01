@@ -47,13 +47,14 @@ export const signIn = async (name: RegExp = /Ana Reyes/u, pin = "4821") => {
 
 // -----
 // The account menu is drawn again when the terminal copy loads, so wait for it
-// before opening the menu.
+// before opening the menu. The open shift screen has a button in its place.
 // -----
 export const signOut = async () => {
   await screen.findByRole("heading", { name: / is signed in$/u });
   await waitFor(() => {
     if (screen.queryByText("Loading…") !== null) throw new Error("Still loading");
   });
+  if (screen.queryByRole("button", { name: "Sign out" }) !== null) return press("Sign out");
   await press(/, account$/u);
   fireEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
 };

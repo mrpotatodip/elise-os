@@ -77,6 +77,7 @@ export const withPaidPassport = (copy: TerminalCopy): TerminalCopy => {
   };
   const golf = {
     caddies: [],
+    members: [],
     passports: [{ ...passport, roundLines: [] }],
     closedOrders: [paid],
     lostKeySkuId: null,
@@ -201,6 +202,7 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       };
       const golf = {
         caddies: copy.golf?.caddies ?? [],
+        members: copy.golf?.members ?? [],
         passports: [...(copy.golf?.passports ?? []), passport],
         closedOrders: [],
         lostKeySkuId: copy.golf?.lostKeySkuId ?? null,

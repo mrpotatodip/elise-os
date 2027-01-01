@@ -29,7 +29,7 @@ const KEY_OUT = "Locker key 12 is out: take it back or mark it lost";
 // The New passport form with its player added and the network off.
 // -----
 const fillingIn = async (api: ReturnType<typeof fakeApi>, lostKeySkuId: string | null) => {
-  const golf = { passports: [], caddies: [], closedOrders: [], lostKeySkuId, feeSkuIds: [], feeSkus: [] };
+  const golf = { passports: [], caddies: [], members: [], closedOrders: [], lostKeySkuId, feeSkuIds: [], feeSkus: [] };
   api.data.copy = { ...api.data.copy, golf };
   render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
   await type("Pairing code", PAIRING_CODE);

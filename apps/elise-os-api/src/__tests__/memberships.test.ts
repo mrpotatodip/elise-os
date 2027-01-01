@@ -1,11 +1,13 @@
-import { MembershipListSchema, MembershipSchema } from "@repo/contracts";
+import { MembershipListSchema, MembershipSchema, TerminalCopySchema } from "@repo/contracts";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { openTestApp, type TestApp } from "./harness.ts";
-import { type Business, newBusiness } from "./sync-harness.ts";
-import { NOT_FOUND } from "./terminal-harness.ts";
+import { type Business, newBusiness, newTill } from "./sync-harness.ts";
+import { NOT_FOUND, send } from "./terminal-harness.ts";
+
+const CopyAnswerSchema = z.object({ data: TerminalCopySchema });
 
 const MembershipAnswerSchema = z.object({ data: MembershipSchema });
 const ListAnswerSchema = z.object({ data: MembershipListSchema });
@@ -58,6 +60,18 @@ const refusal = (code: string, message?: string) => ({
 });
 
 describe("golf memberships", () => {
+  it("puts only the active ones in the terminal copy, each as a party and a number", async () => {
+    const initech = await newBusiness(test, "Initech", ["pos", "golf"]);
+    const kim = await party(initech, "Kim Go");
+    const lou = await party(initech, "Lou Uy");
+    await member(initech, kim, "K-1");
+    await end(initech, (await member(initech, lou, "L-1")).id);
+    const till = await newTill(test, initech);
+    const answer = await send(test, "GET", "/terminal/copy", undefined, till.headers);
+    const copy = CopyAnswerSchema.parse(answer.body).data;
+    expect(copy.golf?.members).toStrictEqual([{ partyId: kim, number: "K-1" }]);
+  });
+
   it("adds one with its number trimmed, ends it, and audits both", async () => {
     const ana = await party(acme, "Ana Cruz");
     const added = await member(acme, ana, "  M-1042 ");

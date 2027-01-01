@@ -25,6 +25,14 @@ export function listMemberships(tx: Tx, tenantId: Id<"Tenant">) {
     .orderBy(asc(golfMemberships.number), asc(golfMemberships.id));
 }
 
+export function listActiveMemberNumbers(tx: Tx, tenantId: Id<"Tenant">) {
+  return tx
+    .select({ partyId: golfMemberships.partyId, number: golfMemberships.number })
+    .from(golfMemberships)
+    .where(and(eq(golfMemberships.tenantId, tenantId), eq(golfMemberships.status, "active")))
+    .orderBy(asc(golfMemberships.number), asc(golfMemberships.id));
+}
+
 export async function findMembership(tx: Tx, tenantId: Id<"Tenant">, id: string) {
   const [membership] = await membershipsOf(tx).where(
     and(eq(golfMemberships.tenantId, tenantId), eq(golfMemberships.id, id)),

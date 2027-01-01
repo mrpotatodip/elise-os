@@ -28,10 +28,16 @@ afterEach(() => {
 // -----
 // Paired, signed in, with a shift open and then the network off.
 // -----
-const offline = async (golf: boolean, caddies: NonNullable<TerminalCopy["golf"]>["caddies"] = []) => {
+const offline = async (
+  golf: boolean,
+  caddies: NonNullable<TerminalCopy["golf"]>["caddies"] = [],
+  players: readonly { readonly id: string; readonly name: string; readonly number: string | null }[] = [],
+) => {
   const api = fakeApi();
-  const part = { passports: [], caddies, closedOrders: [], lostKeySkuId: null, feeSkuIds: [], feeSkus: [] };
-  if (golf) api.data.copy = { ...api.data.copy, golf: part };
+  const members = players.flatMap(({ id, number }) => (number === null ? [] : [{ partyId: id, number }]));
+  const part = { passports: [], caddies, members, closedOrders: [], lostKeySkuId: null, feeSkuIds: [], feeSkus: [] };
+  const customers = players.map(({ id, name }) => ({ id, name, kind: "person" as const, customerGroupId: null }));
+  if (golf) api.data.copy = { ...api.data.copy, golf: part, customers: [...api.data.copy.customers, ...customers] };
   render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
   await type("Pairing code", PAIRING_CODE);
   await press("Pair");
@@ -53,6 +59,8 @@ const addPlayer = async (name: string) => {
 
 const passportShown = async (orderNumber: string) =>
   (await screen.findByText(orderNumber, { selector: "dd" })).closest("section")?.textContent;
+
+const playersListed = () => [...screen.getByRole("list", { name: "Players" }).children].map((item) => item.textContent);
 
 describe("opening a passport at the register", () => {
   it("adds the player, numbers each passport of the day and refuses a serial in use, offline", async () => {
@@ -124,6 +132,41 @@ describe("opening a passport at the register", () => {
     const sent = api.received.filter((command) => command.type.startsWith("golf."));
     expect(sent).toMatchObject([{ body: { caddieId: CADDIE_A } }, { body: { caddieId: CADDIE_B } }]);
     await waitFor(() => expect(chosenIn("Caddie")).toBe("14 · Lee Tan"));
+  });
+
+  it("finds a player by member number and tells two of one name apart, offline", async () => {
+    const first = "01900000-0000-7000-8000-0000000000d1";
+    const second = "01900000-0000-7000-8000-0000000000d2";
+    const api = await offline(
+      true,
+      [],
+      [
+        { id: first, name: "Juan Cruz", number: "M-10" },
+        { id: second, name: "Juan Cruz", number: "M-1" },
+      ],
+    );
+    await newPassport();
+    await type("Find player", "juan");
+    expect(playersListed()).toEqual(["Juan Cruz M-10", "Juan Cruz M-1"]);
+    await type("Find player", "m-1");
+    expect(playersListed()).toEqual(["Juan Cruz M-1", "Juan Cruz M-10"]);
+    await type("Find player", "m-99");
+    expect(playersListed()).toEqual([]);
+    expect(screen.getByText("No player matches “m-99”.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "New customer" })).toBeDefined();
+
+    await type("Find player", "M-10");
+    await press("Juan Cruz M-10");
+    expect(screen.getByRole("button", { name: "Change player" }).parentElement?.textContent).toContain(
+      "Juan Cruz M-10",
+    );
+    await type("Paper serial", "A-0001");
+    await press("Open passport");
+    expect(await passportShown("FD1-00001")).toContain("270115-FD1-001");
+    connection(api.network, false);
+    await waitFor(() => expect(api.received.map((command) => command.type)).toContain("golf.open_passport"));
+    const [opened] = api.received.filter((command) => command.type === "golf.open_passport");
+    expect(opened?.body).toMatchObject({ playerId: first });
   });
 
   it("is not offered while the golf module is off", async () => {

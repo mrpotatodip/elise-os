@@ -185,7 +185,15 @@ describe("a module's paid orders on the register", () => {
 describe("golf actions queued before an update", () => {
   it("are read, sent and counted on from the same device records", async () => {
     const api = fakeApi();
-    const golf = { passports: [], caddies: [], closedOrders: [], lostKeySkuId: null, feeSkuIds: [], feeSkus: [] };
+    const golf = {
+      passports: [],
+      caddies: [],
+      members: [],
+      closedOrders: [],
+      lostKeySkuId: null,
+      feeSkuIds: [],
+      feeSkus: [],
+    };
     api.data.copy = { ...api.data.copy, golf };
     const databases = new IDBFactory();
     const before = deviceStore(databases);

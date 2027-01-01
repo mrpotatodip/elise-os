@@ -196,6 +196,11 @@ export type ScreenProps = {
 };
 
 // -----
+// `view` still holds the paid and void orders the register has dropped.
+// -----
+export type QuestionContext = { readonly copy: TerminalCopy; readonly view: TillView };
+
+// -----
 // What a module connects to the register (ADR 0036). Every part is optional.
 // The screen parts are shown only while the module is on.
 // `draft` answers null for another module's action; `apply` is given only the
@@ -222,6 +227,11 @@ export type TerminalModule = {
   readonly lines?: {
     readonly added: (copy: TerminalCopy, view: TillView, orderId: string, lines: readonly TillLine[]) => TillView;
   };
+  // -----
+  // A question for the cashier before an item is added to an order, or null.
+  // `skuIds` are the SKUs of the lines it adds (ADR 0044).
+  // -----
+  readonly addQuestion?: (context: QuestionContext, orderId: string, skuIds: readonly string[]) => string | null;
   // -----
   // Whether a paid or void order stays at the register.
   // -----

@@ -39,7 +39,7 @@ import {
   type TillPassport,
 } from "./golf-passport-actions.ts";
 import { mayMarkRounds, type RoundAction, roundCommand, roundRefusal } from "./golf-round-actions.ts";
-import { feeLines } from "./golf-round-fees.ts";
+import { feeLines, repeatedFeeQuestion } from "./golf-round-fees.ts";
 
 export type GolfAction = PassportAction | BagTagAction | LockerKeyAction | RoundAction;
 
@@ -250,6 +250,12 @@ const joinRoundLines: NonNullable<TerminalModule["lines"]>["added"] = (copy, vie
   return passport.state === "cancelled" ? voidRoundLines(joined, round.id) : joined;
 };
 
+const addQuestion: NonNullable<TerminalModule["addQuestion"]> = ({ copy, view }, orderId, skuIds) => {
+  const round = passportOrderOf(view.orders, orderId);
+  const passport = round === null ? null : passportOf(round);
+  return passport === null ? null : repeatedFeeQuestion(copy, passport.roundLines, view.orders, skuIds);
+};
+
 const linkedKey = (orders: readonly TillOrder[], order: TillOrder): LockerKey | null => {
   const key = passportOf(order)?.lockerKey ?? null;
   if (key?.status === "out") return key;
@@ -279,6 +285,7 @@ export const golfTerminal = {
   },
   keptOrders: closedPassportOrders,
   lines: { added: joinRoundLines },
+  addQuestion,
   stays: (order) => {
     const passport = passportOf(order);
     return passport !== null && staysWhenClosed(passport);

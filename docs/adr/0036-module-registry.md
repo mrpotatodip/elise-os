@@ -36,6 +36,7 @@ A module's entry in the terminal's wiring file, `apps/elise-pos-web/src/wiring.t
 - **Order view:** what it keeps about an order, under its name, read from its part of the terminal copy. It may keep a paid or void order on the register.
 - **Payment check** (ADR 0024): the same answer and message as the server's. The first refusal in list order answers, and a module whose copy part is null is not asked.
 - **Order line hook** (ADR 0037): told of added lines while the module is on. The register splits no lines, so it has no split hook.
+- **Question before an item** (ADR 0044): asked before an item is added to an order.
 - **Words** for its refusal and flag codes, and the message for an external ID another order holds.
 - **A value kept on the device** between actions, such as golf's passport count.
 

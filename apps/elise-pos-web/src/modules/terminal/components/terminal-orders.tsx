@@ -18,6 +18,7 @@ import { modulesOn, orderWordsOf } from "../utils/terminal-module-set.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
 import { orderPrices } from "../utils/terminal-pricing.ts";
 import { dueOf } from "../utils/terminal-view.ts";
+import { TerminalAddQuestion } from "./terminal-add-question.tsx";
 import { TerminalItems } from "./terminal-items.tsx";
 import { TerminalNewCustomer } from "./terminal-new-customer.tsx";
 import { TerminalNewOrder } from "./terminal-new-order.tsx";
@@ -29,6 +30,10 @@ export type TerminalOrdersProps = {
   readonly orders: readonly TillOrder[];
   readonly queue: TerminalQueue;
   readonly moduleQueue: ModuleQueue;
+  // -----
+  // What to ask before an item is added to an order, or null.
+  // -----
+  readonly questionBefore: (orderId: string, skuId: string) => string | null;
   readonly account: ReactNode;
   readonly onEndShift: () => void;
 };
@@ -58,7 +63,11 @@ const TOOL = "shrink-0 whitespace-nowrap px-3 text-[15px]";
 const TAB = `${TOOL} relative aria-[current=page]:text-foreground aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:bottom-1 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-primary`;
 
 export function TerminalOrders(props: TerminalOrdersProps) {
-  const { copy, orders, queue, moduleQueue, account, onEndShift } = props;
+  const { copy, orders, queue, moduleQueue, questionBefore, account, onEndShift } = props;
+  // -----
+  // An item held until the cashier answers a module's question about it.
+  // -----
+  const [unanswered, setUnanswered] = useState<{ readonly question: string; readonly add: () => void } | null>(null);
   const { modules } = useTerminalDevice();
   const on = modulesOn(modules, copy);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -327,9 +336,12 @@ export function TerminalOrders(props: TerminalOrdersProps) {
                   }
                   pending={queue.isPending}
                   noteLabel={orderWordsOf(on, order)?.noteLabel ?? null}
-                  onAdd={(skuId, choiceIds, note) =>
-                    queue.mutate({ type: "item.add", orderId: order.id, skuId, choiceIds, note })
-                  }
+                  onAdd={(skuId, choiceIds, note) => {
+                    const add = () => queue.mutate({ type: "item.add", orderId: order.id, skuId, choiceIds, note });
+                    const question = questionBefore(order.id, skuId);
+                    if (question === null) add();
+                    else setUnanswered({ question, add });
+                  }}
                 />
               </>
             )}
@@ -391,6 +403,17 @@ export function TerminalOrders(props: TerminalOrdersProps) {
           )}
         </aside>
       </div>
+      {unanswered === null ? null : (
+        <TerminalAddQuestion
+          question={unanswered.question}
+          pending={queue.isPending}
+          onCancel={() => setUnanswered(null)}
+          onConfirm={() => {
+            setUnanswered(null);
+            unanswered.add();
+          }}
+        />
+      )}
       {asking ? (
         <TerminalNewOrder customers={copy.customers} queue={queue} onOpen={openOrder} onClose={() => ask(false)} />
       ) : null}

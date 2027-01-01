@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -164,6 +164,23 @@ describe("a terminal a manager has revoked", () => {
     expect(await screen.findByRole("heading", { name: "This terminal is no longer paired" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Pair again" }));
     expect(await screen.findByLabelText("Pairing code")).toBeTruthy();
+  });
+
+  it("does not also say that sales are still to be sent", async () => {
+    const api = fakeApi();
+    const databases = new IDBFactory();
+    const first = open(api, databases);
+    await enterPairingCode(PAIRING_CODE);
+    await screen.findByRole("button", { name: /Ana Reyes/u });
+    first.unmount();
+    api.revoke();
+    open(api, databases);
+    await screen.findByRole("heading", { name: "This terminal is no longer paired" });
+    // -----
+    // The failed send reaches the screen after the heading does.
+    // -----
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(screen.queryByText(/Not sent yet/u)).toBeNull();
   });
 });
 

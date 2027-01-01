@@ -24,7 +24,7 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
   const revoked = till.revoked === true;
   const offline = sync.error !== null && codeOf(sync.error) === "OFFLINE";
   const problem =
-    sync.error === null || offline ? null : (
+    sync.error === null || offline || revoked ? null : (
       <Alert variant="destructive" className="rounded-none border-x-0 border-t-0 px-5">
         Not sent yet. Your sales are kept on this terminal. If this stays, tell a manager.
       </Alert>

@@ -1,14 +1,15 @@
 import type { TerminalCopy } from "@repo/contracts";
 import { isRoundOver } from "@repo/golf";
-import type { ReactNode } from "react";
 
 import { Problem } from "#/components/ui/problem";
 import type { ModuleQueue, TillOrder } from "#/modules/shared";
 
 import type { TillPassport } from "../utils/golf-passport-actions.ts";
 import type { GolfAction } from "../utils/golf-terminal.ts";
+import { ROUND_HELP_WORDS } from "../utils/golf-words.ts";
 import { GolfBagTagForm } from "./golf-bag-tag-form.tsx";
 import { GolfCaddieSelect } from "./golf-caddie-select.tsx";
+import { GolfGroup } from "./golf-group.tsx";
 import { GolfLockerKey } from "./golf-locker-key.tsx";
 import { GolfRound } from "./golf-round.tsx";
 
@@ -20,15 +21,6 @@ export type GolfPassportDetailProps = {
   readonly lostCharge: string | null;
   readonly onAct: (action: GolfAction) => void;
 };
-
-function Group({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-  return (
-    <section aria-label={title} className="space-y-4 rounded-xl border bg-card p-5 shadow-control">
-      <h3 className="text-lg font-semibold">{title}</h3>
-      {children}
-    </section>
-  );
-}
 
 // -----
 // What the front desk looks after on a passport: its round and caddie, its bag
@@ -42,8 +34,8 @@ export function GolfPassportDetail(props: GolfPassportDetailProps) {
     queue.mutate(action);
   };
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      <Group title="Round">
+    <div className="grid gap-4 2xl:grid-cols-2">
+      <GolfGroup title="Round" description={ROUND_HELP_WORDS[passport.state]}>
         {copy.golf === null ? null : (
           <GolfCaddieSelect
             caddies={copy.golf.caddies}
@@ -69,9 +61,16 @@ export function GolfPassportDetail(props: GolfPassportDetailProps) {
           onMark={(body) => act({ type: "passport.set_round", orderId, body })}
           onRate={(rating) => act({ type: "passport.set_rating", orderId, rating })}
         />
-      </Group>
-      <div className="space-y-4">
-        <Group title="Locker">
+      </GolfGroup>
+      <div className="flex flex-col gap-4">
+        <GolfGroup
+          title="Locker"
+          description={
+            passport.lockerKey?.status === "out"
+              ? "Mark the key when it comes back, or if the player lost it."
+              : "Enter the number on the key you’re handing to the player."
+          }
+        >
           <GolfLockerKey
             lockerKey={passport.lockerKey}
             pending={queue.isPending}
@@ -81,8 +80,8 @@ export function GolfPassportDetail(props: GolfPassportDetailProps) {
             onLose={() => act({ type: "key.lose", orderId })}
           />
           <Problem problem={queue.problem} actions={["key.lend", "key.return", "key.lose"]} />
-        </Group>
-        <Group title="Bag">
+        </GolfGroup>
+        <GolfGroup title="Bag" description="Enter the number on the player’s bag tag, then save.">
           <GolfBagTagForm
             key={order.externalId}
             bagTag={order.externalId ?? ""}
@@ -91,7 +90,7 @@ export function GolfPassportDetail(props: GolfPassportDetailProps) {
             onEdit={queue.clearProblem}
             onSave={(bagTag) => act({ type: "passport.tag", orderId, bagTag })}
           />
-        </Group>
+        </GolfGroup>
       </div>
     </div>
   );

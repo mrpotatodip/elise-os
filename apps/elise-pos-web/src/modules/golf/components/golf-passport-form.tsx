@@ -1,6 +1,6 @@
 import { HolesSchema, type TerminalCopy } from "@repo/contracts";
 import { useForm } from "@tanstack/react-form";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -9,6 +9,9 @@ import { SearchInput } from "#/components/ui/search-input";
 import { passportFormSchema, type PassportForm } from "../schemas/golf-passport-form.ts";
 import type { PassportDetails } from "../utils/golf-passport-actions.ts";
 import { GolfCaddieSelect, type GolfCaddieSelectProps } from "./golf-caddie-select.tsx";
+import { GolfGroup } from "./golf-group.tsx";
+
+export type HandedOver = { readonly bagTag: string; readonly keyNumber: string };
 
 export type GolfPassportFormProps = {
   readonly customers: TerminalCopy["customers"];
@@ -21,13 +24,14 @@ export type GolfPassportFormProps = {
   readonly tagHeld: (bagTag: string) => string | null;
   readonly newPlayer: (onAdded: (partyId: string) => void) => ReactNode;
   readonly onEdit: () => void;
-  readonly onOpen: (details: PassportDetails, bagTag: string) => void;
+  readonly onOpen: (details: PassportDetails, handed: HandedOver) => void;
   readonly onClose: () => void;
 };
 
 const EMPTY: PassportForm = {
   playerId: "",
   bagTag: "",
+  keyNumber: "",
   paperSerial: "",
   holes: "",
   cartNumber: "",
@@ -37,6 +41,7 @@ const EMPTY: PassportForm = {
 
 const TEXT_FIELDS = [
   { name: "bagTag", label: "Bag tag", type: "text" },
+  { name: "keyNumber", label: "Locker key", type: "text" },
   { name: "paperSerial", label: "Paper serial", type: "text" },
   { name: "cartNumber", label: "Cart number", type: "text" },
   { name: "teeTime", label: "Tee time", type: "time" },
@@ -65,11 +70,11 @@ const detailsOf = ({ playerId, paperSerial, holes, cartNumber, teeTime, caddieId
 export function GolfPassportForm(props: GolfPassportFormProps) {
   const { customers, caddies, pending, problem, tagHeld, newPlayer, onEdit, onOpen, onClose } = props;
   const [search, setSearch] = useState("");
-  const formId = useId();
   const form = useForm({
     defaultValues: EMPTY,
     validators: { onSubmit: passportFormSchema(tagHeld) },
-    onSubmit: ({ value }) => onOpen(detailsOf(value), value.bagTag.trim()),
+    onSubmit: ({ value }) =>
+      onOpen(detailsOf(value), { bagTag: value.bagTag.trim(), keyNumber: value.keyNumber.trim() }),
   });
   const wanted = search.trim().toLowerCase();
   const people = customers.filter((customer) => customer.kind === "person");
@@ -77,151 +82,161 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto p-1 lg:grid-cols-2">
-        <div className="space-y-2">
-          <form.Field name="playerId">
-            {(field) => {
-              const message = field.state.meta.errors[0]?.message;
-              const player = people.find((each) => each.id === field.state.value);
-              if (player !== undefined) {
+      <div className="grid min-h-0 flex-1 auto-rows-max gap-4 overflow-y-auto p-1 2xl:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="relative">
+          <GolfGroup
+            title="Player"
+            description="Who is playing? Find them, or add a new customer."
+            className="flex flex-col 2xl:absolute 2xl:inset-0 2xl:overflow-y-auto"
+          >
+            <form.Field name="playerId">
+              {(field) => {
+                const message = field.state.meta.errors[0]?.message;
+                const player = people.find((each) => each.id === field.state.value);
+                if (player !== undefined) {
+                  return (
+                    <div className="flex items-center gap-2 rounded-xl bg-muted p-2 pl-4">
+                      <span className="min-w-0 flex-1 text-lg font-semibold break-words">{player.name}</span>
+                      <Button variant="ghost" aria-label="Change player" onClick={() => field.handleChange("")}>
+                        Change
+                      </Button>
+                    </div>
+                  );
+                }
                 return (
-                  <div className="flex items-center gap-2 rounded-xl border bg-card p-2 pl-3 shadow-card">
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm text-muted-foreground">Player</span>
-                      <span className="block font-semibold break-words">{player.name}</span>
-                    </span>
-                    <Button variant="ghost" aria-label="Change player" onClick={() => field.handleChange("")}>
-                      Change
-                    </Button>
+                  <div className="flex min-h-0 flex-col gap-2">
+                    <SearchInput
+                      aria-label="Find player"
+                      placeholder="Find player"
+                      value={search}
+                      onValueChange={setSearch}
+                    />
+                    {message === undefined ? null : (
+                      <p role="alert" className="text-sm text-status-danger">
+                        {message}
+                      </p>
+                    )}
+                    <ul
+                      aria-label="Players"
+                      className="-m-1 grid max-h-96 min-h-24 auto-rows-max gap-2 overflow-y-auto p-1 2xl:max-h-none"
+                    >
+                      {found.slice(0, OFFERED).map((customer) => (
+                        <li key={customer.id} className="min-w-0">
+                          <Button
+                            variant="outline"
+                            className="h-full w-full justify-start py-2 text-left break-words whitespace-normal"
+                            onClick={() => {
+                              setSearch("");
+                              field.handleChange(customer.id);
+                            }}
+                          >
+                            {customer.name}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                    {found.length === 0 && wanted !== "" ? (
+                      <p className="text-muted-foreground">No player matches “{search.trim()}”.</p>
+                    ) : null}
+                    {found.length > OFFERED ? (
+                      <p className="text-sm text-muted-foreground">
+                        {found.length - OFFERED} more. Type a name to narrow the list.
+                      </p>
+                    ) : null}
                   </div>
                 );
-              }
-              return (
-                <div className="space-y-2">
-                  <SearchInput
-                    aria-label="Find player"
-                    placeholder="Find player"
-                    value={search}
-                    onValueChange={setSearch}
-                  />
-                  {message === undefined ? null : (
-                    <p role="alert" className="text-sm text-status-danger">
-                      {message}
-                    </p>
-                  )}
-                  <ul aria-label="Players" className="grid grid-cols-2 gap-2">
-                    {found.slice(0, OFFERED).map((customer) => (
-                      <li key={customer.id} className="min-w-0">
-                        <Button
-                          variant="outline"
-                          className="h-full w-full justify-start py-2 text-left break-words whitespace-normal"
-                          onClick={() => {
-                            setSearch("");
-                            field.handleChange(customer.id);
-                          }}
-                        >
-                          {customer.name}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                  {found.length === 0 && wanted !== "" ? (
-                    <p className="text-muted-foreground">No player matches “{search.trim()}”.</p>
-                  ) : null}
-                  {found.length > OFFERED ? (
-                    <p className="text-sm text-muted-foreground">
-                      {found.length - OFFERED} more. Type a name to narrow the list.
-                    </p>
-                  ) : null}
-                </div>
-              );
-            }}
-          </form.Field>
-          {newPlayer((partyId) => {
-            setSearch("");
-            form.setFieldValue("playerId", partyId);
-          })}
+              }}
+            </form.Field>
+            <div className="shrink-0">
+              {newPlayer((partyId) => {
+                setSearch("");
+                form.setFieldValue("playerId", partyId);
+              })}
+            </div>
+          </GolfGroup>
         </div>
-        <form
-          id={formId}
-          noValidate
-          className="grid content-start gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
+        <GolfGroup
+          title="Details"
+          description="Enter the paper serial, the number printed on their paper passport. The rest can be left empty."
         >
-          <div className="grid grid-cols-2 gap-3">
-            {TEXT_FIELDS.map(({ name, label, type }) => (
-              <form.Field key={name} name={name}>
-                {(field) => {
-                  const message = field.state.meta.errors[0]?.message;
-                  return (
-                    <label className="block space-y-1">
-                      <span className="block text-sm font-medium">{label}</span>
-                      <Input
-                        type={type}
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          onEdit();
-                          field.handleChange(event.target.value);
-                        }}
-                        aria-invalid={message !== undefined}
-                        autoComplete="off"
-                      />
-                      {message === undefined ? null : (
-                        <span role="alert" className="block text-sm text-status-danger">
-                          {message}
-                        </span>
-                      )}
-                    </label>
-                  );
-                }}
-              </form.Field>
-            ))}
-          </div>
-          <form.Field name="holes">
-            {(field) => (
-              <fieldset className="space-y-1">
-                <legend className="text-sm font-medium">Holes</legend>
-                <div className="grid grid-cols-4 gap-2">
-                  {HolesSchema.options.map(({ value }) => {
-                    const chosen = field.state.value === String(value);
+          <form
+            noValidate
+            className="grid content-start gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void form.handleSubmit();
+            }}
+          >
+            <div className="grid grid-cols-2 gap-4">
+              {TEXT_FIELDS.map(({ name, label, type }) => (
+                <form.Field key={name} name={name}>
+                  {(field) => {
+                    const message = field.state.meta.errors[0]?.message;
                     return (
-                      <Button
-                        key={value}
-                        variant={chosen ? "default" : "outline"}
-                        className="px-1"
-                        aria-label={`${value} holes`}
-                        aria-pressed={chosen}
-                        onClick={() => field.handleChange(chosen ? "" : String(value))}
-                      >
-                        {value}
-                      </Button>
+                      <label className="block space-y-1">
+                        <span className="block text-sm font-medium">{label}</span>
+                        <Input
+                          type={type}
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(event) => {
+                            onEdit();
+                            field.handleChange(event.target.value);
+                          }}
+                          aria-invalid={message !== undefined}
+                          autoComplete="off"
+                        />
+                        {message === undefined ? null : (
+                          <span role="alert" className="block text-sm text-status-danger">
+                            {message}
+                          </span>
+                        )}
+                      </label>
                     );
-                  })}
-                </div>
-              </fieldset>
-            )}
-          </form.Field>
-          <form.Field name="caddieId">
-            {(field) => <GolfCaddieSelect caddies={caddies} value={field.state.value} onChange={field.handleChange} />}
-          </form.Field>
-        </form>
-      </div>
-      {problem}
-      <p className="text-sm text-muted-foreground">
-        A player and a paper serial are needed. The paper serial is the number printed on the paper passport. The rest
-        can be left empty.
-      </p>
-      <div className="flex justify-end gap-2 border-t pt-3">
-        <Button variant="ghost" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" form={formId} className="px-10" disabled={pending}>
-          Open passport
-        </Button>
+                  }}
+                </form.Field>
+              ))}
+            </div>
+            <form.Field name="holes">
+              {(field) => (
+                <fieldset className="space-y-1">
+                  <legend className="text-sm font-medium">Holes</legend>
+                  <div className="grid grid-cols-4 gap-2">
+                    {HolesSchema.options.map(({ value }) => {
+                      const chosen = field.state.value === String(value);
+                      return (
+                        <Button
+                          key={value}
+                          variant={chosen ? "default" : "outline"}
+                          className="px-1"
+                          aria-label={`${value} holes`}
+                          aria-pressed={chosen}
+                          onClick={() => field.handleChange(chosen ? "" : String(value))}
+                        >
+                          {value}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
+            </form.Field>
+            <form.Field name="caddieId">
+              {(field) => (
+                <GolfCaddieSelect caddies={caddies} value={field.state.value} onChange={field.handleChange} />
+              )}
+            </form.Field>
+            {problem}
+            <div className="space-y-2 border-t pt-4">
+              <Button type="submit" className="min-h-14 w-full text-lg font-semibold" disabled={pending}>
+                Open passport
+              </Button>
+              <Button variant="ghost" className="w-full" onClick={onClose}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </GolfGroup>
       </div>
     </div>
   );

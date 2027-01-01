@@ -37,7 +37,7 @@ function NameForm({ queue, onAdded, onClose }: NameFormProps) {
   return (
     <form
       noValidate
-      className="space-y-2"
+      className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -68,11 +68,11 @@ function NameForm({ queue, onAdded, onClose }: NameFormProps) {
         }}
       </form.Field>
       <Problem problem={queue.problem} actions={["customer.add"]} />
-      <div className="grid grid-cols-2 gap-2">
-        <Button type="submit" variant="outline" disabled={queue.isPending}>
+      <div className="space-y-2 border-t pt-4">
+        <Button type="submit" className="min-h-14 w-full text-lg font-semibold" disabled={queue.isPending}>
           Add customer
         </Button>
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="ghost" className="w-full" onClick={onClose}>
           Cancel new customer
         </Button>
       </div>

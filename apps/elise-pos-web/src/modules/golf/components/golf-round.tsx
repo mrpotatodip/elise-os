@@ -129,6 +129,8 @@ export function GolfRound(props: GolfRoundProps) {
     ? []
     : HolesSchema.options.map((option) => option.value).filter((each) => each > (holes ?? 9));
   const verb = holes === null ? "Set" : "Extend";
+  const moves = MOVES.filter((move) => mayMoveRound(state, move.state));
+  const movable = moves.length > 0 || mayMoveRound(state, "partial") || mayMoveRound(state, "cancelled");
   return (
     <div className="space-y-4">
       {extensions.length === 0 ? (
@@ -141,26 +143,25 @@ export function GolfRound(props: GolfRoundProps) {
             .join(", ")}
         </p>
       ) : (
-        <div className="space-y-2">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="text-sm font-medium">Holes</p>
-            <p className="font-semibold">{holes === null ? "Not set" : `${holes} holes`}</p>
-          </div>
-          <div className="flex gap-2">
+        <div className="space-y-1">
+          <p className="text-sm font-medium">Holes</p>
+          <div className="flex flex-wrap gap-2">
+            <p className="flex min-h-12 min-w-32 flex-1 items-center rounded-lg bg-muted px-3 font-semibold">
+              {holes === null ? "Not set" : `${holes} holes`}
+            </p>
             {extensions.map((each) => (
               <Button
                 key={each}
                 variant="outline"
-                className="flex-1 px-1"
+                className="min-w-28 whitespace-nowrap"
                 aria-label={`${verb} to ${each} holes`}
                 disabled={pending}
                 onClick={() => setExtending(each)}
               >
-                {each}
+                {verb} to {each}
               </Button>
             ))}
           </div>
-          <p className="text-sm text-muted-foreground">Tap for a longer round.</p>
         </div>
       )}
       {extending === null ? null : (
@@ -182,16 +183,6 @@ export function GolfRound(props: GolfRoundProps) {
           </div>
         </TouchDialog>
       )}
-      {MOVES.filter((move) => mayMoveRound(state, move.state)).map((move) => (
-        <Button
-          key={move.state}
-          className="w-full"
-          disabled={pending}
-          onClick={() => (move.state === "finished" ? setFinishing(true) : onMark({ state: move.state }))}
-        >
-          {move.label}
-        </Button>
-      ))}
       {finishing ? (
         <TouchDialog title="Finish this round?" onClose={() => setFinishing(false)}>
           <p>A finished round cannot be started again or made longer.</p>
@@ -211,7 +202,6 @@ export function GolfRound(props: GolfRoundProps) {
           </div>
         </TouchDialog>
       ) : null}
-      {mayMoveRound(state, "partial") ? <GolfPartialForm pending={pending} onMark={onMark} /> : null}
       {mayRateCaddie(state) ? (
         <div className="space-y-1">
           <Label htmlFor={ratingId}>Caddie rating</Label>
@@ -230,10 +220,25 @@ export function GolfRound(props: GolfRoundProps) {
           />
         </div>
       ) : null}
-      {mayMoveRound(state, "cancelled") ? (
-        <Button variant="outline" className="-mt-2 w-full" disabled={pending} onClick={() => setCancelling(true)}>
-          Cancel round
-        </Button>
+      {movable ? (
+        <div className="space-y-2 border-t pt-4">
+          {moves.map((move) => (
+            <Button
+              key={move.state}
+              className="min-h-14 w-full text-lg font-semibold"
+              disabled={pending}
+              onClick={() => (move.state === "finished" ? setFinishing(true) : onMark({ state: move.state }))}
+            >
+              {move.label}
+            </Button>
+          ))}
+          {mayMoveRound(state, "partial") ? <GolfPartialForm pending={pending} onMark={onMark} /> : null}
+          {mayMoveRound(state, "cancelled") ? (
+            <Button variant="ghost" className="w-full" disabled={pending} onClick={() => setCancelling(true)}>
+              Cancel round
+            </Button>
+          ) : null}
+        </div>
       ) : null}
       {cancelling ? (
         <TouchDialog title="Cancel this round?" onClose={() => setCancelling(false)}>

@@ -54,7 +54,7 @@ function LendForm({ pending, onLend }: Pick<GolfLockerKeyProps, "pending" | "onL
                   aria-describedby={message === undefined ? undefined : `${id}-error`}
                   autoComplete="off"
                 />
-                <Button type="submit" variant="outline" className="whitespace-nowrap" disabled={pending}>
+                <Button type="submit" variant="outline" className="w-28 shrink-0 whitespace-nowrap" disabled={pending}>
                   Give key
                 </Button>
               </span>

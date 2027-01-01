@@ -18,6 +18,17 @@ export const ROUND_STATE_WORDS = {
   cancelled: "Cancelled",
 } satisfies Record<RoundState, string>;
 
+// -----
+// What the front desk does next with a round.
+// -----
+export const ROUND_HELP_WORDS = {
+  checked_in: "Pick a caddie and check the holes, then start the round.",
+  started: "The player is on the course. Finish the round when they’re back.",
+  finished: "This round is over.",
+  partial: "This round ended early.",
+  cancelled: "This round was cancelled.",
+} satisfies Record<RoundState, string>;
+
 export const LOCKER_KEY_STATUS_WORDS = {
   out: "is out",
   returned: "was returned",

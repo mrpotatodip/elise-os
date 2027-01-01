@@ -15,6 +15,7 @@ In the first release:
 - Customers
 - Store holidays and tender types
 - Shifts, a daily summary, and refused and flagged actions
+- Help: short task guides for cashiers and managers
 
 Not in the first release: sales and discount reports, business days, tender batches, documents, store credit, house accounts, party relationships and email or SMS sending. Discounts, tax and documents wait on the accountant.
 
@@ -28,7 +29,7 @@ Not in the first release: sales and discount reports, business days, tender batc
 - A store picker shows the stores the staff role reaches. Catalogue, prices, customers, staff and roles are tenant-wide.
 - A module that is off for the tenant has no screens.
 - A superuser also has a Modules screen in a Platform group, which switches any tenant's modules (ADR 0038). Nobody else sees it.
-- The menu groups the platform core's and the POS's screens by task: Selling, Trading, People and Store. Each module above the POS has its own group below them, such as Golf (ADR 0036). A group with no screen to open is hidden.
+- The menu groups the platform core's and the POS's screens by task: Selling, Trading, People and Store. Each module above the POS has its own group below them, such as Golf (ADR 0036). A group with no screen to open is hidden. Help is in the core's menu for every user.
 - Money is shown in the tenant's currency and sent as integer minor units. Dates and times use the store's timezone.
 
 The design and style are the ts-elise-lab dashboard's (`apps/elise-frontend-web`: `DESIGN.md`, `DESIGN-SCREENS.md`, `src/components/ui`, `src/modules/shell`). There are no separate mockups. Slice 1 ports the tokens, the shell and the components its screens need, and later slices reuse them.
@@ -159,6 +160,15 @@ Needs: `POST /pos/imports`, with a preview mode.
 | Refused and flagged actions | List per store; resolve each with a note | `GET /pos/stores/:storeId/sync-actions`, `PATCH /pos/sync-actions/:commandId` | |
 
 Shifts are read-only. An open shift shows no expected cash, which keeps the count blind.
+
+### 4.9 Help
+
+| Screen | Does | Has | Needs |
+|---|---|---|---|
+| Help | The guides, in "For cashiers" and "For managers" | `GET /me` | |
+| Guide | One guide at its own address: who can do it, numbered steps, "If something goes wrong" | `GET /me` | |
+
+Any dashboard user reads every guide, with no permission. A POS guide is shown only when the POS module is on. The guides are typed data in the dashboard app, so a change to a screen changes its guide in the same pull request (#107).
 
 ## 5. Daily summary
 

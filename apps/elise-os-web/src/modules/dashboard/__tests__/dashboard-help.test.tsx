@@ -1,0 +1,46 @@
+import { cleanup, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { DashboardGuidePage } from "../components/dashboard-guide.tsx";
+import { DashboardHelp } from "../components/dashboard-help.tsx";
+import { type Answer, me, renderDashboard } from "./fake-dashboard.tsx";
+
+const answers = (modules: string[]) => new Map<string, Answer>([["/api/me", me({ modules })]]);
+
+afterEach(cleanup);
+
+describe("help", () => {
+  it("lists the guides for cashiers and managers", async () => {
+    renderDashboard(<DashboardHelp />, answers(["pos"]));
+
+    const sign = await screen.findByRole("link", { name: "Sign in with your staff PIN" });
+
+    expect(sign.getAttribute("href")).toBe("/dashboard/help/sign-in");
+    expect(screen.getByRole("region", { name: "For cashiers" }).contains(sign)).toBe(true);
+    const groups = screen.getByRole("link", { name: "Set up customer groups and group prices" });
+    expect(screen.getByRole("region", { name: "For managers" }).contains(groups)).toBe(true);
+  });
+
+  it("hides the POS guides when the POS is off", async () => {
+    renderDashboard(<DashboardHelp />, answers([]));
+
+    expect(await screen.findByText("No guides yet.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Sign in with your staff PIN" })).toBeNull();
+  });
+
+  it("opens a guide with who can do it and its steps", async () => {
+    renderDashboard(<DashboardGuidePage slug="sign-in" />, answers(["pos"]));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in with your staff PIN" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Who can do it" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Steps" })).toBeTruthy();
+    expect(screen.getByText("Tap “Sign in”.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "If something goes wrong" })).toBeTruthy();
+  });
+
+  it("does not open a POS guide when the POS is off", async () => {
+    renderDashboard(<DashboardGuidePage slug="sign-in" />, answers([]));
+
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+  });
+});

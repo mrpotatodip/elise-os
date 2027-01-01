@@ -3,6 +3,7 @@ import {
   Blocks,
   CalendarDays,
   ChartColumn,
+  CircleHelp,
   Clock,
   CreditCard,
   FileUp,
@@ -20,7 +21,7 @@ import type { DashboardModule, DashboardPath, DashboardScreen } from "#/lib/dash
 
 type OwnScreen = DashboardScreen & {
   readonly path: DashboardPath;
-  readonly group: "POS" | "People" | "Store" | "Platform";
+  readonly group: "POS" | "People" | "Store" | "Platform" | "Help";
   readonly module?: "pos";
 };
 
@@ -64,9 +65,10 @@ const SCREENS: readonly OwnScreen[] = [
   { path: "terminals", title: "Terminals", group: "Store", needs: ["terminal.manage"], icon: MonitorSmartphone },
   { path: "holidays", title: "Holidays", group: "Store", needs: [], icon: CalendarDays },
   { path: "modules", title: "Modules", group: "Platform", needs: [SUPERUSER], icon: Blocks },
+  { path: "help", title: "Help", group: "Help", needs: [], icon: CircleHelp },
 ];
 
-const CORE_GROUPS = ["People", "Store", "Platform"] as const;
+const CORE_GROUPS = ["People", "Store", "Platform", "Help"] as const;
 
 export type DashboardModules = Readonly<Record<string, { readonly dashboard?: DashboardModule }>>;
 

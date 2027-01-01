@@ -30,6 +30,7 @@ const POS_GROUPS = [
 const CORE_GROUPS = [
   ["People", ["customers", "staff", "roles"]],
   ["Store", ["terminals", "holidays"]],
+  ["Help", ["help"]],
 ];
 
 describe("the dashboard's menu", () => {
@@ -44,29 +45,34 @@ describe("the dashboard's menu", () => {
   it("puts each group under the section of what owns it", () => {
     const sections = dashboardMenu(EVERY_PERMISSION, ["pos", "golf"], WEB_MODULES).map((group) => group.section);
 
-    expect(sections).toEqual(["Core", "Core", "Plugins", "Plugins"]);
+    expect(sections).toEqual(["Core", "Core", "Core", "Plugins", "Plugins"]);
   });
 
   it.each([
     ["golf is off", EVERY_PERMISSION, ["pos"]],
     ["the staff member may open none of its screens", ["staff.manage", "price.manage"], ["pos", "golf"]],
   ])("has no Golf group when %s", (_, permissions, modules) => {
-    expect(menu(permissions, modules).map(([title]) => title)).toEqual(["People", "Store", "POS"]);
+    expect(menu(permissions, modules).map(([title]) => title)).toEqual(["People", "Store", "Help", "POS"]);
   });
 
   it.each([
-    ["no permission and no module", [], [], ["customers", "holidays"]],
+    ["no permission and no module", [], [], ["customers", "holidays", "help"]],
     [
       "no permission with POS on",
       [],
       ["pos"],
-      ["customers", "holidays", "catalogue", "price-lists", "tender-types", "refused-actions"],
+      ["customers", "holidays", "help", "catalogue", "price-lists", "tender-types", "refused-actions"],
     ],
-    ["staff.manage", ["staff.manage"], [], ["customers", "staff", "roles", "holidays"]],
-    ["terminal.manage", ["terminal.manage"], [], ["customers", "terminals", "holidays"]],
-    ["terminal.manage with golf on", ["terminal.manage"], ["golf"], ["customers", "terminals", "holidays", "outlets"]],
-    ["report.view with POS off", ["report.view"], [], ["customers", "holidays"]],
-    ["report.view with golf on", ["report.view"], ["golf"], ["customers", "holidays", "golf-report"]],
+    ["staff.manage", ["staff.manage"], [], ["customers", "staff", "roles", "holidays", "help"]],
+    ["terminal.manage", ["terminal.manage"], [], ["customers", "terminals", "holidays", "help"]],
+    [
+      "terminal.manage with golf on",
+      ["terminal.manage"],
+      ["golf"],
+      ["customers", "terminals", "holidays", "help", "outlets"],
+    ],
+    ["report.view with POS off", ["report.view"], [], ["customers", "holidays", "help"]],
+    ["report.view with golf on", ["report.view"], ["golf"], ["customers", "holidays", "help", "golf-report"]],
   ])("with %s shows only what that reaches", (_, permissions, modules, expected) => {
     expect(paths(permissions, modules)).toEqual(expected);
   });

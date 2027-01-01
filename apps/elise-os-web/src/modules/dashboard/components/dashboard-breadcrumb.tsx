@@ -14,7 +14,7 @@ export function DashboardBreadcrumb({ parent, to, date, current }: DashboardBrea
       <Link
         to={to}
         search={date === undefined ? {} : { date }}
-        className="font-medium underline-offset-4 hover:text-foreground hover:underline"
+        className="shrink-0 font-medium underline-offset-4 hover:text-foreground hover:underline"
       >
         {parent}
       </Link>

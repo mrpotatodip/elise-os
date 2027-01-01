@@ -54,7 +54,9 @@ describe("the bag drop at the caddie house", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Count the clubs: 1 to 99");
     await type("Clubs", "13");
     await press("Record bag");
-    await waitFor(() => expect(dropped()).toEqual([expect.stringMatching(/^Tag 1213 clubs · .+ · 10:00$/u)]));
+    await waitFor(() =>
+      expect(dropped()).toEqual([expect.stringMatching(/^Tag 12No passport13 clubs · .+ · 10:00Release$/u)]),
+    );
 
     await type("Bag tag", "12");
     await type("Clubs", "1");
@@ -64,7 +66,7 @@ describe("the bag drop at the caddie house", () => {
     await press("Record bag");
     await waitFor(() => expect(dropped()).toHaveLength(2));
     await type("Find bag by tag", "a-");
-    expect(dropped()).toEqual([expect.stringContaining("Tag A-71 club ·")]);
+    expect(dropped()).toEqual([expect.stringContaining("Tag A-7No passport1 club ·")]);
 
     connection(api.network, false);
     await waitFor(() => expect(api.received.filter((command) => command.type === "golf.drop_bag")).toHaveLength(2));

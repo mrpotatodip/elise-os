@@ -1,7 +1,8 @@
 import type { TerminalModule, TillOrder } from "#/modules/shared";
 
 import { GolfScreen } from "../components/golf-screen.tsx";
-import { golfTerminal, passportOf } from "./golf-terminal.ts";
+import { passportOf } from "./golf-passport-actions.ts";
+import { golfTerminal } from "./golf-terminal.ts";
 import { LOCKER_KEY_STATUS_WORDS, PASSPORT_WORDS, ROUND_STATE_WORDS } from "./golf-words.ts";
 
 // -----

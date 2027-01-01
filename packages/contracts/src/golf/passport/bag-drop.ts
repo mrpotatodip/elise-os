@@ -10,6 +10,11 @@ export const DropBagBodySchema = z.strictObject({
   clubs: z.int().min(1).max(99),
 });
 
+// -----
+// The clubs counted again when the bag leaves (ADR 0047).
+// -----
+export const ReleaseBagBodySchema = z.strictObject({ clubs: z.int().min(1).max(99) });
+
 export const BagDropSchema = z.object({
   id: z.uuid(),
   bagTag: z.string(),
@@ -24,3 +29,4 @@ export const BagDropSchema = z.object({
 
 export type DropBagBody = z.infer<typeof DropBagBodySchema>;
 export type BagDrop = z.infer<typeof BagDropSchema>;
+export type ReleaseBagBody = z.infer<typeof ReleaseBagBodySchema>;

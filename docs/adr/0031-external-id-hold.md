@@ -1,6 +1,6 @@
 # 0031: Holding an external ID, and setting it later
 
-**Status:** accepted, 2026-12-31. Built.
+**Status:** accepted, 2026-12-31. Built. ADR 0047 changes when a bag tag from a bag drop frees.
 
 ## Decision
 

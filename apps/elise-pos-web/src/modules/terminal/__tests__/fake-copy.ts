@@ -79,7 +79,7 @@ export const withPaidPassport = (copy: TerminalCopy): TerminalCopy => {
     caddies: [],
     members: [],
     bags: [],
-    passports: [{ ...passport, roundLines: [] }],
+    passports: [{ ...passport, roundLines: [], bag: "none" as const }],
     closedOrders: [paid],
     lostKeySkuId: null,
     feeSkuIds: [],
@@ -201,6 +201,7 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         round,
         lockerKey: null,
         roundLines: [],
+        bag: bagDropId ? ("held" as const) : ("none" as const),
       };
       const golf = {
         caddies: copy.golf?.caddies ?? [],
@@ -218,6 +219,11 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       if (copy.golf === null) return copy;
       const drop = { ...command.body, takenBy: staffId, takenAt: at, passportOrderId: null };
       return { ...copy, golf: { ...copy.golf, bags: [...copy.golf.bags, drop] } };
+    }
+    case "golf.release_bag": {
+      if (copy.golf === null) return copy;
+      const bags = copy.golf.bags.filter((bag) => bag.id !== command.bagDropId);
+      return { ...copy, golf: { ...copy.golf, bags } };
     }
     case "golf.set_caddie": {
       const { orderId, body } = command;

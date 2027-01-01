@@ -85,6 +85,7 @@ describe("revoking a terminal", () => {
       "PATCH /terminal/shifts/:shiftId",
       "POST /terminal/customers",
       "POST /terminal/golf/bags",
+      "POST /terminal/golf/bags/:bagDropId/release",
       "POST /terminal/golf/passports",
       "POST /terminal/golf/passports/:orderId/locker-keys",
       "POST /terminal/order-groups",

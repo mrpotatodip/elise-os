@@ -18,7 +18,15 @@ import {
   type TillView,
 } from "#/modules/shared";
 
-import { type BagDropAction, bagDropCommand, heldBags, registerBags } from "./golf-bag-actions.ts";
+import {
+  type BagDropAction,
+  bagDropCommand,
+  type BagReleaseAction,
+  bagReleaseCommand,
+  heldBags,
+  registerBags,
+} from "./golf-bag-actions.ts";
+import { bagState, tagHolder } from "./golf-bag-state.ts";
 import {
   type LockerKeyAction,
   type LockerKeyCommand,
@@ -30,10 +38,12 @@ import {
   type BagTagAction,
   bagTagCommand,
   closedPassportOrders,
+  golfPartOf,
   NO_PASSPORTS,
   nextPassport,
   type PassportAction,
   passportIn,
+  passportOf,
   queuedPassport,
   serialHolder,
   staysWhenClosed,
@@ -42,19 +52,13 @@ import {
 import { mayMarkRounds, type RoundAction, roundCommand, roundRefusal } from "./golf-round-actions.ts";
 import { feeLines, repeatedFeeQuestion } from "./golf-round-fees.ts";
 
-export type GolfAction = PassportAction | BagTagAction | LockerKeyAction | RoundAction | BagDropAction;
-
-// -----
-// `heldKey` is the locker key that blocks payment: this order's, or one of an
-// order it is linked to.
-// -----
-export type GolfOrderPart = { readonly passport: TillPassport | null; readonly heldKey: LockerKey | null };
-
-const golfPartOf = ({ parts }: TillOrder) =>
-  // SAFETY: only golf writes an order's part under its name, always a `GolfOrderPart`.
-  parts["golf"] as GolfOrderPart | undefined;
-
-export const passportOf = (order: TillOrder) => golfPartOf(order)?.passport ?? null;
+export type GolfAction =
+  | PassportAction
+  | BagTagAction
+  | LockerKeyAction
+  | RoundAction
+  | BagDropAction
+  | BagReleaseAction;
 
 const PassportCountSchema = z.object({ date: z.string(), count: z.int().nonnegative() });
 
@@ -70,6 +74,7 @@ const ACTIONS = {
   "key.return": true,
   "key.lose": true,
   "bag.drop": true,
+  "bag.release": true,
 } satisfies Record<GolfAction["type"], true>;
 
 const isGolfAction = (action: ModuleAction): action is GolfAction => Object.hasOwn(ACTIONS, action.type);
@@ -87,6 +92,13 @@ const drafted = <Sent extends { readonly label: string; readonly type: string }>
   command,
 });
 
+const tagRefusal = (holder: TillOrder) => {
+  const passport = passportOf(holder);
+  return passport === null
+    ? `Order ${holder.number} already has this external ID`
+    : `Passport ${passport.number} already has this bag tag`;
+};
+
 const openPassport = (context: DraftContext, action: Extract<PassportAction, { type: "passport.open" }>) => {
   const { copy, view, kept, terminalCode, at, orderNumber } = context;
   const passports = view.orders.flatMap((order) => passportOf(order) ?? []);
@@ -95,7 +107,8 @@ const openPassport = (context: DraftContext, action: Extract<PassportAction, { t
   if (action.bagDropId !== null) {
     const drop = registerBags(view.parts).find((bag) => bag.id === action.bagDropId);
     if (drop?.passportOrderId !== null) throw new TillRefusal("That bag is not waiting for a passport");
-    context.externalId(drop.bagTag, action.orderId);
+    const other = tagHolder(view.orders, drop.bagTag);
+    if (other !== null) throw new TillRefusal(tagRefusal(other));
   }
   const next = nextPassport(copy, PassportCountSchema.parse(kept), terminalCode, at);
   const { type: _type, orderId, ...details } = action;
@@ -168,28 +181,23 @@ const markRound = (context: DraftContext, action: RoundAction) => {
 };
 
 // -----
-// A tag is taken while another bag has it, or an open order or a passport whose
-// round has not ended.
+// A tag is taken while another bag has it, or an order that still holds it.
 // -----
 const dropBag = (context: DraftContext, action: BagDropAction) => {
   const wanted = action.bagTag.toLowerCase();
   if (registerBags(context.view.parts).some((bag) => bag.bagTag.toLowerCase() === wanted)) {
     throw new TillRefusal("Another bag has this tag");
   }
-  const holder = context.view.orders.find((order) => {
-    const passport = passportOf(order);
-    const holds = !order.closed || (passport !== null && !isRoundOver(passport.state));
-    return holds && order.externalId?.toLowerCase() === wanted;
-  });
-  if (holder !== undefined) {
-    const passport = passportOf(holder);
-    throw new TillRefusal(
-      passport === null
-        ? `Order ${holder.number} already has this external ID`
-        : `Passport ${passport.number} already has this bag tag`,
-    );
-  }
+  const holder = tagHolder(context.view.orders, action.bagTag);
+  if (holder !== null) throw new TillRefusal(tagRefusal(holder));
   return bagDropCommand(action, context.newId());
+};
+
+const releaseBag = ({ view }: DraftContext, action: BagReleaseAction) => {
+  const drop = registerBags(view.parts).find((bag) => bag.id === action.bagDropId);
+  if (drop === undefined) throw new TillRefusal("That bag is already released");
+  if (bagState(view.orders, drop).owes) throw new TillRefusal("This bag's player has not paid");
+  return bagReleaseCommand(action, drop.bagTag);
 };
 
 const draft = (context: DraftContext, action: ModuleAction): Drafted | null => {
@@ -213,6 +221,8 @@ const draft = (context: DraftContext, action: ModuleAction): Drafted | null => {
       return lockerKey(context, action);
     case "bag.drop":
       return dropBag(context, action);
+    case "bag.release":
+      return releaseBag(context, action);
   }
 };
 
@@ -252,6 +262,22 @@ const voidRoundLines = (view: TillView, orderId: string): TillView => {
   return { ...view, orders };
 };
 
+// -----
+// The bag leaves the list, and its passport's order gives the tag back: an open
+// one drops it, as the server does.
+// -----
+const releasedBag = (view: TillView, bagDropId: string): TillView => {
+  const bags = registerBags(view.parts);
+  const drop = bags.find((bag) => bag.id === bagDropId);
+  if (drop === undefined) return view;
+  const { orderId } = bagState(view.orders, drop);
+  const golf = { bags: bags.filter((bag) => bag.id !== bagDropId) };
+  const without = { ...view, parts: { ...view.parts, golf } };
+  if (orderId === null) return without;
+  const marked = onPart(without, orderId, () => ({ bag: "released" }));
+  return onOrder(marked, orderId, (order) => (order.closed ? order : { ...order, externalId: null }));
+};
+
 const apply = ({ copy, sell }: ApplyContext, view: TillView, command: QueuedCommand): TillView => {
   if (!isGolfCommand(command)) return view;
   switch (command.type) {
@@ -260,6 +286,8 @@ const apply = ({ copy, sell }: ApplyContext, view: TillView, command: QueuedComm
       const golf = { bags: [...registerBags(view.parts), drop] };
       return { ...view, parts: { ...view.parts, golf } };
     }
+    case "golf.release_bag":
+      return releasedBag(view, command.bagDropId);
     case "golf.open_passport": {
       const { id, number, playerId: customerId, bagDropId } = command.body;
       const bags = registerBags(view.parts);
@@ -371,6 +399,8 @@ export const golfTerminal = {
   words: {
     BAG_TAG_TAKEN: "another passport already had this bag tag",
     BAG_DROP_TAG_TAKEN: "another bag already had this tag",
+    BAG_UNPAID: "the bag's player had not paid",
+    BAG_RELEASED: "the bag was already released",
     PAPER_SERIAL_TAKEN: "another passport already had this paper serial",
     PASSPORT_NUMBER_TAKEN: "another passport already had this number",
     CADDIE_NOT_ACTIVE: "the caddie was no longer active",

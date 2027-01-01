@@ -18,8 +18,9 @@ The paper passport stays. Staff type its pre-printed serial into the system, and
 - **Paper serial:** required, unique in the tenant. An offline duplicate is refused at sync.
 - **Opening** needs a player (a name is enough), the paper serial, and a dropped bag or "No bag". Cart number, locker key, caddie and tee time are optional.
 - **Finding the player** is by name or member number, offline. The terminal copy holds each active membership as a party and a number only.
-- **Bag tag:** the order's external ID, taken from the bag drop the passport is opened from, or typed later on the order. It stays taken while the order is open or the round has not ended. A refusal names the passport that holds it, so staff can end a forgotten round.
+- **Bag tag:** the order's external ID, taken from the bag drop the passport is opened from, or typed later on the order. A dropped bag's tag stays taken until the bag is released; a typed one, while the order is open or the round has not ended. A refusal names the passport that holds it, so staff can end a forgotten round.
 - **Bag drop:** the caddie house records a bag tag and a club count before any passport exists, on its own view of golf's screen, offline too (ADR 0046).
+- **Bag release:** after play the caddie house finds the bag by tag, sees whether the player has paid, counts the clubs again and releases it. It is refused while anything is unpaid (ADR 0047).
 
 ## Round
 

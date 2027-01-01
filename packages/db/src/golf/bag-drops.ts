@@ -48,6 +48,36 @@ export async function takeBagDrop(tx: Tx, tenantId: Id<"Tenant">, id: string, or
   return taken.length > 0;
 }
 
+export type BagRelease = { readonly releasedAt: Date; readonly releasedBy: string; readonly releasedClubs: number };
+
+// -----
+// A released bag is left alone. The passport is the one whose bag it turned out
+// to be, or null for a bag with none.
+// -----
+export async function releaseBagDrop(
+  tx: Tx,
+  tenantId: Id<"Tenant">,
+  id: string,
+  release: BagRelease & { readonly passportOrderId: string | null },
+): Promise<void> {
+  await tx
+    .update(golfBagDrops)
+    .set(release)
+    .where(and(eq(golfBagDrops.tenantId, tenantId), eq(golfBagDrops.id, id), isNull(golfBagDrops.releasedAt)));
+}
+
+// -----
+// The tags of the bags not yet released, at any store of the tenant. It runs as
+// elise_platform, so it names the tenant.
+// -----
+export function listUnreleasedBagTags(tx: Tx, tenantId: Id<"Tenant">) {
+  return tx
+    .select({ bagTag: golfBagDrops.bagTag })
+    .from(golfBagDrops)
+    .where(and(eq(golfBagDrops.tenantId, tenantId), isNull(golfBagDrops.releasedAt)))
+    .orderBy(asc(golfBagDrops.bagTag));
+}
+
 // -----
 // The bags of a store that are not released, the longest waiting first.
 // -----

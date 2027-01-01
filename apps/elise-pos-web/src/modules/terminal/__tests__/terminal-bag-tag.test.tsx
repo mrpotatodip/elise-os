@@ -128,7 +128,7 @@ describe("the bag tag at the register", () => {
     expect(screen.getByRole("button", { name: "No bag" })).toBeDefined();
     expect(screen.queryByRole("button", { name: "Tag BT-12" })).toBeNull();
     await press("Bag drop");
-    expect(screen.getByRole("list", { name: "Dropped bags" }).textContent).toContain("With a passport");
+    expect(screen.getByRole("list", { name: "Dropped bags" }).textContent).toContain("Tag BT-12Paid");
 
     connection(api.network, false);
     await waitFor(() => expect(api.received.map((command) => command.type)).toContain("golf.open_passport"));

@@ -1,4 +1,5 @@
 export * from "./bag-drop-svc";
+export * from "./bag-release-svc";
 export * from "./bag-tag-svc";
 export * from "./caddie-svc";
 export * from "./charge-type-svc";

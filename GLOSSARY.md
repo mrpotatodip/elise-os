@@ -128,7 +128,7 @@ A number issued outside the system that staff type on an order, such as a tag ha
 _Avoid_: reference, order number
 
 **Bag tag**:
-The external ID of a passport: the number the master caddie gives the player's bag. Taken until the passport is closed and its round has ended.
+The external ID of a passport: the number the master caddie gives the player's bag. A tag from a bag drop is taken until the bag is released; a typed one, until the passport is closed and its round has ended.
 _Avoid_: tag number, locker key
 
 **Bag drop**:
@@ -136,7 +136,11 @@ The record the caddie house makes when a player's bag arrives, before any passpo
 _Avoid_: bag check, check-in
 
 **Club count**:
-The number of clubs in a bag, counted at the bag drop.
+The number of clubs in a bag, counted at the bag drop and again at the bag release.
+
+**Bag release**:
+The caddie house handing a bag back once its player has paid: the clubs counted again, who did it and when (ADR 0047).
+_Avoid_: check-out, bag claim
 
 **Order group**:
 A named set of orders, such as a table, a golf flight or an event, with an optional organiser, that can be paid together and listed on one statement.

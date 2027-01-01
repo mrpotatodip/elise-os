@@ -8,6 +8,7 @@ import { staffAccess } from "../modules.ts";
 import {
   accessRoles,
   auditLog,
+  golfBagDrops,
   golfLockerKeys,
   golfPassports,
   golfRounds,
@@ -248,23 +249,31 @@ describe("switchModuleOff", () => {
     const refused = "Cannot switch golf off: finish this first: ";
     await expect(off()).rejects.toThrow(
       new Error(
-        `${refused}open passport 270114-FD1-001; round of passport 270114-FD1-001 has not ended; locker key 12 is out`,
+        `${refused}open passport 270114-FD1-001; round of passport 270114-FD1-001 has not ended; locker key 12 is out; bag 7 is not released`,
       ),
     );
 
     await test.db.update(posOrders).set({ status: "paid" }).where(eq(posOrders.tenantId, tenantId));
     await test.db.update(golfRounds).set({ state: "started" }).where(eq(golfRounds.tenantId, tenantId));
     await expect(off()).rejects.toThrow(
-      new Error(`${refused}round of passport 270114-FD1-001 has not ended; locker key 12 is out`),
+      new Error(
+        `${refused}round of passport 270114-FD1-001 has not ended; locker key 12 is out; bag 7 is not released`,
+      ),
     );
 
     await test.db.update(golfRounds).set({ state: "finished" }).where(eq(golfRounds.tenantId, tenantId));
-    await expect(off()).rejects.toThrow(new Error(`${refused}locker key 12 is out`));
+    await expect(off()).rejects.toThrow(new Error(`${refused}locker key 12 is out; bag 7 is not released`));
 
     await test.db
       .update(golfLockerKeys)
       .set({ status: "returned", closedBy: staffId, closedAt: new Date("2027-01-14T05:00:00Z") })
       .where(eq(golfLockerKeys.tenantId, tenantId));
+    await expect(off()).rejects.toThrow(new Error(`${refused}bag 7 is not released`));
+
+    await test.db
+      .update(golfBagDrops)
+      .set({ releasedBy: staffId, releasedClubs: 14, releasedAt: new Date("2027-01-14T06:00:00Z") })
+      .where(eq(golfBagDrops.tenantId, tenantId));
     await off();
     expect(await test.db.select().from(golfPassports).where(eq(golfPassports.tenantId, tenantId))).toHaveLength(1);
     expect(await test.db.select().from(golfRounds).where(eq(golfRounds.tenantId, tenantId))).toHaveLength(1);

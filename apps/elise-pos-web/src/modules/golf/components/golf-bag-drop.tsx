@@ -1,3 +1,4 @@
+import type { BagDrop } from "@repo/contracts";
 import { useForm } from "@tanstack/react-form";
 import { useId, useState } from "react";
 
@@ -9,20 +10,35 @@ import { SearchInput } from "#/components/ui/search-input";
 import type { ScreenProps } from "#/modules/shared";
 
 import { BagDropFormSchema } from "../schemas/golf-bag-drop-form.ts";
-import { type BagDropAction, registerBags } from "../utils/golf-bag-actions.ts";
+import { type BagDropAction, type BagReleaseAction, registerBags } from "../utils/golf-bag-actions.ts";
+import { bagState } from "../utils/golf-bag-state.ts";
+import { GolfBagRow } from "./golf-bag-row.tsx";
 
 const FIELDS = [
   { name: "bagTag", label: "Bag tag", inputMode: "text" },
   { name: "clubs", label: "Clubs", inputMode: "numeric" },
 ] as const;
 
+const statusOf = (orders: ScreenProps["orders"], bag: BagDrop) => {
+  const { orderId, owes } = bagState(orders, bag);
+  if (owes) return "Not paid";
+  return orderId === null ? "No passport" : "Paid";
+};
+
 // -----
 // The first thing on arrival: the caddie house counts the clubs and gives a tag,
-// before any passport exists (ADR 0046).
+// before any passport exists (ADR 0046). After play it counts them again and
+// releases the bag of a player who has paid (ADR 0047).
 // -----
-export function GolfBagDrop({ copy, parts, queue }: Pick<ScreenProps, "copy" | "parts" | "queue">) {
+export function GolfBagDrop({ copy, orders, parts, queue }: Pick<ScreenProps, "copy" | "orders" | "parts" | "queue">) {
   const [search, setSearch] = useState("");
+  const [released, setReleased] = useState("");
   const id = useId();
+  const release = ({ id: bagDropId, bagTag, clubs }: BagDrop, counted: number) => {
+    const action: BagReleaseAction = { type: "bag.release", bagDropId, clubs: counted };
+    const differs = counted === clubs ? "" : ` The bag drop counted ${clubs}.`;
+    queue.mutate(action, () => setReleased(`Tag ${bagTag} released. Clubs counted: ${counted}.${differs}`));
+  };
   const bags = registerBags(parts);
   const form = useForm({
     defaultValues: { bagTag: "", clubs: "" },
@@ -45,6 +61,12 @@ export function GolfBagDrop({ copy, parts, queue }: Pick<ScreenProps, "copy" | "
     <div className="grid gap-6 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <section aria-label="Bags" className="flex min-h-0 flex-col gap-3">
         <SearchInput aria-label="Find bag by tag" placeholder="Bag tag" value={search} onValueChange={setSearch} />
+        {released === "" ? null : (
+          <p role="status" className="text-sm font-medium">
+            {released}
+          </p>
+        )}
+        <Problem problem={queue.problem} actions={["bag.release"]} />
         {found.length === 0 ? (
           <Empty className="flex-1">
             {wanted === "" ? "No bags dropped yet." : `No bag matches “${search.trim()}”.`}
@@ -52,17 +74,19 @@ export function GolfBagDrop({ copy, parts, queue }: Pick<ScreenProps, "copy" | "
         ) : (
           <ul aria-label="Dropped bags" className="min-h-0 flex-1 space-y-3 overflow-y-auto">
             {found.map((bag) => (
-              <li key={bag.id} className="flex items-center gap-4 rounded-xl border bg-card p-4 shadow-control">
-                <span className="min-w-0 flex-1 text-lg font-semibold break-words tabular-nums">Tag {bag.bagTag}</span>
-                <span className="text-sm text-muted-foreground tabular-nums">
-                  {[
-                    `${bag.clubs} ${bag.clubs === 1 ? "club" : "clubs"}`,
-                    takenBy(bag.takenBy),
-                    time.format(new Date(bag.takenAt)),
-                    ...(bag.passportOrderId === null ? [] : ["With a passport"]),
-                  ].join(" · ")}
-                </span>
-              </li>
+              <GolfBagRow
+                key={bag.id}
+                bagTag={bag.bagTag}
+                clubs={bag.clubs}
+                taken={`${takenBy(bag.takenBy)} · ${time.format(new Date(bag.takenAt))}`}
+                status={statusOf(orders, bag)}
+                pending={queue.isPending}
+                onEdit={() => {
+                  queue.clearProblem();
+                  setReleased("");
+                }}
+                onRelease={(counted) => release(bag, counted)}
+              />
             ))}
           </ul>
         )}

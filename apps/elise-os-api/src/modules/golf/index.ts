@@ -16,6 +16,7 @@ import {
   listSkuChargeTypesAPI,
   openPassportAPI,
   readDailyReportAPI,
+  releaseBagAPI,
   setBagTagAPI,
   setCaddieAPI,
   setCartAPI,
@@ -32,6 +33,7 @@ import type { AppEnv } from "#/types/app-env";
 // -----
 const app = new Hono<AppEnv>();
 app.route("/", dropBagAPI);
+app.route("/", releaseBagAPI);
 app.route("/", openPassportAPI);
 app.route("/", detailPassportAPI);
 app.route("/", setBagTagAPI);

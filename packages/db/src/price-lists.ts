@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, or } from "drizzle-orm";
 
 import { PRICE_DAYS } from "@repo/pos";
 
@@ -7,11 +7,21 @@ import type { PriceList } from "@repo/pos";
 
 import type { Tx } from "./database.ts";
 import { toPriceList } from "./price-data.ts";
-import { partyCustomerGroups, posChannels, posPriceLists, posPriceRows, posProducts, posSkus } from "./schema/index.ts";
+import {
+  partyCustomerGroups,
+  posChannels,
+  posPriceLists,
+  posPriceRows,
+  posProducts,
+  posSkus,
+  posTenderTypes,
+} from "./schema/index.ts";
+import { insertTenderType } from "./tender-types.ts";
 
 export type PosSetup = {
   readonly standardPriceListId: Id<"PriceList">;
   readonly counterChannelId: Id<"Channel">;
+  readonly cashTenderTypeId: Id<"TenderType">;
 };
 
 // -----
@@ -39,6 +49,28 @@ export async function insertPosSetup(tx: Tx, tenantId: Id<"Tenant">, setup: PosS
     .where(and(eq(posChannels.tenantId, tenantId), eq(posChannels.key, "counter")));
   if (counter.length === 0) {
     await tx.insert(posChannels).values({ tenantId, id: setup.counterChannelId, key: "counter", name: "Counter" });
+  }
+  // -----
+  // Without a cash tender the register cannot take a payment. A tender the
+  // tenant already keeps under the key is left as it is.
+  // -----
+  const cash = await tx
+    .select({ id: posTenderTypes.id })
+    .from(posTenderTypes)
+    .where(
+      and(eq(posTenderTypes.tenantId, tenantId), or(eq(posTenderTypes.kind, "cash"), eq(posTenderTypes.key, "cash"))),
+    );
+  if (cash.length === 0) {
+    await insertTenderType(tx, tenantId, {
+      id: setup.cashTenderTypeId,
+      key: "cash",
+      name: "Cash",
+      kind: "cash",
+      opensDrawer: true,
+      needsReference: false,
+      givesChange: true,
+      takesTips: true,
+    });
   }
 }
 

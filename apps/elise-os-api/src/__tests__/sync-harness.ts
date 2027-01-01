@@ -22,11 +22,17 @@ const CreatedSchema = z.object({ data: z.object({ id: z.uuid() }) });
 const OrderAnswerSchema = z.object({ data: OrderSchema });
 const ResultsSchema = z.object({ data: SyncAnswerSchema });
 const ListsSchema = z.object({ data: z.array(z.looseObject({ id: z.uuid(), standard: z.boolean() })) });
-const RowsSchema = z.object({ data: TenderTypeSchema });
+const TendersSchema = z.object({ data: z.array(TenderTypeSchema) });
 
 export const AT = new Date(NOW).toISOString();
 
-const CASH = { kind: "cash", opensDrawer: true, needsReference: false, givesChange: true, takesTips: true };
+// -----
+// The cash tender every new tenant with the POS starts with.
+// -----
+export const seededCash = async (manager: Manager) => {
+  const tenders = TendersSchema.parse((await manager.call("GET", "/pos/tender-types")).body).data;
+  return z.uuid().parse(tenders.find((tender) => tender.key === "cash")?.id);
+};
 
 export const make = async (manager: Manager, path: string, body: Body) => {
   const answer = await manager.call("POST", path, body);
@@ -53,8 +59,7 @@ export const newBusiness = async (test: TestApp, name: string, modules?: ModuleN
     price: 1000,
     effectiveFrom: "2026-01-01",
   });
-  const tender = await manager.call("POST", "/pos/tender-types", { key: "cash", name: "Cash", ...CASH });
-  const cash = RowsSchema.parse(tender.body).data.id;
+  const cash = await seededCash(manager);
   return { tenant, manager, cashier, skuId, taxClassId, listId, priceRowId, cash };
 };
 

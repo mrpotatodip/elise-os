@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { openTestApp, type TestApp } from "./harness.ts";
+import { seededCash } from "./sync-harness.ts";
 import {
   addStaff,
   addStore,
@@ -237,13 +238,9 @@ describe("what a terminal needs to take payment offline", () => {
     const shop = await openShop();
     const goods = await stock(shop, "cap");
     const headers = await signedInCashier(shop);
-    expect((await copyOf(shop.till)).tenderTypes).toEqual([]);
-    const cash = { key: "cash", name: "Cash", kind: "cash", opensDrawer: true, needsReference: false };
-    const tenderTypeId = await make(shop.manager, "/pos/tender-types", {
-      ...cash,
-      givesChange: true,
-      takesTips: false,
-    });
+    const card = { key: "card", name: "Card", kind: "card", opensDrawer: false, needsReference: true };
+    const cardId = await make(shop.manager, "/pos/tender-types", { ...card, givesChange: false, takesTips: false });
+    const tenderTypeId = await seededCash(shop.manager);
     await post("/terminal/shifts", { id: test.deps.newId<"Shift">(), openingFloat: 0 }, headers);
     const part = await openOrder(headers, "T1-00001");
     const unpaid = await openOrder(headers, "T1-00002");
@@ -254,7 +251,11 @@ describe("what a terminal needs to take payment offline", () => {
     await post("/terminal/payments", payment, headers);
 
     const copy = await copyOf(shop.till);
-    expect(copy.tenderTypes).toEqual([{ id: tenderTypeId, ...cash, givesChange: true, takesTips: false }]);
+    const cash = { key: "cash", name: "Cash", kind: "cash", opensDrawer: true, needsReference: false };
+    expect(copy.tenderTypes).toEqual([
+      { id: cardId, ...card, givesChange: false, takesTips: false },
+      { id: tenderTypeId, ...cash, givesChange: true, takesTips: true },
+    ]);
     expect(copy.openOrders.map(({ id, total, paid }) => ({ id, total, paid }))).toEqual([
       { id: part, total: 30000, paid: 10000 },
       { id: unpaid, total: 0, paid: 0 },

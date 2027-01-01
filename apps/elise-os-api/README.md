@@ -53,6 +53,11 @@ Give `--module` once for each module, or not at all for a tenant with only the p
 
 A manager email that already has a login gets the new tenant on that login, and its password stays.
 
+With `pos`, the tenant starts with a `Cash` tender type that opens the drawer, gives change and takes tips. A tenant made before this has none. To add it:
+
+1. Run `switch-module on --tenant <id> --module pos --role Manager` (see below). It gives the role every `pos` permission it lacks, including `tender.manage`.
+2. Sign in to the dashboard with that role and add a cash tender type under **Tender types**.
+
 ## Switching a module on
 
 `PLATFORM_DATABASE_URL` comes from the environment. `--tenant` is the ID that `create-tenant` printed.

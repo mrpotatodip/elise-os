@@ -13,7 +13,11 @@ export const newTenant = (serial: number) => ({
     dayCutoff: parseLocalTime(240),
   },
   modules: [],
-  pos: { standardPriceListId: idFor<"PriceList">(serial, 6), counterChannelId: idFor<"Channel">(serial, 7) },
+  pos: {
+    standardPriceListId: idFor<"PriceList">(serial, 6),
+    counterChannelId: idFor<"Channel">(serial, 7),
+    cashTenderTypeId: idFor<"TenderType">(serial, 9),
+  },
   manager: {
     partyId: idFor<"Staff">(serial, 2),
     name: "Ana Reyes",

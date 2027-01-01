@@ -16,6 +16,7 @@ import {
   tenantStoreHolidays,
   tenantStores,
 } from "../schema/index.ts";
+import { listTenderTypes } from "../tender-types.ts";
 import { withStaffTenant, withTenant } from "../with-tenant.ts";
 import { newTenant } from "./new-tenant.ts";
 import { idFor } from "./seed.ts";
@@ -95,6 +96,26 @@ describe("createTenant", () => {
       tx.select({ module: tenantModules.module }).from(tenantModules),
     );
     expect(modules).toEqual([{ module: "pos" }]);
+  });
+
+  it("gives a tenant with the POS a cash tender that opens the drawer and gives change", async () => {
+    const { tenantId, pos } = newTenant(13);
+    await createTenant(test.db, { ...newTenant(13), modules: ["pos"] });
+    const tenders = await withTenant(test.db, { tenantId, storeIds: null, staffId: null, terminalId: null }, (tx) =>
+      listTenderTypes(tx, tenantId),
+    );
+    expect(tenders).toEqual([
+      {
+        id: pos.cashTenderTypeId,
+        key: "cash",
+        name: "Cash",
+        kind: "cash",
+        opensDrawer: true,
+        needsReference: false,
+        givesChange: true,
+        takesTips: true,
+      },
+    ]);
   });
 
   it("sets up and grants only the modules it turns on, including an injected one", async () => {

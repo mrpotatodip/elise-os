@@ -1,4 +1,5 @@
 import { Card } from "#/components/ui/card";
+import { cn } from "#/lib/cn";
 
 import { useDashboardMe } from "../hooks/use-dashboard.ts";
 import { dashboardGuides } from "../utils/dashboard-guides.ts";
@@ -26,8 +27,8 @@ export function DashboardGuidePage({ slug }: DashboardGuidePageProps) {
             <p>{guide.who}</p>
           </section>
           <section className="grid gap-2">
-            <h2 className="text-base font-semibold">Steps</h2>
-            <ol className="grid list-decimal gap-2 pl-5">
+            <h2 className="text-base font-semibold">{guide.limits ? "Not yet" : "Steps"}</h2>
+            <ol className={cn("grid gap-2 pl-5", guide.limits ? "list-disc" : "list-decimal")}>
               {guide.steps.map((step) => (
                 <li key={step}>{step}</li>
               ))}
@@ -41,17 +42,19 @@ export function DashboardGuidePage({ slug }: DashboardGuidePageProps) {
               ))}
             </section>
           )}
-          <section className="grid gap-2">
-            <h2 className="text-base font-semibold">If something goes wrong</h2>
-            <dl className="grid gap-3">
-              {guide.problems.map(({ problem, fix }) => (
-                <div key={problem}>
-                  <dt className="font-medium">{problem}</dt>
-                  <dd className="text-muted-foreground">{fix}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          {guide.problems.length === 0 ? null : (
+            <section className="grid gap-2">
+              <h2 className="text-base font-semibold">If something goes wrong</h2>
+              <dl className="grid gap-3">
+                {guide.problems.map(({ problem, fix }) => (
+                  <div key={problem}>
+                    <dt className="font-medium">{problem}</dt>
+                    <dd className="text-muted-foreground">{fix}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
         </article>
       </Card>
     </>

@@ -11,6 +11,10 @@ export type DashboardGuide = {
   // -----
   readonly module?: "pos";
   readonly who: string;
+  // -----
+  // The steps are a list of what is missing, with no order to follow.
+  // -----
+  readonly limits?: true;
   readonly steps: readonly string[];
   readonly example?: readonly string[];
   readonly problems: readonly { readonly problem: string; readonly fix: string }[];
@@ -51,6 +55,157 @@ const GUIDES: readonly DashboardGuide[] = [
       { problem: "There is no internet.", fix: "Sign in as usual. Your staff PIN works offline." },
       { problem: "Another person’s name is on the screen.", fix: "Tap “I’m someone else”." },
     ],
+  },
+  {
+    slug: "open-shift",
+    title: "Open a shift with a float",
+    audience: "cashiers",
+    module: "pos",
+    who: "Any signed-in staff member, when no shift is open on the terminal.",
+    steps: [
+      "Sign in. The “Open shift” screen shows.",
+      "Count the cash in the drawer.",
+      "Type that amount under “Opening float”.",
+      "Tap “Open shift”.",
+    ],
+    problems: [
+      { problem: "The orders show instead.", fix: "A shift is already open. Close it before you open another." },
+    ],
+  },
+  {
+    slug: "start-order",
+    title: "Start a walk-in or customer order",
+    audience: "cashiers",
+    module: "pos",
+    who: "Any signed-in staff member, while a shift is open.",
+    steps: [
+      "Pick the customer before you add items. The price can depend on who the customer is.",
+      "For a walk-in, tap “New order”.",
+      "For a customer, tap “Order for customer”, choose them under “Customer” and tap “Open order”.",
+      "To give the order a number of your own, such as a table tag, type it under “External ID” before you tap “Open order”.",
+      "Tap each item to add it.",
+    ],
+    problems: [
+      {
+        problem: "You added items to a walk-in order that belongs to a customer.",
+        fix: "Start an order for the customer. On the walk-in order, tap “Move”, pick each item and move it to the new order.",
+      },
+      {
+        problem: "You added a wrong item.",
+        fix: "Tap “Void” on its line and give a reason. This cannot be undone, and an order with a payment cannot be voided.",
+      },
+      { problem: "You cannot find an order.", fix: "Type its number or the customer’s name under “Find order”." },
+    ],
+  },
+  {
+    slug: "add-customer",
+    title: "Add a new customer by name",
+    audience: "cashiers",
+    module: "pos",
+    who: "Any signed-in staff member, while a shift is open.",
+    steps: [
+      "Tap “Order for customer”.",
+      "Tap “New customer”.",
+      "Type the “Customer name” and tap “Add customer”.",
+      "Check that the new name is under “Customer”, then tap “Open order”.",
+    ],
+    problems: [
+      { problem: "The customer may already be listed.", fix: "Search for the name under “Customer” first." },
+      {
+        problem: "The customer needs another group or more details.",
+        fix: "Ask a manager to change them under “Customers” in the dashboard.",
+      },
+    ],
+  },
+  {
+    slug: "take-cash",
+    title: "Take cash and give change",
+    audience: "cashiers",
+    module: "pos",
+    who: "Any signed-in staff member, while a shift is open.",
+    steps: [
+      "Tap the order.",
+      "Tap “Pay”.",
+      "If there is more than one way to pay, check that cash is picked.",
+      "Enter the money you were given under “Cash received”, or tap a suggested amount.",
+      "Tap “Record payment”.",
+      "Give the amount shown under “Change”, then tap “Done”.",
+    ],
+    problems: [
+      {
+        problem: "“Record payment” cannot be tapped.",
+        fix: "The amount is empty or less than the total. The screen says how much it is short by.",
+      },
+      {
+        problem: "The screen says there is no tender type.",
+        fix: "Ask a manager to add one under “Tender types” in the dashboard.",
+      },
+    ],
+  },
+  {
+    slug: "close-shift",
+    title: "Close your shift",
+    audience: "cashiers",
+    module: "pos",
+    who: "Any signed-in staff member, while a shift is open.",
+    steps: [
+      "Below the orders, tap “Close shift”.",
+      "Count the cash in the drawer and type it under “Counted cash”. The screen does not show what it expects.",
+      "Type a note about the count under “Reason”. It is always needed.",
+      "Tap “Review count”.",
+      "Check the amount, then tap “Close shift”. A closed shift cannot be changed.",
+    ],
+    problems: [
+      { problem: "The amount you reviewed is wrong.", fix: "Tap “Count again”." },
+      { problem: "You are not ready to close.", fix: "Tap “Keep selling”." },
+      { problem: "Orders are still unpaid.", fix: "You can still close. They carry over to the next shift." },
+      {
+        problem: "No variance shows.",
+        fix: "The terminal is offline. The variance shows once the close is sent.",
+      },
+    ],
+  },
+  {
+    slug: "no-internet",
+    title: "Work with no internet",
+    audience: "cashiers",
+    module: "pos",
+    who: "Any staff member, on a terminal that has been online since it was paired.",
+    steps: [
+      "Carry on. You can sign in, take orders, take payments and close the shift.",
+      "Do each action once. What is not synced is saved on the terminal.",
+      "When the internet is back, the terminal sends it by itself.",
+      "Tap the status at the top to see what is not synced.",
+    ],
+    problems: [
+      {
+        problem: "The status says an action was refused.",
+        fix: "Tap the status, read the action and tell a manager. Tap “Seen” once you have.",
+      },
+      {
+        problem: "A locked staff member cannot be unlocked.",
+        fix: "Unlocking works only online. Someone else can sign in meanwhile.",
+      },
+    ],
+  },
+  {
+    slug: "not-yet",
+    title: "What the till cannot do yet",
+    audience: "cashiers",
+    module: "pos",
+    who: "Everyone who uses the till. Do not look for these on screen.",
+    limits: true,
+    steps: [
+      "Give a discount.",
+      "Refund money.",
+      "Void a paid order, or one of its items.",
+      "Take less than the total as a part payment.",
+      "Print a receipt.",
+      "Record cash paid in or paid out of the drawer.",
+      "Record a tip.",
+      "Change a closed shift.",
+    ],
+    problems: [],
   },
   {
     slug: "customer-groups",

@@ -79,7 +79,8 @@ export function TerminalPay({ tenders, orderIds, due, queue, onPaid }: TerminalP
         <TerminalAmountForm
           key={tender.id}
           label={tender.kind === "cash" ? "Cash received" : `${tender.name} received`}
-          action="Pay"
+          action="Record payment"
+          keypad
           icon={<Icon aria-hidden className="size-5" />}
           suggestions={cashSuggestions(due)}
           due={due}
@@ -103,7 +104,7 @@ export function TerminalPay({ tenders, orderIds, due, queue, onPaid }: TerminalP
           {problem}
           <Button type="submit" className="min-h-14 w-full text-lg font-semibold" disabled={queue.isPending || !ready}>
             <Icon aria-hidden className="size-5" />
-            Pay
+            Record payment
           </Button>
         </form>
       )}

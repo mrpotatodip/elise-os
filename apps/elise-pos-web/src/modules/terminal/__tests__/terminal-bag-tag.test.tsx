@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { cleanup, connection, newPassport, press, signIn, toOrder, type } from "./till.ts";
+import { cleanup, connection, newPassport, payCash, press, signIn, toOrder, type } from "./till.ts";
 
 // -----
 // 10:00 at the store on 15 January 2027.
@@ -120,14 +120,13 @@ describe("the bag tag at the register", () => {
     await toOrder();
     await press(/^Ball/u);
     await waitFor(() => expect(panel("FD1-00001")).toContain("Total 250.50"));
-    await type("Cash received", "250.50");
-    await press("Pay");
+    await payCash("250.50");
     await waitFor(() => expect(listed()).toEqual(["FD1-00001"]));
 
     await press("FD1-00001 · 0.00");
     await press(/^Ball/u);
     await waitFor(() => expect(panel("FD1-00001")).toContain("Paid 250.50, due 250.50"));
-    expect(screen.queryByLabelText("Cash received")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pay" })).toBeNull();
     expect(panel("FD1-00001")).toContain("go on a linked order");
 
     connection(api.network, false);

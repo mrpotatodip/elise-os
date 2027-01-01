@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { cleanup, connection, press, signIn, type } from "./till.ts";
+import { cleanup, connection, payCash, press, signIn, type } from "./till.ts";
 
 afterEach(cleanup);
 
@@ -45,8 +45,7 @@ describe("paying several orders with one payment", () => {
     const api = await twoBalls();
     await addTheOther();
     await screen.findByText("Total 501.00");
-    await type("Cash received", "600");
-    await press("Pay");
+    await payCash("600");
     await screen.findByText("Orders FD1-00002, FD1-00001 are paid.");
     expect(screen.queryByRole("button", { name: /FD1-0000/u })).toBeNull();
 

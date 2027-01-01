@@ -7,7 +7,7 @@ import { deviceStore } from "../utils/terminal-device-store.ts";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { partPaidShare, withPersonRule } from "./fake-copy.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { actions, choose, chosenIn, cleanup, connection, press, signIn, signOut, type } from "./till.ts";
+import { actions, choose, chosenIn, cleanup, connection, payCash, press, signIn, signOut, type } from "./till.ts";
 
 afterEach(cleanup);
 
@@ -56,8 +56,7 @@ describe("selling with the network off", () => {
     connection(api.network, true);
     await openShift("500");
     await sellABall();
-    await type("Cash received", "300");
-    await press("Pay");
+    await payCash("300");
     expect((await screen.findByText("Change 49.50")).textContent).toBe("Change 49.50");
     expect(screen.queryByRole("button", { name: /FD1-00001 ·/u })).toBeNull();
 
@@ -104,8 +103,12 @@ describe("an order changed in another tab", () => {
     await waitFor(() => expect(second.container.textContent).toContain("Total 501.00"));
 
     const first = within(view.container);
-    fireEvent.change(first.getByLabelText("Cash received"), { target: { value: "600" } });
+    // -----
+    // The sheet is drawn outside the tab's own container.
+    // -----
     fireEvent.click(first.getByRole("button", { name: "Pay" }));
+    fireEvent.change(await screen.findByLabelText("Cash received"), { target: { value: "600" } });
+    fireEvent.click(screen.getByRole("button", { name: "Record payment" }));
     expect(await first.findByText("Change 99.00")).toBeTruthy();
   });
 });

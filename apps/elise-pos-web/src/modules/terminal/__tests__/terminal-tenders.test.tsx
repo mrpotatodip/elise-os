@@ -41,16 +41,18 @@ const ball = async () => {
   return api;
 };
 
-const payButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "Pay" });
+const record = () => screen.getByRole<HTMLButtonElement>("button", { name: "Record payment" });
 
 describe("paying by a tender other than cash", () => {
   it("takes the amount due offline, and only with its reference number", async () => {
     const api = await ball();
+    await press("Pay");
     await press("GCash");
     expect(screen.queryByLabelText("Cash received")).toBeNull();
-    expect(payButton().disabled).toBe(true);
+    expect(screen.queryByRole("group", { name: "Keypad" })).toBeNull();
+    expect(record().disabled).toBe(true);
     await type("Reference number", " 99812 ");
-    await press("Pay");
+    await press("Record payment");
     await screen.findByText("Order FD1-00001 is paid.");
     expect(screen.queryByText(/^Change/u)).toBeNull();
 
@@ -63,6 +65,7 @@ describe("paying by a tender other than cash", () => {
 
   it("starts on cash", async () => {
     await ball();
+    await press("Pay");
     expect(screen.getByRole("button", { name: "Cash" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByLabelText("Cash received")).toBeTruthy();
   });

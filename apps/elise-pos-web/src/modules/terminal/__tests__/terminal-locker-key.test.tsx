@@ -11,6 +11,8 @@ import {
   cleanup,
   connection,
   newPassport,
+  canPayCash,
+  payCash,
   press,
   roundIs,
   signIn,
@@ -76,8 +78,7 @@ const paidWithKeyOut = async () => {
   await press("Open passport");
   await toOrder();
   await press(/^Ball/u);
-  await type("Cash received", "250.50");
-  await press("Pay");
+  await payCash("250.50");
   await waitFor(() => expect(listed()).toHaveLength(1));
   await press("FD1-00001 · 0.00");
   await toPassport();
@@ -110,12 +111,12 @@ describe("a locker key at the register", () => {
   it("stops payment with a message until it is returned, offline", async () => {
     const api = await checkedIn();
     expect((await screen.findByRole("alert")).textContent).toBe(KEY_OUT);
-    expect(screen.queryByLabelText("Cash received")).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Pay" }).disabled).toBe(true);
 
     await toPassport();
     await press("Key returned");
     await toOrder();
-    await screen.findByLabelText("Cash received");
+    await canPayCash();
     expect(screen.queryByText(KEY_OUT)).toBeNull();
 
     connection(api.network, false);
@@ -148,7 +149,7 @@ describe("a locker key at the register", () => {
     await press("Open shift");
     await press("FD2-00004-L1 · 150.00");
     expect((await screen.findByRole("alert")).textContent).toBe(KEY_OUT);
-    expect(screen.queryByLabelText("Cash received")).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Pay" }).disabled).toBe(true);
   });
 
   it("marked lost adds the lost-key charge and lets the player pay", async () => {
@@ -157,7 +158,7 @@ describe("a locker key at the register", () => {
     await press("Key lost");
     await press("Add charge");
     await toOrder();
-    await screen.findByLabelText("Cash received");
+    await canPayCash();
     expect(screen.queryByText(KEY_OUT)).toBeNull();
     expect(screen.getByText(/^Total /u).textContent).toBe("Total 501.00");
 

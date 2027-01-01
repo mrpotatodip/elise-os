@@ -1,5 +1,5 @@
 import type { PosSyncCommand, TerminalCopy } from "@repo/contracts";
-import { lineNet, orderTotal } from "@repo/pos";
+import { lineNet, orderTotal, splitLine } from "@repo/pos";
 
 import {
   counterChannel,
@@ -87,6 +87,43 @@ const addedCustomer = (copy: TerminalCopy, id: string, name: string): TerminalCo
   customerGroupId: copy.customerGroups.find((group) => group.isDefault)?.id ?? null,
 });
 
+type Command<Type> = Extract<PosSyncCommand, { type: Type }>;
+
+// -----
+// The share taken off a line follows it on its order, as the server stores it.
+// -----
+const split = ({ copy, modules }: Replay, view: TillView, command: Command<"order.split_line">): TillView => {
+  const { orderId, lineId, body } = command;
+  const splitted = onOrder(view, orderId, (order) => ({
+    ...order,
+    version: order.version + 1,
+    lines: order.lines.flatMap((line) => {
+      const shares = line.id === lineId ? splitLine(line, body) : null;
+      if (shares === null) return [line];
+      const [kept, taken] = shares;
+      return [
+        { ...line, ...kept },
+        { ...line, ...taken, id: body.newLineId },
+      ];
+    }),
+  }));
+  return modulesOn(modules, copy).reduce(
+    (seen, [, module]) => module.lines?.split?.(seen, lineId, body.newLineId) ?? seen,
+    splitted,
+  );
+};
+
+const move = (view: TillView, { orderId, lineId, body }: Command<"order.move_line">): TillView => {
+  const line = view.orders.find((order) => order.id === orderId)?.lines.find((each) => each.id === lineId);
+  if (line === undefined) return view;
+  const from = onOrder(view, orderId, (order) => ({
+    ...order,
+    version: order.version + 1,
+    lines: order.lines.filter((each) => each.id !== lineId),
+  }));
+  return withLines(from, body.toOrderId, [line]);
+};
+
 const applyPos = (replay: Replay, view: TillView, command: PosSyncCommand): TillView => {
   const { copy } = replay;
   switch (command.type) {
@@ -106,6 +143,10 @@ const applyPos = (replay: Replay, view: TillView, command: PosSyncCommand): Till
         version: order.version + 1,
         lines: order.lines.map((line) => (line.id === command.lineId ? { ...line, status: "void" } : line)),
       }));
+    case "order.split_line":
+      return split(replay, view, command);
+    case "order.move_line":
+      return move(view, command);
     case "order.open": {
       const { id, number, customerId, externalId, channelId = counterChannel(copy) } = command.body;
       const order = { ...newOrder(id, number, channelId), customerId, externalId };

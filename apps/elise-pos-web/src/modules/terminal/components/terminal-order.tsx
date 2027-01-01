@@ -1,5 +1,5 @@
 import type { TerminalCopy } from "@repo/contracts";
-import { ArrowUpRight, Ban, Banknote, Layers, ReceiptText } from "lucide-react";
+import { ArrowLeftRight, ArrowUpRight, Ban, Banknote, Layers, ReceiptText } from "lucide-react";
 import { useState } from "react";
 
 import { Alert } from "#/components/ui/alert";
@@ -13,12 +13,14 @@ import type { TillLine, TillOrder } from "#/modules/shared";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { useTerminalDevice } from "../hooks/use-terminal-device.ts";
+import type { TillAction } from "../utils/terminal-actions.ts";
 import { skuName } from "../utils/terminal-catalogue.ts";
 import { type LineRow, lineRows } from "../utils/terminal-lines.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
 import { modulesOn, orderWordsOf } from "../utils/terminal-module-set.ts";
 import { paymentRefusalOf } from "../utils/terminal-payment-check.ts";
 import { dueOf, totalOf } from "../utils/terminal-view.ts";
+import { TerminalMoveLines } from "./terminal-move-lines.tsx";
 import { TerminalPayOrders } from "./terminal-pay-orders.tsx";
 import { TerminalPay } from "./terminal-pay.tsx";
 import { TerminalVoidForm } from "./terminal-void-form.tsx";
@@ -94,6 +96,19 @@ export function TerminalOrder(props: TerminalOrderProps) {
   const voidable = order.paid === 0 && !order.voided;
   const paidUp = !order.voided && order.paid > 0 && due <= 0;
   const overpaid = !order.voided && due < 0;
+  const [moving, setMoving] = useState(false);
+  const closeMoving = () => {
+    queue.clearProblem();
+    setMoving(false);
+  };
+  const targets = orders.filter((each) => each.id !== order.id && !each.voided && !each.closed);
+  const run = ([action, ...rest]: readonly TillAction[]) => {
+    if (action === undefined) {
+      closeMoving();
+      return;
+    }
+    queue.mutate(action, { onSuccess: () => run(rest) });
+  };
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [picking, setPicking] = useState(false);
   const payable = refused === undefined && !order.voided && !order.closed && due > 0 && copy.tenderTypes.length > 0;
@@ -135,6 +150,14 @@ export function TerminalOrder(props: TerminalOrderProps) {
         <div className="flex min-h-12 items-center gap-2">
           <h2 className="min-w-0 flex-1 text-lg font-semibold">Order {order.number}</h2>
           {paidUp ? <Badge variant={overpaid ? "warning" : "success"}>{overpaid ? "Overpaid" : "Paid"}</Badge> : null}
+          {voidable && rows.length > 0 ? (
+            <Button variant="ghost" className="px-0" aria-label="Split or move" onClick={() => setMoving(true)}>
+              <span className={CHIP}>
+                <ArrowLeftRight aria-hidden className="size-4" />
+                Move
+              </span>
+            </Button>
+          ) : null}
           {voidable ? (
             <Button variant="ghost" className="px-0" onClick={() => setVoiding({ name: order.number, row: null })}>
               <span className={CHIP}>
@@ -320,6 +343,20 @@ export function TerminalOrder(props: TerminalOrderProps) {
           />
         )}
       </div>
+      {!moving || !voidable ? null : (
+        <TerminalMoveLines
+          order={order}
+          rows={rows}
+          targets={targets}
+          nameOf={(row) => rowName(copy, row)}
+          titleOf={titleOf}
+          pending={queue.isPending}
+          problem={<Problem problem={queue.problem} actions={["line.split", "line.move"]} />}
+          onRun={run}
+          onEdit={queue.clearProblem}
+          onClose={closeMoving}
+        />
+      )}
       {!picking ? null : (
         <TerminalPayOrders
           order={order}

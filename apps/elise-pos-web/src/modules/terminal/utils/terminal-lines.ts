@@ -11,6 +11,10 @@ export type LineRow = {
   readonly count: number;
   readonly net: number;
   readonly last: readonly TillLine[];
+  // -----
+  // Every sale in the row, oldest first, so that some of them can be taken.
+  // -----
+  readonly sales: readonly (readonly TillLine[])[];
 };
 
 const likeness = ({ skuId, quantity, net, note, modifierSkuIds }: TillLine) =>
@@ -39,7 +43,15 @@ export const lineRows = (lines: readonly TillLine[]): LineRow[] => {
     // Put back at the end, so the row sold to last is listed first.
     // -----
     rows.delete(key);
-    rows.set(key, { key, bundleSkuId, count: (row?.count ?? 0) + units, net: (row?.net ?? 0) + net, last: sale });
+    const sales = [...(row?.sales ?? []), sale];
+    rows.set(key, {
+      key,
+      bundleSkuId,
+      count: (row?.count ?? 0) + units,
+      net: (row?.net ?? 0) + net,
+      last: sale,
+      sales,
+    });
   }
   return [...rows.values()].toReversed();
 };

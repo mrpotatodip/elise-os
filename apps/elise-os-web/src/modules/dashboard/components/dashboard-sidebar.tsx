@@ -61,7 +61,7 @@ export function DashboardSidebar({
   return (
     <aside
       className={cn(
-        "sticky top-0 flex h-svh flex-col gap-3 overflow-hidden border-r bg-sidebar pb-3 pt-4",
+        "sticky top-0 flex h-svh flex-col gap-3 overflow-hidden border-r bg-sidebar pb-3 pt-4 print:hidden",
         collapsed ? "px-2.5" : "px-3",
       )}
     >

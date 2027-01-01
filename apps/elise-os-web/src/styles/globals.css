@@ -1,1 +1,8 @@
 @import "@repo/web/styles.css";
+
+/* ----- Paper has no page colour or glow behind the guides. */
+@media print {
+  body {
+    background: none;
+  }
+}

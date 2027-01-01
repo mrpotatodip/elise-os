@@ -10,7 +10,10 @@ export type DashboardBreadcrumbProps = {
 
 export function DashboardBreadcrumb({ parent, to, date, current }: DashboardBreadcrumbProps) {
   return (
-    <nav aria-label="Breadcrumb" className="-mb-2 flex items-center gap-1.5 text-sm text-muted-foreground lg:-mb-4">
+    <nav
+      aria-label="Breadcrumb"
+      className="-mb-2 flex items-center gap-1.5 text-sm text-muted-foreground lg:-mb-4 print:hidden"
+    >
       <Link
         to={to}
         search={date === undefined ? {} : { date }}

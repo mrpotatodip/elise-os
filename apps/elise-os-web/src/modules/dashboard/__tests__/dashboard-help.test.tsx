@@ -1,5 +1,5 @@
-import { cleanup, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DashboardGuidePage } from "../components/dashboard-guide.tsx";
 import { DashboardHelp } from "../components/dashboard-help.tsx";
@@ -44,6 +44,31 @@ describe("help", () => {
     expect(await screen.findByRole("heading", { name: "Not yet" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Steps" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "If something goes wrong" })).toBeNull();
+  });
+
+  it("prints every cashier guide and no manager guide", async () => {
+    const print = vi.fn<() => void>();
+    vi.stubGlobal("print", print);
+    renderDashboard(<DashboardHelp />, answers(["pos"]));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Print cashier guides" }));
+
+    expect(print).toHaveBeenCalledOnce();
+    const printed = screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent);
+    expect(printed).toContain("Close your shift");
+    expect(printed).not.toContain("Set up customer groups and group prices");
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["sign-in", 1],
+    ["customer-groups", 0],
+  ])("offers to print %s only when it is for cashiers", async (slug, buttons) => {
+    renderDashboard(<DashboardGuidePage slug={slug} />, answers(["pos"]));
+
+    await screen.findByRole("heading", { level: 1 });
+
+    expect(screen.queryAllByRole("button", { name: "Print" })).toHaveLength(buttons);
   });
 
   it("does not open a POS guide when the POS is off", async () => {

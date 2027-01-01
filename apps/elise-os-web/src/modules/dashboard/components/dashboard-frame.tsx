@@ -50,8 +50,8 @@ export function DashboardFrame({ me, tenantId, onSwitchTenant, wired, children }
           ref={sidebar.shortcut}
           className={
             sidebar.collapsed
-              ? "grid min-h-svh grid-cols-[4.75rem_minmax(0,1fr)]"
-              : "grid min-h-svh grid-cols-[16.5rem_minmax(0,1fr)]"
+              ? "grid min-h-svh grid-cols-[4.75rem_minmax(0,1fr)] print:block print:min-h-0"
+              : "grid min-h-svh grid-cols-[16.5rem_minmax(0,1fr)] print:block print:min-h-0"
           }
         >
           <DashboardSidebar
@@ -65,7 +65,7 @@ export function DashboardFrame({ me, tenantId, onSwitchTenant, wired, children }
             onSignOut={() => signOut.mutate()}
           />
           <div className="min-w-0">
-            <header className="sticky top-0 z-10 border-b bg-background/75 backdrop-blur-md">
+            <header className="sticky top-0 z-10 border-b bg-background/75 backdrop-blur-md print:hidden">
               <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
                 <p className="truncate text-sm text-muted-foreground">{screenAt(pathname, wired)?.title ?? "Home"}</p>
                 <DashboardStorePicker
@@ -77,7 +77,7 @@ export function DashboardFrame({ me, tenantId, onSwitchTenant, wired, children }
                 />
               </div>
             </header>
-            <main className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:gap-8">
+            <main className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:gap-8 print:block print:max-w-none print:space-y-4 print:p-0">
               {signOut.error === null ? null : <Alert variant="destructive">{dashboardProblem(signOut.error)}</Alert>}
               {mayOpenScreen(pathname, permissions, modules, wired) ? (
                 children

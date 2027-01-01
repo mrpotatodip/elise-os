@@ -65,7 +65,7 @@ describe("switchModuleOn", () => {
     await switchModuleOn(test.db, { ...tenant, module: "golf", role: "Manager" });
     const after = await accessOf(tenant);
     expect(after.modules).toEqual(["golf", "pos"]);
-    expect(after.permissions).toEqual([...before.permissions, "caddie.manage", "round.mark"]);
+    expect(after.permissions).toEqual([...before.permissions, "caddie.manage", "membership.manage", "round.mark"]);
   });
 
   it("refuses while a needed module is off, names it and writes nothing", async () => {

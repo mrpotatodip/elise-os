@@ -109,6 +109,32 @@ export const golfCaddies = pgTable(
 );
 
 // -----
+// A person's golf membership (ADR 0045). A number is never used again, and a
+// person holds one active membership at most.
+// -----
+export const golfMemberships = pgTable(
+  "golf_memberships",
+  {
+    tenantId: tenantId(),
+    id: uuid().notNull(),
+    partyId: uuid().notNull(),
+    number: text().notNull(),
+    status: text({ enum: ["active", "ended"] })
+      .notNull()
+      .default("active"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    foreignKey({ columns: [table.tenantId, table.partyId], foreignColumns: [parties.tenantId, parties.id] }),
+    uniqueIndex("golf_memberships_number").on(table.tenantId, sql`lower(${table.number})`),
+    uniqueIndex("golf_memberships_active_holder")
+      .on(table.tenantId, table.partyId)
+      .where(sql`${table.status} = 'active'`),
+    check("golf_memberships_status", sql`${table.status} in ('active', 'ended')`),
+  ],
+);
+
+// -----
 // A passport has at most one round, so the round is keyed by it. A tee time is
 // minutes after midnight.
 // -----

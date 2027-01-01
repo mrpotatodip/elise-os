@@ -20,10 +20,14 @@ import { TerminalUnpaired } from "./terminal-unpaired.tsx";
 export type TerminalSignInProps = {
   readonly pairing: PairedTerminal;
   readonly unsent: number;
+  // -----
+  // Who a sync just signed out, by name.
+  // -----
+  readonly removed: string | null;
   readonly onSignedIn: (staff: TerminalStaffListItem) => void;
 };
 
-export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInProps) {
+export function TerminalSignIn({ pairing, unsent, removed, onSignedIn }: TerminalSignInProps) {
   const staff = useTerminalStaff(pairing);
   // -----
   // With no connection, or no API, the names come from the terminal copy.
@@ -43,6 +47,11 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
     return (
       <TerminalColumn className="flex flex-1 flex-col gap-10">
         <div className="flex flex-1 flex-col justify-center gap-6">
+          {removed === null ? null : (
+            <Alert variant="warning" role="status">
+              {removed}, you were signed out because you can no longer sign in on this terminal. Ask a manager why.
+            </Alert>
+          )}
           <h1 className="text-3xl font-medium tracking-tight">Hi there, who’s signing in?</h1>
           {staff.isPending ? (
             <div role="status" className="flex flex-wrap justify-center gap-8">

@@ -11,6 +11,11 @@ import type { PassportDetails } from "../utils/golf-passport-actions.ts";
 import { GolfCaddieSelect, type GolfCaddieSelectProps } from "./golf-caddie-select.tsx";
 import { GolfGroup } from "./golf-group.tsx";
 
+// -----
+// What the player is handed with the passport. An empty string is none.
+// -----
+export type HandedOver = { readonly bagTag: string; readonly keyNumber: string };
+
 export type GolfPassportFormProps = {
   readonly customers: TerminalCopy["customers"];
   readonly caddies: GolfCaddieSelectProps["caddies"];
@@ -22,13 +27,14 @@ export type GolfPassportFormProps = {
   readonly tagHeld: (bagTag: string) => string | null;
   readonly newPlayer: (onAdded: (partyId: string) => void) => ReactNode;
   readonly onEdit: () => void;
-  readonly onOpen: (details: PassportDetails, bagTag: string) => void;
+  readonly onOpen: (details: PassportDetails, handed: HandedOver) => void;
   readonly onClose: () => void;
 };
 
 const EMPTY: PassportForm = {
   playerId: "",
   bagTag: "",
+  lockerKey: "",
   paperSerial: "",
   holes: "",
   cartNumber: "",
@@ -38,6 +44,7 @@ const EMPTY: PassportForm = {
 
 const TEXT_FIELDS = [
   { name: "bagTag", label: "Bag tag", type: "text" },
+  { name: "lockerKey", label: "Locker key", type: "text" },
   { name: "paperSerial", label: "Paper serial", type: "text" },
   { name: "cartNumber", label: "Cart number", type: "text" },
   { name: "teeTime", label: "Tee time", type: "time" },
@@ -69,7 +76,8 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
   const form = useForm({
     defaultValues: EMPTY,
     validators: { onSubmit: passportFormSchema(tagHeld) },
-    onSubmit: ({ value }) => onOpen(detailsOf(value), value.bagTag.trim()),
+    onSubmit: ({ value }) =>
+      onOpen(detailsOf(value), { bagTag: value.bagTag.trim(), keyNumber: value.lockerKey.trim() }),
   });
   const wanted = search.trim().toLowerCase();
   const people = customers.filter((customer) => customer.kind === "person");

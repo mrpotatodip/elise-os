@@ -3,7 +3,7 @@ import type { ScreenProps } from "#/modules/shared";
 
 import type { PassportDetails } from "../utils/golf-passport-actions.ts";
 import { type GolfAction, passportOf } from "../utils/golf-terminal.ts";
-import { GolfPassportForm } from "./golf-passport-form.tsx";
+import { GolfPassportForm, type HandedOver } from "./golf-passport-form.tsx";
 
 export type GolfNewPassportProps = Pick<ScreenProps, "copy" | "orders" | "queue" | "newId" | "newCustomer"> & {
   readonly onStarted: (orderId: string) => void;
@@ -11,7 +11,7 @@ export type GolfNewPassportProps = Pick<ScreenProps, "copy" | "orders" | "queue"
 };
 
 // -----
-// Opens a passport, then its bag tag as an action of its own.
+// Opens a passport, then its bag tag and locker key, each an action of its own.
 // -----
 export function GolfNewPassport(props: GolfNewPassportProps) {
   const { copy, orders, queue, newId, newCustomer, onStarted, onClose } = props;
@@ -25,11 +25,12 @@ export function GolfNewPassport(props: GolfNewPassportProps) {
       ? `Order ${holder.number} already has this external ID`
       : `Passport ${passport.number} already has this bag tag`;
   };
-  const openPassport = (details: PassportDetails, bagTag: string) => {
+  const openPassport = (details: PassportDetails, { bagTag, keyNumber }: HandedOver) => {
     const orderId = newId();
     act({ type: "passport.open", orderId, ...details }, () => {
       onStarted(orderId);
       if (bagTag !== "") act({ type: "passport.tag", orderId, bagTag });
+      if (keyNumber !== "") act({ type: "key.lend", orderId, keyNumber });
     });
   };
   return (

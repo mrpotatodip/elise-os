@@ -155,4 +155,37 @@ describe("a locker key at the register", () => {
     await waitFor(() => expect(sentTypes(api)).toContain("golf.lose_locker_key"));
     await waitFor(() => expect(screen.getByText(/^Total /u).textContent).toBe("Total 501.00"));
   });
+
+  it("is typed on the new passport form with a bag tag, and both are sent after the passport opens, offline", async () => {
+    const api = fakeApi();
+    const golf = { passports: [], caddies: [], closedOrders: [], lostKeySkuId: null, feeSkuIds: [] };
+    api.data.copy = { ...api.data.copy, golf };
+    render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
+    await type("Pairing code", PAIRING_CODE);
+    await press("Pair");
+    await signIn();
+    await screen.findByRole("button", { name: "Open shift" });
+    connection(api.network, true);
+    await type("Opening float", "0");
+    await press("Open shift");
+    await newPassport();
+    await press("New customer");
+    await type("Customer name", "Pat Cruz");
+    await press("Add customer");
+    await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
+    await type("Bag tag", "BT-12");
+    await type("Locker key", " 12 ");
+    await type("Paper serial", "A-0001");
+    await press("Open passport");
+    await screen.findByText("Key 12 is out");
+    await screen.findByRole("button", { name: "Key returned" });
+
+    connection(api.network, false);
+    await waitFor(() => expect(sentTypes(api)).toContain("golf.lend_locker_key"));
+    const types = sentTypes(api);
+    expect(types.indexOf("golf.open_passport")).toBeLessThan(types.indexOf("golf.lend_locker_key"));
+    expect(types).toContain("golf.set_bag_tag");
+    const [lent] = api.received.filter((command) => command.type === "golf.lend_locker_key");
+    expect(lent?.body).toMatchObject({ keyNumber: "12" });
+  });
 });

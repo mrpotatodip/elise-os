@@ -239,6 +239,13 @@
       "when": 1798803980302,
       "tag": "0033_golf_memberships",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798807135709,
+      "tag": "0034_golf_bag_drops",
+      "breakpoints": true
     }
   ]
 }

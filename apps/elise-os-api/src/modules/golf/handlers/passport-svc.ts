@@ -27,6 +27,7 @@ import { toOrder } from "#/lib/order-reads";
 import type { WriteError } from "#/lib/write-query";
 import { openOrderSvc } from "#/modules/orders/handlers/orders-svc";
 
+import { listBagDropsSvc } from "./bag-drop-svc";
 import { requireActiveCaddie } from "./caddie-svc";
 import { writeQuery } from "./golf-write-query";
 
@@ -153,5 +154,6 @@ export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCo
     });
     const feeSkuIds = feeSkus.map((each) => each.skuId);
     const passports = yield* withRecords(tx, tenantId, rows, notVoid);
-    return { passports, caddies, members, closedOrders, lostKeySkuId, feeSkuIds, feeSkus };
+    const bags = yield* listBagDropsSvc(tx, terminal);
+    return { passports, bags, caddies, members, closedOrders, lostKeySkuId, feeSkuIds, feeSkus };
   });

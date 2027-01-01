@@ -35,7 +35,16 @@ const offline = async (
 ) => {
   const api = fakeApi();
   const members = players.flatMap(({ id, number }) => (number === null ? [] : [{ partyId: id, number }]));
-  const part = { passports: [], caddies, members, closedOrders: [], lostKeySkuId: null, feeSkuIds: [], feeSkus: [] };
+  const part = {
+    passports: [],
+    caddies,
+    members,
+    bags: [],
+    closedOrders: [],
+    lostKeySkuId: null,
+    feeSkuIds: [],
+    feeSkus: [],
+  };
   const customers = players.map(({ id, name }) => ({ id, name, kind: "person" as const, customerGroupId: null }));
   if (golf) api.data.copy = { ...api.data.copy, golf: part, customers: [...api.data.copy.customers, ...customers] };
   render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);

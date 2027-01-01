@@ -135,6 +135,36 @@ export const golfMemberships = pgTable(
 );
 
 // -----
+// A player's bag, taken in at the caddie house before a passport exists
+// (ADR 0046). Its tag is taken until the bag is released.
+// -----
+export const golfBagDrops = pgTable(
+  "golf_bag_drops",
+  {
+    tenantId: tenantId(),
+    id: uuid().notNull(),
+    storeId: uuid().notNull(),
+    bagTag: text().notNull(),
+    clubs: integer().notNull(),
+    takenBy: uuid().notNull(),
+    takenAt: timestamp({ withTimezone: true }).notNull(),
+    releasedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.id] }),
+    foreignKey({ columns: [table.tenantId, table.storeId], foreignColumns: [tenantStores.tenantId, tenantStores.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.takenBy],
+      foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
+    }),
+    uniqueIndex("golf_bag_drops_tag")
+      .on(table.tenantId, sql`lower(${table.bagTag})`)
+      .where(sql`${table.releasedAt} is null`),
+    check("golf_bag_drops_clubs", sql`${table.clubs} between 1 and 99`),
+  ],
+);
+
+// -----
 // A passport has at most one round, so the round is keyed by it. A tee time is
 // minutes after midnight.
 // -----

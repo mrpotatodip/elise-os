@@ -29,6 +29,7 @@ const offline = async () => {
     passports: [],
     caddies: [],
     members: [],
+    bags: [],
     closedOrders: [],
     lostKeySkuId: null,
     feeSkuIds: [],

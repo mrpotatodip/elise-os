@@ -33,6 +33,7 @@ describe("a fee added twice at the register", () => {
       closedOrders: [],
       caddies: [],
       members: [],
+      bags: [],
       lostKeySkuId: null,
       feeSkuIds: [IDS.ball],
       feeSkus: [{ skuId: IDS.ball, chargeType: "green" as const }],

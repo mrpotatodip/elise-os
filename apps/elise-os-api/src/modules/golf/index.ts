@@ -6,6 +6,7 @@ import {
   createMembershipAPI,
   createOutletAPI,
   detailPassportAPI,
+  dropBagAPI,
   endMembershipAPI,
   extendRoundAPI,
   lendLockerKeyAPI,
@@ -30,6 +31,7 @@ import type { AppEnv } from "#/types/app-env";
 // The default export serves a terminal; `golfDashboard` serves the dashboard.
 // -----
 const app = new Hono<AppEnv>();
+app.route("/", dropBagAPI);
 app.route("/", openPassportAPI);
 app.route("/", detailPassportAPI);
 app.route("/", setBagTagAPI);

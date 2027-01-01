@@ -139,6 +139,7 @@ describe("opening a passport", () => {
       passports: [],
       caddies: [],
       members: [],
+      bags: [],
       closedOrders: [],
       lostKeySkuId: null,
       feeSkuIds: [],

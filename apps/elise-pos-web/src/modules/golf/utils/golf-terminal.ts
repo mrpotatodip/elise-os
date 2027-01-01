@@ -18,6 +18,7 @@ import {
   type TillView,
 } from "#/modules/shared";
 
+import { type BagDropAction, bagDropCommand, type GolfRegisterPart, heldBags } from "./golf-bag-actions.ts";
 import {
   type LockerKeyAction,
   type LockerKeyCommand,
@@ -41,7 +42,7 @@ import {
 import { mayMarkRounds, type RoundAction, roundCommand, roundRefusal } from "./golf-round-actions.ts";
 import { feeLines, repeatedFeeQuestion } from "./golf-round-fees.ts";
 
-export type GolfAction = PassportAction | BagTagAction | LockerKeyAction | RoundAction;
+export type GolfAction = PassportAction | BagTagAction | LockerKeyAction | RoundAction | BagDropAction;
 
 // -----
 // `heldKey` is the locker key that blocks payment: this order's, or one of an
@@ -68,6 +69,7 @@ const ACTIONS = {
   "key.lend": true,
   "key.return": true,
   "key.lose": true,
+  "bag.drop": true,
 } satisfies Record<GolfAction["type"], true>;
 
 const isGolfAction = (action: ModuleAction): action is GolfAction => Object.hasOwn(ACTIONS, action.type);
@@ -160,6 +162,35 @@ const markRound = (context: DraftContext, action: RoundAction) => {
   return drafted(roundCommand(whoOf(context, order, passport), action));
 };
 
+const bagsOf = ({ parts }: TillView) =>
+  // SAFETY: only golf writes the register's part under its name, always a `GolfRegisterPart`.
+  (parts["golf"] as GolfRegisterPart | undefined)?.bags ?? [];
+
+// -----
+// A tag is taken while another bag has it, or an open order or a passport whose
+// round has not ended.
+// -----
+const dropBag = (context: DraftContext, action: BagDropAction) => {
+  const wanted = action.bagTag.toLowerCase();
+  if (bagsOf(context.view).some((bag) => bag.bagTag.toLowerCase() === wanted)) {
+    throw new TillRefusal("Another bag has this tag");
+  }
+  const holder = context.view.orders.find((order) => {
+    const passport = passportOf(order);
+    const holds = !order.closed || (passport !== null && !isRoundOver(passport.state));
+    return holds && order.externalId?.toLowerCase() === wanted;
+  });
+  if (holder !== undefined) {
+    const passport = passportOf(holder);
+    throw new TillRefusal(
+      passport === null
+        ? `Order ${holder.number} already has this external ID`
+        : `Passport ${passport.number} already has this bag tag`,
+    );
+  }
+  return bagDropCommand(action, context.newId());
+};
+
 const draft = (context: DraftContext, action: ModuleAction): Drafted | null => {
   if (!isGolfAction(action)) return null;
   switch (action.type) {
@@ -179,6 +210,8 @@ const draft = (context: DraftContext, action: ModuleAction): Drafted | null => {
     case "key.return":
     case "key.lose":
       return lockerKey(context, action);
+    case "bag.drop":
+      return dropBag(context, action);
   }
 };
 
@@ -221,6 +254,10 @@ const voidRoundLines = (view: TillView, orderId: string): TillView => {
 const apply = ({ copy, sell }: ApplyContext, view: TillView, command: QueuedCommand): TillView => {
   if (!isGolfCommand(command)) return view;
   switch (command.type) {
+    case "golf.drop_bag": {
+      const golf = { bags: [...bagsOf(view), { ...command.body, takenBy: command.staffId, takenAt: command.at }] };
+      return { ...view, parts: { ...view.parts, golf } };
+    }
     case "golf.open_passport": {
       const { id, number, playerId: customerId } = command.body;
       const parts = { golf: { passport: queuedPassport(command), heldKey: null } };
@@ -312,6 +349,7 @@ export const golfTerminal = {
     const passport = passportIn(copy, orderId);
     return passport === null ? null : { passport, heldKey: null };
   },
+  readRegister: heldBags,
   keptOrders: closedPassportOrders,
   lines: { added: joinRoundLines, split: splitRoundLines },
   addQuestion,
@@ -327,6 +365,7 @@ export const golfTerminal = {
   },
   words: {
     BAG_TAG_TAKEN: "another passport already had this bag tag",
+    BAG_DROP_TAG_TAKEN: "another bag already had this tag",
     PAPER_SERIAL_TAKEN: "another passport already had this paper serial",
     PASSPORT_NUMBER_TAKEN: "another passport already had this number",
     CADDIE_NOT_ACTIVE: "the caddie was no longer active",

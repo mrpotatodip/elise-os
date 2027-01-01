@@ -46,6 +46,7 @@ const NEVER_UPDATED = new Set([
   "golf_outlets",
   "golf_outlet_terminals",
   "golf_memberships",
+  "golf_bag_drops",
   "audit_log",
   "tenant_commands",
 ]);

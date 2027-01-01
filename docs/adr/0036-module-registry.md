@@ -34,6 +34,7 @@ A module's entry in the terminal's wiring file, `apps/elise-pos-web/src/wiring.t
 - **Summary and search:** one read-only line on the order, with a button that opens the screen, and what an order is also listed and found by.
 - **Actions:** the module's screens ask for them; it turns one into a queued action of its own type, offline, and may refuse it. It says how a queued action changes the order view.
 - **Order view:** what it keeps about an order, under its name, read from its part of the terminal copy. It may keep a paid or void order on the register.
+- **Register view** (ADR 0046): what it keeps that belongs to no order, under its name, read the same way.
 - **Payment check** (ADR 0024): the same answer and message as the server's. The first refusal in list order answers, and a module whose copy part is null is not asked.
 - **Order line hook** (ADR 0037): told of added lines while the module is on. The register splits no lines, so it has no split hook.
 - **Question before an item** (ADR 0044): asked before an item is added to an order.

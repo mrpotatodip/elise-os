@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { SetCaddieBodySchema } from "../caddie/index.ts";
 import { syncEnvelope } from "../../sync/envelope.ts";
+import { DropBagBodySchema } from "./bag-drop.ts";
 import {
   ExtendRoundBodySchema,
   OpenPassportBodySchema,
@@ -19,6 +20,7 @@ const onLoan = { ...onPassport, loanId: z.uuidv7() };
 // The golf module's own queued actions (ADR 0024).
 // -----
 export const GOLF_SYNC_COMMANDS = [
+  z.strictObject({ ...syncEnvelope, type: z.literal("golf.drop_bag"), body: DropBagBodySchema }),
   z.strictObject({ ...syncEnvelope, type: z.literal("golf.open_passport"), body: OpenPassportBodySchema }),
   z.strictObject({ ...onPassport, type: z.literal("golf.lend_locker_key"), body: LendLockerKeyBodySchema }),
   z.strictObject({ ...onLoan, type: z.literal("golf.return_locker_key") }),

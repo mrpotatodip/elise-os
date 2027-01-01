@@ -19,6 +19,7 @@ The paper passport stays. Staff type its pre-printed serial into the system, and
 - **Opening** needs a player (a name is enough) and the paper serial. Cart number, locker key, caddie and tee time are optional.
 - **Finding the player** is by name or member number, offline. The terminal copy holds each active membership as a party and a number only.
 - **Bag tag:** the order's external ID, typed when the master caddie gives it, on the new passport form or later on the order. It stays taken while the order is open or the round has not ended. A refusal names the passport that holds it, so staff can end a forgotten round.
+- **Bag drop:** the caddie house records a bag tag and a club count before any passport exists, on its own view of golf's screen, offline too (ADR 0046).
 
 ## Round
 

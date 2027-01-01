@@ -8,7 +8,7 @@ import { Empty } from "#/components/ui/empty";
 import { Problem } from "#/components/ui/problem";
 import { SearchInput } from "#/components/ui/search-input";
 import { cn } from "#/lib/cn";
-import type { ModuleQueue, TillOrder } from "#/modules/shared";
+import type { ModuleQueue, OrderParts, TillOrder } from "#/modules/shared";
 
 import type { TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { useTerminalDevice } from "../hooks/use-terminal-device.ts";
@@ -28,6 +28,7 @@ import { TerminalScreen } from "./terminal-screen.tsx";
 export type TerminalOrdersProps = {
   readonly copy: TerminalCopy;
   readonly orders: readonly TillOrder[];
+  readonly parts: OrderParts;
   readonly queue: TerminalQueue;
   readonly moduleQueue: ModuleQueue;
   // -----
@@ -63,7 +64,7 @@ const TOOL = "shrink-0 whitespace-nowrap px-3 text-[15px]";
 const TAB = `${TOOL} relative aria-[current=page]:text-foreground aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:bottom-1 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-primary`;
 
 export function TerminalOrders(props: TerminalOrdersProps) {
-  const { copy, orders, queue, moduleQueue, questionBefore, account, onEndShift } = props;
+  const { copy, orders, parts, queue, moduleQueue, questionBefore, account, onEndShift } = props;
   // -----
   // An item held until the cashier answers a module's question about it.
   // -----
@@ -168,6 +169,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
             key={`${full.name} ${shown?.orderId}`}
             copy={copy}
             orders={orders}
+            parts={parts}
             queue={moduleQueue}
             newId={newId}
             newCustomer={newCustomer}

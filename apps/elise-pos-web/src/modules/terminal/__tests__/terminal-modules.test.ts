@@ -189,6 +189,7 @@ describe("golf actions queued before an update", () => {
       passports: [],
       caddies: [],
       members: [],
+      bags: [],
       closedOrders: [],
       lostKeySkuId: null,
       feeSkuIds: [],

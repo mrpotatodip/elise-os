@@ -81,7 +81,7 @@ export async function setExternalId(
   tx: Tx,
   tenantId: Id<"Tenant">,
   orderId: string,
-  externalId: string,
+  externalId: string | null,
   held: boolean,
 ): Promise<void> {
   await tx

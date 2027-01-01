@@ -29,7 +29,8 @@ export const setBagTagSvc = (
       const message = `Passport ${holder.number} already has this bag tag`;
       return yield* new Refused({ status: 409, code: "BAG_TAG_TAKEN", message });
     }
-    const held = passport.state === "checked_in" || passport.state === "started";
+    const underway = passport.state === "checked_in" || passport.state === "started";
+    const held = passport.bag === "held" || (passport.bag === "none" && underway);
     yield* writeQuery(() => setExternalId(tx, tenantId, orderId, bagTag, held));
     return yield* getPassportSvc(tx, terminal, orderId);
   });

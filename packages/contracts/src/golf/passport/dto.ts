@@ -89,6 +89,10 @@ export const PassportSchema = z.object({
   // The round's fee lines, on whichever order each is now.
   // -----
   roundLines: z.array(RoundLineSchema).default([]),
+  // -----
+  // The bag the passport took at the bag drop: still held, released, or none.
+  // -----
+  bag: z.enum(["none", "held", "released"]).default("none"),
 });
 
 // -----

@@ -149,6 +149,8 @@ export const golfBagDrops = pgTable(
     takenBy: uuid().notNull(),
     takenAt: timestamp({ withTimezone: true }).notNull(),
     releasedAt: timestamp({ withTimezone: true }),
+    releasedBy: uuid(),
+    releasedClubs: integer(),
     // -----
     // The passport that took the bag. A passport takes one at most.
     // -----
@@ -169,7 +171,16 @@ export const golfBagDrops = pgTable(
     uniqueIndex("golf_bag_drops_tag")
       .on(table.tenantId, sql`lower(${table.bagTag})`)
       .where(sql`${table.releasedAt} is null`),
+    foreignKey({
+      columns: [table.tenantId, table.releasedBy],
+      foreignColumns: [partyStaff.tenantId, partyStaff.partyId],
+    }),
     check("golf_bag_drops_clubs", sql`${table.clubs} between 1 and 99`),
+    check("golf_bag_drops_released_clubs", sql`${table.releasedClubs} between 1 and 99`),
+    check(
+      "golf_bag_drops_release",
+      sql`(${table.releasedAt} is null) = (${table.releasedBy} is null) and (${table.releasedAt} is null) = (${table.releasedClubs} is null)`,
+    ),
   ],
 );
 

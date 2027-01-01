@@ -50,8 +50,12 @@ const desk = async () => {
     const answer = await send(test, "GET", "/terminal/copy", undefined, till.headers);
     return CopyAnswerSchema.parse(answer.body).data;
   };
-  return { till, passport, drop, copy };
+  const release = (bagDropId: string, clubs = 14) => till.command("golf.release_bag", { bagDropId, body: { clubs } });
+  return { till, passport, drop, release, copy };
 };
+
+const releaseOf = async (id: string) =>
+  test.query(sql`select released_by, released_clubs, passport_order_id from golf_bag_drops where id = ${id}`);
 
 describe("a passport opened from a bag drop", () => {
   it("takes the bag's tag, and no other passport takes the bag", async () => {
@@ -81,6 +85,67 @@ describe("a passport opened from a bag drop", () => {
       refused(silent.command, "BAG_REQUIRED"),
       refused(foreign.command, "NOT_FOUND"),
       sent(without.command),
+    ]);
+  });
+});
+
+describe("a bag released", () => {
+  it("only once its passport and linked orders are paid, and frees the tag only then", async () => {
+    const { till, passport, drop, release, copy } = await desk();
+    const shiftId = till.id();
+    const bagDropId = await drop("51");
+    const mine = passport({ bagDropId });
+    const other = passport({ bagDropId: null });
+    const setUp = [till.openShift(shiftId), mine.command, other.command, till.line(mine.body.id)];
+    expect(await till.sync(...setUp)).toEqual(setUp.map((command) => sent(command)));
+
+    const early = release(bagDropId, 13);
+    const ended = till.command("golf.set_round", { orderId: mine.body.id, body: { state: "cancelled" } });
+    const tag = () => till.command("golf.set_bag_tag", { orderId: other.body.id, body: { bagTag: "51" } });
+    const held = tag();
+    expect(await till.sync(early, ended, held)).toEqual([
+      refused(early, "BAG_UNPAID"),
+      expect.anything(),
+      refused(held, "BAG_TAG_TAKEN"),
+    ]);
+
+    const line = till.line(mine.body.id);
+    expect(await till.sync(line)).toEqual([sent(line)]);
+    const [order] = (await copy()).openOrders.filter((each) => each.id === mine.body.id);
+    const owed = order?.total ?? 0;
+    const paid = till.sale(shiftId, mine.body.id, owed);
+    expect(await till.sync(paid)).toEqual([sent(paid)]);
+
+    const late = till.line(mine.body.id);
+    expect(await till.sync(late)).toEqual([sent(late, ["LINKED_ORDER"])]);
+    const linked = (await copy()).openOrders.find((each) => each.linkedOrderId === mine.body.id);
+    const stillOwed = release(bagDropId, 13);
+    expect(await till.sync(stillOwed)).toEqual([refused(stillOwed, "BAG_UNPAID")]);
+    const settled = till.sale(shiftId, linked?.id ?? "", linked?.total ?? 0);
+    expect(await till.sync(settled)).toEqual([sent(settled)]);
+
+    const gone = release(bagDropId, 13);
+    const again = release(bagDropId, 12);
+    const free = tag();
+    expect(await till.sync(gone, again, free)).toEqual([sent(gone), refused(again, "BAG_RELEASED"), sent(free)]);
+    expect(await releaseOf(bagDropId)).toEqual([
+      { released_by: acme.cashier, released_clubs: 13, passport_order_id: mine.body.id },
+    ]);
+    expect((await copy()).golf?.bags.map((bag) => bag.id)).not.toContain(bagDropId);
+  });
+
+  it("with no passport, or for the passport tagged with its tag", async () => {
+    const { till, passport, drop, release } = await desk();
+    const [alone, typed] = [await drop("61"), await drop("62")];
+    const without = passport({ bagDropId: null });
+    const tagged = till.command("golf.set_bag_tag", { orderId: without.body.id, body: { bagTag: "62" } });
+    const owing = [without.command, tagged, till.line(without.body.id)];
+    expect(await till.sync(...owing)).toEqual(owing.map((command) => sent(command)));
+
+    const [first, second] = [release(alone), release(typed)];
+    expect(await till.sync(first, second)).toEqual([sent(first), refused(second, "BAG_UNPAID")]);
+    expect(await releaseOf(alone)).toEqual([
+      { released_by: acme.cashier, released_clubs: 14, passport_order_id: null },
     ]);
   });
 });

@@ -13,6 +13,13 @@ export type BagDropAction = {
   readonly clubs: number;
 };
 
+export type BagReleaseAction = {
+  readonly type: "bag.release";
+  readonly orderId?: never;
+  readonly bagDropId: string;
+  readonly clubs: number;
+};
+
 export type GolfRegisterPart = { readonly bags: readonly BagDrop[] };
 
 export const heldBags = (copy: TerminalCopy): GolfRegisterPart => ({ bags: copy.golf?.bags ?? [] });
@@ -25,3 +32,8 @@ export const bagDropCommand = ({ bagTag, clubs }: BagDropAction, id: string) => 
   const body: DropBagBody = { id, bagTag, clubs };
   return { label: `Bag drop for tag ${bagTag}`, command: { type: "golf.drop_bag" as const, body } };
 };
+
+export const bagReleaseCommand = ({ bagDropId, clubs }: BagReleaseAction, bagTag: string) => ({
+  label: `Release bag tag ${bagTag}`,
+  command: { type: "golf.release_bag" as const, bagDropId, body: { clubs } },
+});

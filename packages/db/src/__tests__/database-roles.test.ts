@@ -89,6 +89,7 @@ describe("the database roles", () => {
       "elise_platform INSERT tenant_stores",
       "elise_platform INSERT tenants",
       "elise_platform SELECT access_roles(id, name, permissions, tenant_id)",
+      "elise_platform SELECT golf_bag_drops(bag_tag, released_at, tenant_id)",
       "elise_platform SELECT golf_locker_keys(key_number, status, tenant_id)",
       "elise_platform SELECT golf_passports(number, order_id, tenant_id)",
       "elise_platform SELECT golf_rounds(order_id, state, tenant_id)",

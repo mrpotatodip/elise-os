@@ -2,6 +2,8 @@ import type { Holes, LockerKey, RoundRating, RoundState, SyncCommand, TerminalCo
 import { businessDateOf, parseInstant, parseLocalTime, parseTimeZone } from "@repo/core";
 import { isRoundOver, nextPassportCount, passportNumber, type PassportCount } from "@repo/golf";
 
+import type { TillOrder } from "#/modules/shared";
+
 import type { TillRoundLine } from "./golf-round-fees.ts";
 
 export type PassportDetails = {
@@ -41,7 +43,20 @@ export type TillPassport = {
   readonly rating: RoundRating | null;
   readonly lockerKey: LockerKey | null;
   readonly roundLines: readonly TillRoundLine[];
+  readonly bag: "none" | "held" | "released";
 };
+
+// -----
+// `heldKey` is the locker key that blocks payment: this order's, or one of an
+// order it is linked to.
+// -----
+export type GolfOrderPart = { readonly passport: TillPassport | null; readonly heldKey: LockerKey | null };
+
+export const golfPartOf = ({ parts }: TillOrder) =>
+  // SAFETY: only golf writes an order's part under its name, always a `GolfOrderPart`.
+  parts["golf"] as GolfOrderPart | undefined;
+
+export const passportOf = (order: TillOrder) => golfPartOf(order)?.passport ?? null;
 
 export const NO_PASSPORTS: PassportCount = { date: "", count: 0 };
 
@@ -50,16 +65,16 @@ export const passportIn = (copy: TerminalCopy, orderId: string): TillPassport | 
   if (passport === undefined) return null;
   const { number, paperSerial, round, lockerKey } = passport;
   const { caddieId, cartNumber, state, holes, holesPlayed, rating } = round;
-  const { roundLines } = passport;
-  return { number, paperSerial, caddieId, cartNumber, state, holes, holesPlayed, rating, lockerKey, roundLines };
+  const { roundLines, bag } = passport;
+  return { number, paperSerial, caddieId, cartNumber, state, holes, holesPlayed, rating, lockerKey, roundLines, bag };
 };
 
 // -----
-// A paid or void passport stays at the register until its round ends and its
-// locker key is in.
+// A paid or void passport stays at the register until its round ends, its locker
+// key is in and its bag is released.
 // -----
-export const staysWhenClosed = ({ state, lockerKey }: TillPassport) =>
-  !isRoundOver(state) || lockerKey?.status === "out";
+export const staysWhenClosed = ({ state, lockerKey, bag }: TillPassport) =>
+  !isRoundOver(state) || lockerKey?.status === "out" || bag === "held";
 
 // -----
 // The paid and void orders the desk still keeps.
@@ -77,6 +92,7 @@ export const queuedPassport = ({ body }: Extract<SyncCommand, { type: "golf.open
   rating: null,
   lockerKey: null,
   roundLines: [],
+  bag: body.bagDropId ? "held" : "none",
 });
 
 export const bagTagCommand = (who: string, { orderId, bagTag }: BagTagAction) => ({

@@ -39,7 +39,7 @@ type LockerKeyRow = Awaited<ReturnType<typeof listLockerKeys>>[number];
 type RoundLineRow = Awaited<ReturnType<typeof listRoundLines>>[number];
 
 const toPassport = (row: PassportRow, keys: readonly LockerKeyRow[], lines: readonly RoundLineRow[]): Passport => {
-  const { orderId, number, paperSerial, playerId, holes, ...marked } = row;
+  const { orderId, number, paperSerial, playerId, holes, bag, ...marked } = row;
   if (playerId === null) throw new Error("A passport's order has no customer");
   const round = { ...marked, holes: HolesSchema.nullable().parse(holes) };
   const key = keys.find((each) => each.orderId === orderId);
@@ -47,7 +47,7 @@ const toPassport = (row: PassportRow, keys: readonly LockerKeyRow[], lines: read
   const roundLines = lines
     .filter((line) => line.orderId === orderId)
     .map(({ lineId, chargeType }) => ({ lineId, chargeType }));
-  return { orderId, number, paperSerial, playerId, round, lockerKey, roundLines };
+  return { orderId, number, paperSerial, playerId, round, lockerKey, roundLines, bag };
 };
 
 const everyLine = (_line: RoundLineRow) => true;
@@ -93,21 +93,23 @@ const requireBag = (tx: Tx, terminal: TerminalRef, bagDropId: string | null | un
     return drop === null || drop.storeId !== terminal.storeId ? yield* new NotFound() : drop;
   });
 
+type TakenDrop = NonNullable<Awaited<ReturnType<typeof findBagDrop>>>;
+
 // -----
-// The passport takes the drop's tag as its order's external ID, held while the
-// round is not over (ADR 0031, 0046).
+// The passport takes the drop's tag as its order's external ID, held until the
+// bag is released (ADR 0031, 0047). A resent open finds the bag taken and leaves
+// it, as it may be released by now.
 // -----
-const takeBag = (tx: Tx, terminal: TerminalRef, orderId: string, drop: { id: string; bagTag: string }) =>
+const takeBag = (tx: Tx, terminal: TerminalRef, orderId: string, drop: TakenDrop) =>
   Effect.gen(function* () {
+    if (drop.passportOrderId === orderId) return;
     const { tenantId } = terminal;
     const taken = yield* writeQuery(() => takeBagDrop(tx, tenantId, drop.id, orderId));
     if (!taken) return yield* bagRefused("BAG_DROP_TAKEN", "Another passport has this bag");
     const holder = yield* dbQuery(() => findBagTagHolder(tx, tenantId, drop.bagTag, orderId));
     if (holder !== null)
       return yield* bagRefused("BAG_TAG_TAKEN", `Passport ${holder.number} already has this bag tag`);
-    const { state } = (yield* getPassportSvc(tx, terminal, orderId)).round;
-    const held = state === "checked_in" || state === "started";
-    yield* writeQuery(() => setExternalId(tx, tenantId, orderId, drop.bagTag, held));
+    yield* writeQuery(() => setExternalId(tx, tenantId, orderId, drop.bagTag, true));
   });
 
 // -----

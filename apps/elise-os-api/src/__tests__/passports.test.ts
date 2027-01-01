@@ -86,6 +86,7 @@ describe("opening a passport", () => {
       },
       lockerKey: null,
       roundLines: [],
+      bag: "none",
     });
   });
 

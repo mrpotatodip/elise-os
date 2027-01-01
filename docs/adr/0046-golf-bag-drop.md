@@ -7,7 +7,7 @@
 - **Entity:** `golf_bag_drops` holds a store, a bag tag, a club count of 1 to 99, who took it and when. A release time is empty until the bag is released.
 - **Invariant:** one unreleased bag per tag in the tenant, whatever its case. A unique index keeps it.
 - **Invariant:** a bag drop is refused for a tag a passport holds (ADR 0031).
-- **The tag and the passport:** the bag drop keeps the tag in golf's own table. A passport opened from the drop takes the same tag as its order's external ID (ADR 0029), and the drop keeps the passport. The release is not built yet.
+- **The tag and the passport:** the bag drop keeps the tag in golf's own table. A passport opened from the drop takes the same tag as its order's external ID (ADR 0029), and the drop keeps the passport. ADR 0047 covers the release.
 - **Invariant:** a passport is opened from a dropped bag or says there is none. The server refuses one that says neither.
 - **Invariant:** a dropped bag serves one passport, and a passport one bag.
 - **Terminal copy:** the store's unreleased bags.
@@ -23,7 +23,7 @@
 
 - Two tables can name one tag. A passport opened with no bag and tagged later with a dropped tag is allowed, and the drop stays unlinked.
 - A terminal that has not updated sends passports that say neither bag nor no bag. The server refuses them at sync.
-- Until a bag can be released, its tag cannot be dropped again.
+- Until its bag is released, a tag cannot be dropped again.
 - Two terminals offline can take one tag. The second drop is refused at sync.
 
 ## Options not taken

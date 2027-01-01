@@ -8,7 +8,8 @@ import { SearchInput } from "#/components/ui/search-input";
 import { cn } from "#/lib/cn";
 import type { ScreenProps, TillOrder } from "#/modules/shared";
 
-import { type GolfAction, passportOf } from "../utils/golf-terminal.ts";
+import { passportOf } from "../utils/golf-passport-actions.ts";
+import type { GolfAction } from "../utils/golf-terminal.ts";
 import { PASSPORT_WORDS, ROUND_STATE_WORDS } from "../utils/golf-words.ts";
 import { GolfNewPassport } from "./golf-new-passport.tsx";
 import { GolfPassportClosed, type LeftPassport } from "./golf-passport-closed.tsx";

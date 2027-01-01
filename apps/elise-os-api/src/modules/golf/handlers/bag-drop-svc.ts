@@ -10,7 +10,7 @@ import type { WriteError } from "#/lib/write-query";
 
 import { writeQuery } from "./golf-write-query";
 
-const toBagDrop = (row: Awaited<ReturnType<typeof listHeldBagDrops>>[number]): BagDrop => {
+export const toBagDrop = (row: Awaited<ReturnType<typeof listHeldBagDrops>>[number]): BagDrop => {
   const { id, bagTag, clubs, takenBy, takenAt, passportOrderId } = row;
   return { id, bagTag, clubs, takenBy, takenAt: takenAt.toISOString(), passportOrderId };
 };

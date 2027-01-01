@@ -1,11 +1,12 @@
-import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 
 import type { Id } from "@repo/core";
 
 import type { Tx } from "../database.ts";
 import { releaseExternalId } from "../orders.ts";
-import { golfLockerKeys, golfPassports, golfRounds, posOrders } from "../schema/index.ts";
+import { golfBagDrops, golfLockerKeys, golfPassports, golfRounds, posOrders } from "../schema/index.ts";
 import { withLines } from "../terminal-copy.ts";
+import { listUnreleasedBagTags } from "./bag-drops.ts";
 
 type Owned<Table extends { $inferInsert: object }> = Omit<Table["$inferInsert"], "tenantId">;
 
@@ -47,12 +48,21 @@ const passportsOf = (tx: Tx) =>
       caddieId: golfRounds.caddieId,
       holesPlayed: golfRounds.holesPlayed,
       rating: golfRounds.rating,
+      bag: sql<"none" | "held" | "released">`case
+        when ${golfBagDrops.id} is null then 'none'
+        when ${golfBagDrops.releasedAt} is null then 'held'
+        else 'released'
+      end`,
     })
     .from(golfPassports)
     .innerJoin(posOrders, and(eq(posOrders.tenantId, golfPassports.tenantId), eq(posOrders.id, golfPassports.orderId)))
     .innerJoin(
       golfRounds,
       and(eq(golfRounds.tenantId, golfPassports.tenantId), eq(golfRounds.orderId, golfPassports.orderId)),
+    )
+    .leftJoin(
+      golfBagDrops,
+      and(eq(golfBagDrops.tenantId, golfPassports.tenantId), eq(golfBagDrops.passportOrderId, golfPassports.orderId)),
     );
 
 const inStore = (tenantId: Id<"Tenant">, storeId: Id<"Store">) =>
@@ -72,11 +82,18 @@ const lockerKeyOut = sql`exists (
     and ${golfLockerKeys.status} = 'out'
 )`;
 
+const bagHeld = sql`exists (
+  select 1 from ${golfBagDrops}
+  where ${golfBagDrops.tenantId} = ${posOrders.tenantId}
+    and ${golfBagDrops.passportOrderId} = ${posOrders.id}
+    and ${golfBagDrops.releasedAt} is null
+)`;
+
 // -----
-// A paid or void passport stays with the desk until its round ends and its
-// locker key is in, so its bag tag can be freed and its key taken back.
+// A paid or void passport stays with the desk until its round ends, its locker
+// key is in and its bag is released.
 // -----
-const stillHeld = or(roundUnderway, lockerKeyOut);
+const stillHeld = or(roundUnderway, lockerKeyOut, bagHeld);
 const closedHeld = and(ne(posOrders.status, "open"), stillHeld);
 
 export function listActivePassports(tx: Tx, tenantId: Id<"Tenant">, storeId: Id<"Store">) {
@@ -105,12 +122,14 @@ export async function listUnfinishedGolfWork(tx: Tx, tenantId: Id<"Tenant">): Pr
     .from(golfLockerKeys)
     .where(and(eq(golfLockerKeys.tenantId, tenantId), eq(golfLockerKeys.status, "out")))
     .orderBy(asc(golfLockerKeys.keyNumber));
+  const bags = await listUnreleasedBagTags(tx, tenantId);
   const open = passports.filter((passport) => passport.order === "open");
   const underway = passports.filter((passport) => passport.round === "checked_in" || passport.round === "started");
   return [
     ...open.map((passport) => `open passport ${passport.number}`),
     ...underway.map((passport) => `round of passport ${passport.number} has not ended`),
     ...keys.map((key) => `locker key ${key.keyNumber} is out`),
+    ...bags.map((bag) => `bag ${bag.bagTag} is not released`),
   ];
 }
 
@@ -174,8 +193,8 @@ export async function setRoundHoles(tx: Tx, tenantId: Id<"Tenant">, orderId: str
 }
 
 // -----
-// The one place a round changes state: an ended round gives its bag tag back
-// (ADR 0031).
+// The one place a round changes state: an ended round gives back a bag tag that
+// came from no bag drop. A dropped bag's tag waits for its release (ADR 0047).
 // -----
 export async function setRoundState(
   tx: Tx,
@@ -186,7 +205,18 @@ export async function setRoundState(
 ): Promise<void> {
   const round = and(eq(golfRounds.tenantId, tenantId), eq(golfRounds.orderId, orderId));
   await tx.update(golfRounds).set({ state, holesPlayed }).where(round);
-  if (state !== "checked_in" && state !== "started") await releaseExternalId(tx, tenantId, orderId);
+  if (state === "checked_in" || state === "started") return;
+  const [bag] = await tx
+    .select({ id: golfBagDrops.id })
+    .from(golfBagDrops)
+    .where(
+      and(
+        eq(golfBagDrops.tenantId, tenantId),
+        eq(golfBagDrops.passportOrderId, orderId),
+        isNull(golfBagDrops.releasedAt),
+      ),
+    );
+  if (bag === undefined) await releaseExternalId(tx, tenantId, orderId);
 }
 
 // -----

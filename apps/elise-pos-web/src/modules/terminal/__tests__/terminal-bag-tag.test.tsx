@@ -47,7 +47,7 @@ const openPassport = async (player: string, paperSerial: string, orderNumber: st
   await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
   await type("Paper serial", paperSerial);
   await press("Open passport");
-  await screen.findByText(new RegExp(`Order ${orderNumber}$`, "u"));
+  await screen.findByText(orderNumber, { selector: "dd" });
 };
 
 // -----

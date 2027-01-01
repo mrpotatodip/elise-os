@@ -56,7 +56,7 @@ export function GolfBagTagForm({ bagTag, pending, problem, onEdit, onSave }: Gol
                   type="submit"
                   variant="outline"
                   aria-label="Save bag tag"
-                  className="whitespace-nowrap"
+                  className="w-28 shrink-0 whitespace-nowrap"
                   disabled={pending}
                 >
                   Save

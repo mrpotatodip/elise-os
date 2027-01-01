@@ -78,7 +78,7 @@ export function GolfFrontDesk(props: ScreenProps) {
   };
 
   return (
-    <div className="grid gap-4 lg:h-full lg:gap-x-12 lg:min-h-0 lg:grid-cols-[15.5rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+    <div className="grid gap-4 lg:h-full lg:min-h-0 lg:pr-[22rem] xl:pr-[26rem] lg:grid-cols-[15.5rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
       <section aria-label="Passports" className="flex min-h-0 flex-col gap-3">
         <SearchInput
           aria-label="Find passport by tag, number, serial or player"
@@ -86,21 +86,19 @@ export function GolfFrontDesk(props: ScreenProps) {
           value={search}
           onValueChange={setSearch}
         />
-        <Button variant="outline" className="shrink-0" onClick={() => open(true)}>
-          <Plus aria-hidden className="size-4" />
-          New passport
-        </Button>
         {found.length === 0 ? (
-          <Empty>{wanted === "" ? "No passports yet." : `No passport matches “${search.trim()}”.`}</Empty>
+          <Empty className="flex-1">
+            {wanted === "" ? "No passports yet." : `No passport matches “${search.trim()}”.`}
+          </Empty>
         ) : (
-          <ul className="-mx-1 min-h-0 space-y-2 overflow-y-auto p-1">
+          <ul className="-mx-1 min-h-0 flex-1 space-y-3 overflow-y-auto p-1">
             {found.map(({ order, passport }) => (
               <li key={order.id}>
                 <button
                   type="button"
                   aria-pressed={!opening && order.id === chosen}
                   className={cn(
-                    "grid min-h-12 w-full gap-1 rounded-xl border bg-card px-3 py-3 text-left shadow-control active:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                    "grid min-h-12 w-full grid-cols-[minmax(0,1fr)] gap-2 rounded-xl border bg-card p-4 text-left shadow-control active:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
                     !opening && order.id === chosen && "border-primary bg-card dark:bg-secondary",
                   )}
                   onClick={() => {
@@ -108,21 +106,28 @@ export function GolfFrontDesk(props: ScreenProps) {
                     setChosen(order.id);
                   }}
                 >
-                  <span className="truncate font-semibold">{playerOf(order)}</span>
-                  <span className="truncate text-sm text-muted-foreground tabular-nums">
-                    {[ROUND_STATE_WORDS[passport.state], order.externalId, passport.number]
-                      .filter((text) => text !== null)
-                      .join(" · ")}
+                  <Badge variant="neutral" className="justify-self-start px-2 py-0 text-xs">
+                    {ROUND_STATE_WORDS[passport.state]}
+                  </Badge>
+                  <span className="line-clamp-2 text-[17px] leading-snug font-semibold break-words">
+                    {playerOf(order)}
+                  </span>
+                  <span className="text-sm break-words text-muted-foreground tabular-nums">
+                    {[order.externalId, passport.number].filter((text) => text !== null).join(" · ")}
                   </span>
                 </button>
               </li>
             ))}
           </ul>
         )}
+        <Button variant="outline" className="shrink-0 text-[15px]" onClick={() => open(true)}>
+          <Plus aria-hidden className="size-4" />
+          New passport
+        </Button>
       </section>
       {opening ? (
-        <section aria-label="New passport" className="flex min-h-0 flex-col gap-3">
-          <h2 className="text-xl font-semibold">New passport</h2>
+        <section aria-label="New passport" className="flex min-h-0 flex-col gap-5">
+          <h2 className="text-2xl font-semibold tracking-tight">New passport</h2>
           <GolfNewPassport
             copy={copy}
             orders={orders}
@@ -144,17 +149,25 @@ export function GolfFrontDesk(props: ScreenProps) {
           Choose a passport, or open a new one. A passport holds one player’s round, caddie, bag and locker.
         </Empty>
       ) : (
-        <section aria-label="Passport" key={shown.order.id} className="-m-1 min-h-0 space-y-5 overflow-y-auto p-1">
+        <section aria-label="Passport" key={shown.order.id} className="-m-1 min-h-0 space-y-6 overflow-y-auto p-1">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="text-2xl font-semibold tracking-tight break-words">{playerOf(shown.order)}</h2>
                 <Badge variant="neutral">{ROUND_STATE_WORDS[shown.passport.state]}</Badge>
               </div>
-              <p className="mt-1 text-sm break-words text-muted-foreground">
-                Passport {shown.passport.number} · Paper serial {shown.passport.paperSerial} · Order{" "}
-                {shown.order.number}
-              </p>
+              <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-3">
+                {[
+                  { term: "Passport", value: shown.passport.number },
+                  { term: "Paper serial", value: shown.passport.paperSerial },
+                  { term: "Order", value: shown.order.number },
+                ].map(({ term, value }) => (
+                  <div key={term} className="space-y-1">
+                    <dt className="text-xs text-muted-foreground">{term}</dt>
+                    <dd className="text-sm font-medium break-all tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </dl>
               {shown.order.voided ? <p className="text-sm font-medium">{PASSPORT_WORDS.voided}</p> : null}
             </div>
             <Button variant="outline" onClick={() => onOpenOrder(shown.order.id)}>

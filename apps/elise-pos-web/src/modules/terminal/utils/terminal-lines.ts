@@ -35,7 +35,11 @@ export const lineRows = (lines: readonly TillLine[]): LineRow[] => {
     const row = rows.get(key);
     const units = bundleSkuId === null ? first.quantity : 1;
     const net = sale.reduce((sum, line) => sum + line.net, 0);
+    // -----
+    // Put back at the end, so the row sold to last is listed first.
+    // -----
+    rows.delete(key);
     rows.set(key, { key, bundleSkuId, count: (row?.count ?? 0) + units, net: (row?.net ?? 0) + net, last: sale });
   }
-  return [...rows.values()];
+  return [...rows.values()].toReversed();
 };

@@ -52,7 +52,7 @@ const addPlayer = async (name: string) => {
 };
 
 const passportShown = async (orderNumber: string) =>
-  (await screen.findByText(new RegExp(`Paper serial .* · Order ${orderNumber}$`, "u"))).closest("section")?.textContent;
+  (await screen.findByText(orderNumber, { selector: "dd" })).closest("section")?.textContent;
 
 describe("opening a passport at the register", () => {
   it("adds the player, numbers each passport of the day and refuses a serial in use, offline", async () => {
@@ -64,7 +64,7 @@ describe("opening a passport at the register", () => {
     await type("Cart number", "7");
     await type("Tee time", "06:30");
     await press("Open passport");
-    expect(await passportShown("FD1-00001")).toContain("Passport 270115-FD1-001 · Paper serial A-0001");
+    expect(await passportShown("FD1-00001")).toContain("Passport270115-FD1-001Paper serialA-0001");
     await toOrder();
     expect((await screen.findByRole("heading", { name: "Order FD1-00001" })).closest("aside")?.textContent).toContain(
       "Checked in\nPassport 270115-FD1-001 · Paper serial A-0001",
@@ -88,7 +88,7 @@ describe("opening a passport at the register", () => {
     );
     await type("Paper serial", "A-0002");
     await press("Open passport");
-    expect(await passportShown("FD1-00002")).toContain("Passport 270115-FD1-002");
+    expect(await passportShown("FD1-00002")).toContain("Passport270115-FD1-002");
 
     connection(api.network, false);
     await waitFor(() => expect(api.received.map((command) => command.type)).toContain("golf.open_passport"));
@@ -113,7 +113,7 @@ describe("opening a passport at the register", () => {
     await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
     await choose("Caddie", "12 · Cai Santos");
     await press("Open passport");
-    expect(await passportShown("FD1-00001")).toContain("Passport 270115-FD1-001");
+    expect(await passportShown("FD1-00001")).toContain("Passport270115-FD1-001");
     await waitFor(() => expect(chosenIn("Caddie")).toBe("12 · Cai Santos"));
 
     await choose("Caddie", "14 · Lee Tan");

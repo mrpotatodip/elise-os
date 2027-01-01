@@ -15,7 +15,11 @@ export type PassportDetails = {
 
 export type PassportAction =
   | (PassportDetails & { readonly type: "passport.open"; readonly orderId: string })
-  | { readonly type: "passport.set_caddie"; readonly orderId: string; readonly caddieId: string };
+  | { readonly type: "passport.set_caddie"; readonly orderId: string; readonly caddieId: string }
+  // -----
+  // Null clears the cart number.
+  // -----
+  | { readonly type: "passport.set_cart"; readonly orderId: string; readonly cartNumber: string | null };
 
 export type BagTagAction = { readonly type: "passport.tag"; readonly orderId: string; readonly bagTag: string };
 
@@ -26,6 +30,7 @@ export type TillPassport = {
   readonly number: string;
   readonly paperSerial: string;
   readonly caddieId: string | null;
+  readonly cartNumber: string | null;
   readonly state: RoundState;
   readonly holes: Holes | null;
   readonly holesPlayed: number | null;
@@ -40,9 +45,9 @@ export const passportIn = (copy: TerminalCopy, orderId: string): TillPassport | 
   const passport = copy.golf?.passports.find((each) => each.orderId === orderId);
   if (passport === undefined) return null;
   const { number, paperSerial, round, lockerKey } = passport;
-  const { caddieId, state, holes, holesPlayed, rating } = round;
+  const { caddieId, cartNumber, state, holes, holesPlayed, rating } = round;
   const { roundLines } = passport;
-  return { number, paperSerial, caddieId, state, holes, holesPlayed, rating, lockerKey, roundLines };
+  return { number, paperSerial, caddieId, cartNumber, state, holes, holesPlayed, rating, lockerKey, roundLines };
 };
 
 // -----
@@ -61,6 +66,7 @@ export const queuedPassport = ({ body }: Extract<SyncCommand, { type: "golf.open
   number: body.passportNumber,
   paperSerial: body.paperSerial,
   caddieId: body.caddieId,
+  cartNumber: body.cartNumber,
   state: "checked_in",
   holes: body.holes,
   holesPlayed: null,

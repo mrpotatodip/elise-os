@@ -48,6 +48,11 @@ export const OpenPassportBodySchema = z.strictObject({
   caddieId: z.uuidv7().nullable().default(null),
 });
 
+// -----
+// Null clears the cart number.
+// -----
+export const SetCartBodySchema = z.strictObject({ cartNumber: z.string().trim().min(1).max(16).nullable() });
+
 export const PassportParamSchema = z.object({ orderId: z.uuid() });
 
 // -----
@@ -108,5 +113,6 @@ export type ExtendRoundBody = z.infer<typeof ExtendRoundBodySchema>;
 export type OpenPassportBody = z.infer<typeof OpenPassportBodySchema>;
 export type PassportParam = z.infer<typeof PassportParamSchema>;
 export type SetBagTagBody = z.infer<typeof SetBagTagBodySchema>;
+export type SetCartBody = z.infer<typeof SetCartBodySchema>;
 export type Passport = z.infer<typeof PassportSchema>;
 export type GolfCopy = z.infer<typeof GolfCopySchema>;

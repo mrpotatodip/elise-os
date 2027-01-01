@@ -6,6 +6,7 @@ import {
   ExtendRoundBodySchema,
   OpenPassportBodySchema,
   SetBagTagBodySchema,
+  SetCartBodySchema,
   SetRatingBodySchema,
   SetRoundBodySchema,
 } from "./dto.ts";
@@ -28,6 +29,7 @@ export const GOLF_SYNC_COMMANDS = [
     orderId: z.uuidv7(),
     body: SetCaddieBodySchema,
   }),
+  z.strictObject({ ...onPassport, type: z.literal("golf.set_cart"), body: SetCartBodySchema }),
   z.strictObject({
     ...syncEnvelope,
     type: z.literal("golf.set_bag_tag"),

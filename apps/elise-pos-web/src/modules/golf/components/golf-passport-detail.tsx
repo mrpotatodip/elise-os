@@ -4,13 +4,14 @@ import { isRoundOver } from "@repo/golf";
 import { Problem } from "#/components/ui/problem";
 import type { ModuleQueue, TillOrder } from "#/modules/shared";
 
+import { BagTagFormSchema, CartFormSchema } from "../schemas/golf-passport-form.ts";
 import type { TillPassport } from "../utils/golf-passport-actions.ts";
 import type { GolfAction } from "../utils/golf-terminal.ts";
 import { ROUND_HELP_WORDS } from "../utils/golf-words.ts";
-import { GolfBagTagForm } from "./golf-bag-tag-form.tsx";
 import { GolfCaddieSelect } from "./golf-caddie-select.tsx";
 import { GolfGroup } from "./golf-group.tsx";
 import { GolfLockerKey } from "./golf-locker-key.tsx";
+import { GolfNumberForm } from "./golf-number-form.tsx";
 import { GolfRound } from "./golf-round.tsx";
 
 export type GolfPassportDetailProps = {
@@ -47,6 +48,18 @@ export function GolfPassportDetail(props: GolfPassportDetailProps) {
             }}
           />
         )}
+        <GolfNumberForm
+          key={passport.cartNumber}
+          label="Cart number"
+          saveLabel="Save cart number"
+          value={passport.cartNumber ?? ""}
+          maxLength={16}
+          schema={CartFormSchema}
+          disabled={queue.isPending || isRoundOver(passport.state)}
+          problem={<Problem problem={queue.problem} actions={["passport.set_cart"]} />}
+          onEdit={queue.clearProblem}
+          onSave={(cartNumber) => act({ type: "passport.set_cart", orderId, cartNumber: cartNumber || null })}
+        />
         <Problem
           problem={queue.problem}
           actions={["passport.set_caddie", "passport.set_round", "passport.set_rating", "passport.extend_round"]}
@@ -82,10 +95,14 @@ export function GolfPassportDetail(props: GolfPassportDetailProps) {
           <Problem problem={queue.problem} actions={["key.lend", "key.return", "key.lose"]} />
         </GolfGroup>
         <GolfGroup title="Bag" description="Enter the number on the player’s bag tag, then save.">
-          <GolfBagTagForm
+          <GolfNumberForm
             key={order.externalId}
-            bagTag={order.externalId ?? ""}
-            pending={queue.isPending}
+            label="Bag tag"
+            saveLabel="Save bag tag"
+            value={order.externalId ?? ""}
+            maxLength={64}
+            schema={BagTagFormSchema}
+            disabled={queue.isPending}
             problem={<Problem problem={queue.problem} actions={["passport.tag"]} />}
             onEdit={queue.clearProblem}
             onSave={(bagTag) => act({ type: "passport.tag", orderId, bagTag })}

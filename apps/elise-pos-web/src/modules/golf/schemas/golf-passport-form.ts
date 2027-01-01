@@ -37,4 +37,9 @@ export const HolesPlayedFormSchema = z.object({
     .regex(/^([1-9]|[12]\d|3[0-5])$/u, HOLES_PLAYED),
 });
 
-export const BagTagFormSchema = z.object({ bagTag: z.string().trim().min(1, "Type the bag tag") });
+export const BagTagFormSchema = z.object({ value: z.string().trim().min(1, "Type the bag tag") });
+
+// -----
+// An empty cart number clears it.
+// -----
+export const CartFormSchema = z.object({ value: z.string().trim().max(16, "At most 16 characters") });

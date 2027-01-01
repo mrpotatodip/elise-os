@@ -134,6 +134,22 @@ describe("a module's full screen at the register", () => {
   });
 });
 
+describe("a module's refusal of an order joined to a payment", () => {
+  it("holds the whole payment and names that order", async () => {
+    await offline({ stamped: [] });
+    await openOrder("FD1-00001");
+    await press(/^Ball /u);
+    await openOrder("FD1-00002");
+    await press(/^Ball /u);
+    await stamp();
+    await press("Add orders");
+    await press(/FD1-00001/u);
+    await press("Done");
+    expect((await screen.findByRole("alert")).textContent).toBe("FD1-00001: Stamp the order first");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Pay" }).disabled).toBe(true);
+  });
+});
+
 describe("an order started on a module's screen", () => {
   it("opens for selling, offline", async () => {
     await offline({ stamped: [] });

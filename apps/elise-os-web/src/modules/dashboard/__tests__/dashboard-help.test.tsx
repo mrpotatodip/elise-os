@@ -38,6 +38,14 @@ describe("help", () => {
     expect(screen.getByRole("heading", { name: "If something goes wrong" })).toBeTruthy();
   });
 
+  it("shows what the till cannot do as a list with no problems part", async () => {
+    renderDashboard(<DashboardGuidePage slug="not-yet" />, answers(["pos"]));
+
+    expect(await screen.findByRole("heading", { name: "Not yet" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Steps" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "If something goes wrong" })).toBeNull();
+  });
+
   it("does not open a POS guide when the POS is off", async () => {
     renderDashboard(<DashboardGuidePage slug="sign-in" />, answers([]));
 

@@ -1,0 +1,29 @@
+# 0043: An idle terminal asks for the staff PIN again
+
+**Status:** accepted and built, 2027-01-01 (issue 122).
+
+## Decision
+
+- **After 5 minutes with no touch or key press,** a signed-in terminal shows the staff PIN keypad in place of the screen. This is the idle time. It is fixed, not a setting.
+- **The screen is hidden, not removed,** with its dialogs and menus. The right staff PIN shows it again as it was, half-filled forms included.
+- **The PIN is checked as at sign-in:** by the server, or on the device with no connection, and wrong tries count toward the five-try lock (ADR 0021, 0023).
+- **Anyone else signs the first person out** from the keypad and signs in from the staff list.
+- **A tablet that slept** asks as soon as it wakes, and the touch that wakes it does not start the idle time again.
+- **Invariant:** nothing on an idle terminal's signed-in screen is seen, pressed or read by a screen reader.
+
+The staff session belongs to the platform core, so every module needs these.
+
+## Why
+
+- **An unattended terminal stayed signed in** until someone signed out or reloaded, and what the next person did was recorded under the first name.
+
+## Costs
+
+- A cashier who waits on a customer for 5 minutes enters their PIN again.
+- This is a check in the app. Whoever controls the device can get around it.
+- The sync goes on under the keypad, as it does with nobody signed in.
+
+## Options not taken
+
+- **Signing out after the idle time.** A half-filled form would be lost.
+- **A setting for the idle time.** No store has asked for one.

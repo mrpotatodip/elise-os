@@ -5,8 +5,8 @@ import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
 import { useSuspenseTerminalTill, useTerminalSync } from "../hooks/use-terminal-till.ts";
 import { TerminalActions } from "./terminal-actions.tsx";
 import { TerminalHeader } from "./terminal-header.tsx";
+import { TerminalSession } from "./terminal-session.tsx";
 import { TerminalSignIn } from "./terminal-sign-in.tsx";
-import { TerminalSignedIn } from "./terminal-signed-in.tsx";
 import { TerminalUnpaired } from "./terminal-unpaired.tsx";
 
 export type TerminalPairedProps = { readonly pairing: PairedTerminal };
@@ -23,7 +23,8 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
 
   if (staff !== null && !revoked) {
     return (
-      <TerminalSignedIn
+      <TerminalSession
+        key={staff.id}
         pairing={pairing}
         staff={staff}
         offline={offline}

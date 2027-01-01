@@ -24,6 +24,20 @@ const commas = (text: string) => text.split(",").length;
 export const groupTyped = (next: string, previous: string) =>
   commas(next) > commas(previous) || regroup(previous) !== previous ? next : regroup(next);
 
+const FULL_DECIMALS = /\.\d{2}$/u;
+
+// -----
+// An amount after a key of the keypad: one decimal point and two decimals at
+// most, as money has.
+// -----
+export const pressKey = (text: string, key: string) => {
+  if (key === ".") return text.includes(".") ? text : `${text === "" ? "0" : text}.`;
+  if (FULL_DECIMALS.test(text)) return text;
+  return groupTyped(text === "0" ? key : `${text}${key}`, text);
+};
+
+export const deleteKey = (text: string) => groupTyped(text.slice(0, -1), text);
+
 // -----
 // With thousands grouped, for reading. A field takes `plainAmount`, easier to
 // edit.

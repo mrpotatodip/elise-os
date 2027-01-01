@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { cleanup, connection, openOrderFor, press, signIn, type } from "./till.ts";
+import { cleanup, connection, openOrderFor, payCash, press, signIn, type } from "./till.ts";
 
 afterEach(cleanup);
 
@@ -52,8 +52,7 @@ describe("an order's external ID at the register", () => {
     expect(listed()).toHaveLength(1);
 
     await press("FD1-00001 · 250.50");
-    await type("Cash received", "250.50");
-    await press("Pay");
+    await payCash("250.50");
     await screen.findByText("Change 0.00");
     await openOrderFor("BT-12");
     expect(await screen.findByRole("heading", { name: "Order FD1-00002" })).toBeTruthy();

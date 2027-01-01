@@ -22,6 +22,7 @@ import { paymentRefusalOf } from "../utils/terminal-payment-check.ts";
 import { dueOf, totalOf } from "../utils/terminal-view.ts";
 import { TerminalMoveLines } from "./terminal-move-lines.tsx";
 import { TerminalPayOrders } from "./terminal-pay-orders.tsx";
+import { TerminalPaySheet } from "./terminal-pay-sheet.tsx";
 import { TerminalPay } from "./terminal-pay.tsx";
 import { TerminalVoidForm } from "./terminal-void-form.tsx";
 
@@ -328,19 +329,21 @@ export function TerminalOrder(props: TerminalOrderProps) {
             </Button>
           </>
         ) : (
-          <TerminalPay
-            key={`${order.id} ${order.version}`}
-            tenders={copy.tenderTypes}
-            orderIds={paying.map((each) => each.id)}
-            due={joinedDue}
-            queue={queue}
-            onPaid={(change) => {
-              onPaid(
-                change,
-                paying.map((each) => each.number),
-              );
-            }}
-          />
+          <TerminalPaySheet key={order.id} due={joinedDue} onClose={queue.clearProblem}>
+            <TerminalPay
+              key={order.version}
+              tenders={copy.tenderTypes}
+              orderIds={paying.map((each) => each.id)}
+              due={joinedDue}
+              queue={queue}
+              onPaid={(change) => {
+                onPaid(
+                  change,
+                  paying.map((each) => each.number),
+                );
+              }}
+            />
+          </TerminalPaySheet>
         )}
       </div>
       {!moving || !voidable ? null : (

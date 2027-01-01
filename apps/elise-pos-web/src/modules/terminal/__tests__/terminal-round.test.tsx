@@ -13,6 +13,7 @@ import {
   cleanup,
   connection,
   newPassport,
+  payCash,
   press,
   roundIs,
   signIn,
@@ -147,8 +148,7 @@ describe("the round of a passport at the register", () => {
     await toOrder();
     await press(/^Ball/u);
     await shows("Total 250.50");
-    await type("Cash received", "250.50");
-    await press("Pay");
+    await payCash("250.50");
     await waitFor(() => expect(listed()).toHaveLength(1));
     await press("FD1-00001 · 0.00");
     await toPassport();
@@ -164,8 +164,7 @@ describe("the round of a passport at the register", () => {
     await toOrder();
     await press(/^Ball/u);
     await shows("Total 250.50");
-    await type("Cash received", "250.50");
-    await press("Pay");
+    await payCash("250.50");
     await waitFor(() => expect(listed()).toHaveLength(1));
     await press("FD1-00001 · 0.00");
     // -----

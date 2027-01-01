@@ -10,6 +10,10 @@ export type TerminalTextFieldProps = {
   readonly hint?: string;
   readonly autoFocus?: boolean;
   readonly inputMode: "decimal" | "text";
+  // -----
+  // The screen has its own keys for this amount, so the device shows none.
+  // -----
+  readonly keypad?: boolean;
   readonly value: string;
   readonly message: string | undefined;
   readonly onBlur: () => void;
@@ -17,7 +21,7 @@ export type TerminalTextFieldProps = {
 };
 
 export function TerminalTextField(props: TerminalTextFieldProps) {
-  const { title, hint, autoFocus = false, inputMode, value, message, onBlur, onChange } = props;
+  const { title, hint, autoFocus = false, inputMode, keypad = false, value, message, onBlur, onChange } = props;
   const hintId = useId();
   const messageId = useId();
   // -----
@@ -25,7 +29,7 @@ export function TerminalTextField(props: TerminalTextFieldProps) {
   // left. While it is edited only its thousands are grouped.
   // -----
   const [editing, setEditing] = useState(false);
-  const amount = inputMode === "decimal" && !editing ? parseAmount(value) : null;
+  const amount = inputMode === "decimal" && !editing && !keypad ? parseAmount(value) : null;
   return (
     <div className="space-y-1">
       <label className="block space-y-2">
@@ -48,7 +52,7 @@ export function TerminalTextField(props: TerminalTextFieldProps) {
           }}
           aria-invalid={message !== undefined}
           aria-describedby={message !== undefined ? messageId : hint === undefined ? undefined : hintId}
-          inputMode={inputMode}
+          inputMode={keypad ? "none" : inputMode}
           autoComplete="off"
         />
       </label>

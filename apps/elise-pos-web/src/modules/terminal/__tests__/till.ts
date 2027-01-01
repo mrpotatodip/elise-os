@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect } from "vitest";
 
 export { cleanup };
 
@@ -22,6 +23,28 @@ export const press = async (name: string | RegExp) => {
 
 export const type = async (label: string | RegExp, value: string) =>
   fireEvent.change(await screen.findByLabelText(label), { target: { value } });
+
+// -----
+// Pay opens the sheet, where the cash is entered and the payment recorded.
+// -----
+export const payCash = async (received: string) => {
+  await press("Pay");
+  await type("Cash received", received);
+  await press("Record payment");
+};
+
+// -----
+// Nothing holds the payment back: the sheet opens on cash.
+// -----
+export const canPayCash = async () => {
+  // -----
+  // A held payment draws another Pay button, disabled, so ask for it again.
+  // -----
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Pay" }).disabled).toBe(false));
+  await press("Pay");
+  await screen.findByLabelText("Cash received");
+  await press("Cancel");
+};
 
 // -----
 // A dropdown's list is drawn once it is opened.

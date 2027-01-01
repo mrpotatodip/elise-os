@@ -109,9 +109,6 @@ describe("the bag tag at the register", () => {
     await waitFor(() => expect(api.received.map((command) => command.type)).toContain("golf.set_bag_tag"));
     const types = api.received.map((command) => command.type);
     expect(types.indexOf("golf.open_passport")).toBeLessThan(types.indexOf("golf.set_bag_tag"));
-    // -----
-    // The locker key field was left empty.
-    // -----
     expect(types).not.toContain("golf.lend_locker_key");
   });
 

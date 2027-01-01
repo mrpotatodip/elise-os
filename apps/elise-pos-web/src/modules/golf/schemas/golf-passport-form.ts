@@ -8,7 +8,7 @@ import { KeyNumberSchema } from "./golf-locker-key-form.ts";
 export const PassportFormSchema = z.object({
   playerId: z.string().min(1, "Choose a player"),
   bagTag: z.string().trim().max(64, "At most 64 characters"),
-  lockerKey: KeyNumberSchema,
+  keyNumber: KeyNumberSchema,
   paperSerial: z.string().trim().min(1, "Type the paper's serial").max(32, "At most 32 characters"),
   holes: z.string(),
   cartNumber: z.string().trim().max(16, "At most 16 characters"),

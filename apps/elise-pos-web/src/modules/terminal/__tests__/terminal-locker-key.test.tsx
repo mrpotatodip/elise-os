@@ -24,12 +24,10 @@ afterEach(cleanup);
 const KEY_OUT = "Locker key 12 is out: take it back or mark it lost";
 
 // -----
-// A passport with one ball on it, opened with the network off. The lost-key SKU
-// is the ball, so a lost key charges one more.
+// The New passport form with its player added and the network off.
 // -----
-const checkedIn = async () => {
-  const api = fakeApi();
-  const golf = { passports: [], caddies: [], closedOrders: [], lostKeySkuId: IDS.ball, feeSkuIds: [] };
+const fillingIn = async (api: ReturnType<typeof fakeApi>, lostKeySkuId: string | null) => {
+  const golf = { passports: [], caddies: [], closedOrders: [], lostKeySkuId, feeSkuIds: [] };
   api.data.copy = { ...api.data.copy, golf };
   render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
   await type("Pairing code", PAIRING_CODE);
@@ -44,6 +42,15 @@ const checkedIn = async () => {
   await type("Customer name", "Pat Cruz");
   await press("Add customer");
   await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
+};
+
+// -----
+// A passport with one ball on it, opened with the network off. The lost-key SKU
+// is the ball, so a lost key charges one more.
+// -----
+const checkedIn = async () => {
+  const api = fakeApi();
+  await fillingIn(api, IDS.ball);
   await type("Paper serial", "A-0001");
   await press("Open passport");
   await toOrder();
@@ -64,21 +71,7 @@ const listed = () => within(screen.getByRole("region", { name: "Orders" })).quer
 const paidWithKeyOut = async () => {
   const api = fakeApi();
   api.ana.permissions.push("round.mark");
-  const golf = { passports: [], caddies: [], closedOrders: [], lostKeySkuId: null, feeSkuIds: [] };
-  api.data.copy = { ...api.data.copy, golf };
-  render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
-  await type("Pairing code", PAIRING_CODE);
-  await press("Pair");
-  await signIn();
-  await screen.findByRole("button", { name: "Open shift" });
-  connection(api.network, true);
-  await type("Opening float", "0");
-  await press("Open shift");
-  await newPassport();
-  await press("New customer");
-  await type("Customer name", "Pat Cruz");
-  await press("Add customer");
-  await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
+  await fillingIn(api, null);
   await type("Paper serial", "A-0001");
   await press("Open passport");
   await toOrder();
@@ -158,21 +151,7 @@ describe("a locker key at the register", () => {
 
   it("is typed on the new passport form with a bag tag, and both are sent after the passport opens, offline", async () => {
     const api = fakeApi();
-    const golf = { passports: [], caddies: [], closedOrders: [], lostKeySkuId: null, feeSkuIds: [] };
-    api.data.copy = { ...api.data.copy, golf };
-    render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
-    await type("Pairing code", PAIRING_CODE);
-    await press("Pair");
-    await signIn();
-    await screen.findByRole("button", { name: "Open shift" });
-    connection(api.network, true);
-    await type("Opening float", "0");
-    await press("Open shift");
-    await newPassport();
-    await press("New customer");
-    await type("Customer name", "Pat Cruz");
-    await press("Add customer");
-    await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
+    await fillingIn(api, null);
     await type("Bag tag", "BT-12");
     await type("Locker key", " 12 ");
     await type("Paper serial", "A-0001");

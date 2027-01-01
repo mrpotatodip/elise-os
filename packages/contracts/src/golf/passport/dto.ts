@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { CaddieListSchema } from "../caddie/index.ts";
 import { OrderSchema } from "../../order/index.ts";
-import { RoundLineSchema } from "./charge-type.ts";
+import { FeeSkuSchema, RoundLineSchema } from "./charge-type.ts";
 import { LockerKeySchema } from "./locker-key.ts";
 
 // -----
@@ -93,6 +93,10 @@ export const GolfCopySchema = z.object({
   // The SKUs whose lines join a round, for a terminal to void offline.
   // -----
   feeSkuIds: z.array(z.uuid()).default([]),
+  // -----
+  // The same SKUs, each with the fee it is marked as now.
+  // -----
+  feeSkus: z.array(FeeSkuSchema).default([]),
 });
 
 export type RoundState = z.infer<typeof RoundStateSchema>;

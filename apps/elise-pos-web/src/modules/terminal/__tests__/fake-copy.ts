@@ -81,6 +81,7 @@ export const withPaidPassport = (copy: TerminalCopy): TerminalCopy => {
     closedOrders: [paid],
     lostKeySkuId: null,
     feeSkuIds: [],
+    feeSkus: [],
   };
   return { ...copy, golf, openOrders: [...copy.openOrders, linked] };
 };
@@ -204,6 +205,7 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         closedOrders: [],
         lostKeySkuId: copy.golf?.lostKeySkuId ?? null,
         feeSkuIds: copy.golf?.feeSkuIds ?? [],
+        feeSkus: copy.golf?.feeSkus ?? [],
       };
       return { ...copy, golf, openOrders: [...copy.openOrders, order] };
     }

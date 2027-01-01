@@ -15,7 +15,7 @@ import {
   sumChargesByOrder,
 } from "@repo/db";
 import { isPassportNumberOf, mayChooseCaddie, PASSPORT_ORDER_TYPE } from "@repo/golf";
-import { HolesSchema } from "@repo/contracts";
+import { HolesSchema, RoundFeeTypeSchema } from "@repo/contracts";
 
 import type { GolfCopy, OpenPassportBody, Passport } from "@repo/contracts";
 import type { PassportRow, StaffContext, TerminalRef, Tx } from "@repo/db";
@@ -137,7 +137,11 @@ export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCo
     }));
     const lostKeySkuId = yield* dbQuery(() => findLostKeySku(tx, tenantId));
     const marked = yield* dbQuery(() => listSkuChargeTypes(tx, tenantId));
-    const feeSkuIds = marked.filter((each) => each.chargeType !== "lost_key").map((each) => each.skuId);
+    const feeSkus = marked.flatMap(({ skuId, chargeType }) => {
+      const fee = RoundFeeTypeSchema.safeParse(chargeType);
+      return fee.success ? [{ skuId, chargeType: fee.data }] : [];
+    });
+    const feeSkuIds = feeSkus.map((each) => each.skuId);
     const passports = yield* withRecords(tx, tenantId, rows);
-    return { passports, caddies, closedOrders, lostKeySkuId, feeSkuIds };
+    return { passports, caddies, closedOrders, lostKeySkuId, feeSkuIds, feeSkus };
   });

@@ -11,12 +11,13 @@ import { IDS, withPaidPassport } from "./fake-copy.ts";
 
 const SENT = "01900000-0000-7000-8000-0000000000e1";
 const QUEUED = "01900000-0000-7000-8000-0000000000e2";
+const SPLIT = "01900000-0000-7000-8000-0000000000e3";
 
 // -----
 // A passport with a green fee already sent, and the same SKU sold again on its
 // linked order while offline.
 // -----
-const roundLinesWith = (feeSkus: { skuId: string; chargeType: RoundFeeType }[]) => {
+const roundLinesWith = (feeSkus: { skuId: string; chargeType: RoundFeeType }[], split = false) => {
   const paid = withPaidPassport(fakeApi().data.copy);
   const golf = paid.golf;
   if (golf === null) throw new Error("No golf part");
@@ -44,7 +45,17 @@ const roundLinesWith = (feeSkus: { skuId: string; chargeType: RoundFeeType }[]) 
     inCopy: false,
     seen: false,
   };
-  const view = tillView(copy, [entry], WEB_MODULES);
+  const taken = {
+    commandId: SPLIT,
+    staffId: command.staffId,
+    at: command.at,
+    type: "order.split_line",
+    orderId: linked.id,
+    lineId: QUEUED,
+    body: { version: linked.version + 1, newLineId: SPLIT, amount: 100 },
+  };
+  const queue = split ? [entry, { ...entry, command: taken }] : [entry];
+  const view = tillView(copy, queue, WEB_MODULES);
   return view.orders.flatMap((order) => passportOf(order)?.roundLines ?? []);
 };
 
@@ -53,6 +64,14 @@ describe("the fee lines of a passport at the register", () => {
     expect(roundLinesWith([{ skuId: IDS.ball, chargeType: "cart" }])).toEqual([
       { lineId: SENT, chargeType: "green" },
       { lineId: QUEUED, chargeType: "cart" },
+    ]);
+  });
+
+  it("include the share split off a fee, wherever it moves", () => {
+    expect(roundLinesWith([{ skuId: IDS.ball, chargeType: "cart" }], true)).toEqual([
+      { lineId: SENT, chargeType: "green" },
+      { lineId: QUEUED, chargeType: "cart" },
+      { lineId: SPLIT, chargeType: "cart" },
     ]);
   });
 

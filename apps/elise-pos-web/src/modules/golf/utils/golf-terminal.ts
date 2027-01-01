@@ -250,6 +250,17 @@ const joinRoundLines: NonNullable<TerminalModule["lines"]>["added"] = (copy, vie
   return passport.state === "cancelled" ? voidRoundLines(joined, round.id) : joined;
 };
 
+// -----
+// A part split off a round fee is that round's too, wherever it moves (ADR 0037).
+// -----
+const splitRoundLines = (view: TillView, fromLineId: string, toLineId: string): TillView =>
+  view.orders.reduce((seen, order) => {
+    const roundLines = passportOf(order)?.roundLines ?? [];
+    const from = roundLines.find((line) => line.lineId === fromLineId);
+    if (from === undefined) return seen;
+    return onPart(seen, order.id, () => ({ roundLines: [...roundLines, { ...from, lineId: toLineId }] }));
+  }, view);
+
 const addQuestion: NonNullable<TerminalModule["addQuestion"]> = ({ copy, view }, orderId, skuIds) => {
   const round = passportOrderOf(view.orders, orderId);
   const passport = round === null ? null : passportOf(round);
@@ -284,7 +295,7 @@ export const golfTerminal = {
     return passport === null ? null : { passport, heldKey: null };
   },
   keptOrders: closedPassportOrders,
-  lines: { added: joinRoundLines },
+  lines: { added: joinRoundLines, split: splitRoundLines },
   addQuestion,
   stays: (order) => {
     const passport = passportOf(order);

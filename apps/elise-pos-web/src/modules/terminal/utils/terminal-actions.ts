@@ -1,6 +1,6 @@
 import type { TenderType, TerminalCopy } from "@repo/contracts";
 import { idAt, parseInstant } from "@repo/core";
-import { checkPicks, checkSale, meetsCustomerRule } from "@repo/pos";
+import { checkPicks, checkSale, meetsCustomerRule, splitLine } from "@repo/pos";
 
 import {
   type DraftContext,
@@ -54,6 +54,14 @@ type PosAction =
       readonly reference: string;
     }
   | { readonly type: "line.void"; readonly orderId: string; readonly lineId: string; readonly reason: string }
+  | {
+      readonly type: "line.split";
+      readonly orderId: string;
+      readonly lineId: string;
+      readonly newLineId: string;
+      readonly part: { readonly quantity: number } | { readonly amount: number };
+    }
+  | { readonly type: "line.move"; readonly orderId: string; readonly lineId: string; readonly toOrderId: string }
   | { readonly type: "order.void"; readonly orderId: string; readonly reason: string };
 
 export type TillAction = PosAction | WiredAction;
@@ -66,6 +74,8 @@ const POS_ACTIONS = {
   "item.add": true,
   "order.pay": true,
   "line.void": true,
+  "line.split": true,
+  "line.move": true,
   "order.void": true,
 } satisfies Record<PosAction["type"], true>;
 
@@ -208,6 +218,42 @@ const voidLine = (copy: TerminalCopy, view: TillView, action: Extract<PosAction,
   };
 };
 
+const activeLineOn = (order: TillOrder, lineId: string) => {
+  const line = order.lines.find((each) => each.id === lineId && each.status === "active");
+  if (line === undefined) throw new TillRefusal("That line is no longer on the order");
+  return line;
+};
+
+const splitAction = (copy: TerminalCopy, view: TillView, action: Extract<PosAction, { type: "line.split" }>) => {
+  const order = unpaidOrderIn(view, action.orderId);
+  const line = activeLineOn(order, action.lineId);
+  if (splitLine(line, action.part) === null) throw new TillRefusal("A split takes less than the whole line");
+  return {
+    label: `Split ${skuName(copy, line.skuId)} on ${order.number}`,
+    type: "order.split_line" as const,
+    orderId: order.id,
+    lineId: line.id,
+    body: { version: order.version, newLineId: action.newLineId, ...action.part },
+  };
+};
+
+const moveAction = (copy: TerminalCopy, view: TillView, action: Extract<PosAction, { type: "line.move" }>) => {
+  const order = unpaidOrderIn(view, action.orderId);
+  const line = activeLineOn(order, action.lineId);
+  const target = orderIn(view, action.toOrderId);
+  if (target.id === order.id) throw new TillRefusal("The line is already on that order");
+  if (target.voided || target.closed) throw new TillRefusal("A paid or void order never changes");
+  const bundled = line.bundle ? [line.bundle.skuId] : [];
+  checkCustomer(copy, target, [line.skuId, ...bundled, ...line.modifierSkuIds]);
+  return {
+    label: `Move ${skuName(copy, line.skuId)} from ${order.number} to ${target.number}`,
+    type: "order.move_line" as const,
+    orderId: order.id,
+    lineId: line.id,
+    body: { version: order.version, toOrderId: target.id },
+  };
+};
+
 const voidOrder = (view: TillView, action: Extract<PosAction, { type: "order.void" }>) => {
   const order = unpaidOrderIn(view, action.orderId);
   return {
@@ -263,6 +309,10 @@ const draftPos = (drafting: Drafting, action: PosAction, number: string, at: num
       return payOrder(drafting, action);
     case "line.void":
       return voidLine(copy, view, action);
+    case "line.split":
+      return splitAction(copy, view, action);
+    case "line.move":
+      return moveAction(copy, view, action);
     case "order.void":
       return voidOrder(view, action);
   }

@@ -226,6 +226,7 @@ export type TerminalModule = {
   // -----
   readonly lines?: {
     readonly added: (copy: TerminalCopy, view: TillView, orderId: string, lines: readonly TillLine[]) => TillView;
+    readonly split?: (view: TillView, fromLineId: string, toLineId: string) => TillView;
   };
   // -----
   // A question for the cashier before an item is added to an order, or null.

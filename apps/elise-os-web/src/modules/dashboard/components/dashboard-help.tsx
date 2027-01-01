@@ -5,7 +5,6 @@ import { Card } from "#/components/ui/card";
 
 import { useDashboardMe } from "../hooks/use-dashboard.ts";
 import { DASHBOARD_GUIDE_AUDIENCES, dashboardGuides } from "../utils/dashboard-guides.ts";
-import { DashboardEmpty } from "./dashboard-empty.tsx";
 import { DashboardGuideSheet } from "./dashboard-guide-sheet.tsx";
 import { DashboardPageHeader } from "./dashboard-page-header.tsx";
 import { DASHBOARD_PANEL_ROW } from "./dashboard-panel.tsx";
@@ -27,11 +26,6 @@ export function DashboardHelp() {
           )}
         </DashboardPageHeader>
       </div>
-      {guides.length === 0 ? (
-        <Card>
-          <DashboardEmpty title="No guides yet." hint="No guide covers the modules that are on." />
-        </Card>
-      ) : null}
       {DASHBOARD_GUIDE_AUDIENCES.map(({ audience, title }) => {
         const listed = guides.filter((guide) => guide.audience === audience);
         if (listed.length === 0) return null;

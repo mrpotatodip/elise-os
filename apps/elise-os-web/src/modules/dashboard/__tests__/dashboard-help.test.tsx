@@ -24,8 +24,9 @@ describe("help", () => {
   it("hides the POS guides when the POS is off", async () => {
     renderDashboard(<DashboardHelp />, answers([]));
 
-    expect(await screen.findByText("No guides yet.")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Set your store’s holidays" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Sign in with your staff PIN" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Print cashier guides" })).toBeNull();
   });
 
   it("opens a guide with who can do it and its steps", async () => {

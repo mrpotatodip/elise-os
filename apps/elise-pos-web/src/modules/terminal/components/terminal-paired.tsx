@@ -35,7 +35,7 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
 
   return (
     <section className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 p-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <TerminalHeader pairing={pairing} offline={offline} />
+      <TerminalHeader pairing={pairing} offline={revoked ? null : offline} />
       <div className="flex flex-1 flex-col">
         {revoked ? (
           <TerminalUnpaired unsent={unsent} />

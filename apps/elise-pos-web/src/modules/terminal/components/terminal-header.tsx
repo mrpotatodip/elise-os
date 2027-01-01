@@ -6,8 +6,9 @@ export type TerminalHeaderProps = {
   readonly pairing: PairedTerminal;
   // -----
   // The last sync failed, whether the connection is down or the server refused.
+  // Null shows no status, for a terminal that is no longer paired.
   // -----
-  readonly offline: boolean;
+  readonly offline: boolean | null;
 };
 
 export function TerminalHeader({ pairing, offline }: TerminalHeaderProps) {
@@ -16,10 +17,12 @@ export function TerminalHeader({ pairing, offline }: TerminalHeaderProps) {
       <span>{pairing.store.name}</span>
       <span aria-hidden>·</span>
       <span className="tabular-nums">{pairing.terminal.code}</span>
-      <Badge role="status" variant={offline ? "warning" : "success"} className="ml-1.5">
-        <span aria-hidden className="size-2 rounded-full bg-current" />
-        {offline ? "Offline" : "Online"}
-      </Badge>
+      {offline === null ? null : (
+        <Badge role="status" variant={offline ? "warning" : "success"} className="ml-1.5">
+          <span aria-hidden className="size-2 rounded-full bg-current" />
+          {offline ? "Offline" : "Online"}
+        </Badge>
+      )}
     </header>
   );
 }

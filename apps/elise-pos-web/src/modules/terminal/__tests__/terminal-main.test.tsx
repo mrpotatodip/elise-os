@@ -166,7 +166,7 @@ describe("a terminal a manager has revoked", () => {
     expect(await screen.findByLabelText("Pairing code")).toBeTruthy();
   });
 
-  it("does not also say that sales are still to be sent", async () => {
+  it("does not also say that it is offline", async () => {
     const api = fakeApi();
     const databases = new IDBFactory();
     const first = open(api, databases);
@@ -180,7 +180,7 @@ describe("a terminal a manager has revoked", () => {
     // The failed send reaches the screen after the heading does.
     // -----
     await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
-    expect(screen.queryByText(/Not sent yet/u)).toBeNull();
+    expect(screen.queryByText("Offline")).toBeNull();
   });
 });
 

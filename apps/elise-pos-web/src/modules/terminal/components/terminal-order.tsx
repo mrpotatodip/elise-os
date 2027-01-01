@@ -1,5 +1,5 @@
 import type { TerminalCopy } from "@repo/contracts";
-import { ArrowUpRight, Ban, Banknote, ReceiptText } from "lucide-react";
+import { ArrowUpRight, Ban, Banknote, Layers, ReceiptText } from "lucide-react";
 import { useState } from "react";
 
 import { Alert } from "#/components/ui/alert";
@@ -17,16 +17,23 @@ import { skuName } from "../utils/terminal-catalogue.ts";
 import { type LineRow, lineRows } from "../utils/terminal-lines.ts";
 import { formatAmount } from "../utils/terminal-money.ts";
 import { modulesOn, orderWordsOf } from "../utils/terminal-module-set.ts";
+import { paymentRefusalOf } from "../utils/terminal-payment-check.ts";
 import { dueOf, totalOf } from "../utils/terminal-view.ts";
+import { TerminalPayOrders } from "./terminal-pay-orders.tsx";
 import { TerminalPay } from "./terminal-pay.tsx";
 import { TerminalVoidForm } from "./terminal-void-form.tsx";
 
 export type TerminalOrderProps = {
   readonly copy: TerminalCopy;
   readonly order: TillOrder;
+  // -----
+  // Every order of the till, to pick those one payment takes with this one.
+  // -----
+  readonly orders: readonly TillOrder[];
+  readonly titleOf: (order: TillOrder) => string;
   readonly queue: TerminalQueue;
   readonly onOpenScreen: (module: string) => void;
-  readonly onPaid: (change: number | null) => void;
+  readonly onPaid: (change: number | null, numbers: readonly string[]) => void;
   readonly onVoided: () => void;
 };
 
@@ -64,7 +71,8 @@ const CHIP = "inline-flex items-center gap-1.5 rounded-lg border border-foregrou
 
 type Voiding = { readonly name: string; readonly row: LineRow | null };
 
-export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoided }: TerminalOrderProps) {
+export function TerminalOrder(props: TerminalOrderProps) {
+  const { copy, order, orders, titleOf, queue, onOpenScreen, onPaid, onVoided } = props;
   const due = dueOf(order);
   const { modules } = useTerminalDevice();
   const on = modulesOn(modules, copy);
@@ -86,6 +94,23 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
   const voidable = order.paid === 0 && !order.voided;
   const paidUp = !order.voided && order.paid > 0 && due <= 0;
   const overpaid = !order.voided && due < 0;
+  const [picked, setPicked] = useState<readonly string[]>([]);
+  const [picking, setPicking] = useState(false);
+  const payable = refused === undefined && !order.voided && !order.closed && due > 0 && copy.tenderTypes.length > 0;
+  const others = payable
+    ? orders.filter((each) => each.id !== order.id && !each.voided && !each.closed && dueOf(each) > 0)
+    : [];
+  const joined = others.filter((each) => picked.includes(each.id));
+  const paying = [order, ...joined];
+  const joinedDue = paying.reduce((sum, each) => sum + dueOf(each), 0);
+  // -----
+  // A joined order its module refuses holds back the whole payment, by name.
+  // -----
+  const [held] = joined.flatMap((each) => {
+    const refusal = paymentRefusalOf(modules, copy, each);
+    return refusal === null ? [] : [`${each.number}: ${refusal.message}`];
+  });
+  const total = joined.length > 0 ? joinedDue : overpaid ? -due : totalOf(order);
   const keep = () => {
     queue.clearProblem();
     setVoiding(null);
@@ -205,16 +230,30 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
       </ul>
       <div className="space-y-5 border-t px-4 py-5 lg:px-6 md:max-lg:portrait:col-start-2 md:max-lg:portrait:row-span-2 md:max-lg:portrait:row-start-1 md:max-lg:portrait:overflow-y-auto md:max-lg:portrait:space-y-3 md:max-lg:portrait:py-3 md:max-lg:portrait:border-t-0 md:max-lg:portrait:border-l">
         <div className="space-y-1">
-          <p>
-            <span className="sr-only">Total {formatAmount(totalOf(order))}</span>
-            <span aria-hidden className="flex items-baseline justify-between gap-3">
-              <span className="text-lg font-medium text-muted-foreground">{overpaid ? "Overpaid" : "Total"}</span>
-              <span className={cn("text-3xl font-semibold tracking-tight tabular-nums", overpaid && "text-warning")}>
-                {formatAmount(overpaid ? -due : totalOf(order))}
-              </span>
+          <div className="flex items-center gap-3">
+            <p className="sr-only">Total {formatAmount(joined.length > 0 ? joinedDue : totalOf(order))}</p>
+            <span aria-hidden className="text-lg font-medium text-muted-foreground">
+              {overpaid ? "Overpaid" : "Total"}
             </span>
-          </p>
-          {order.paid === 0 ? null : (
+            {others.length === 0 ? null : (
+              <Button variant="ghost" className="-my-1.5 px-0" onClick={() => setPicking(true)}>
+                <span className={CHIP}>
+                  <Layers aria-hidden className="size-4" />
+                  {joined.length === 0 ? "Add orders" : `${paying.length} orders`}
+                </span>
+              </Button>
+            )}
+            <span
+              aria-hidden
+              className={cn(
+                "flex-1 text-right text-3xl font-semibold tracking-tight tabular-nums",
+                overpaid && "text-warning",
+              )}
+            >
+              {formatAmount(total)}
+            </span>
+          </div>
+          {order.paid === 0 || joined.length > 0 ? null : (
             <p className="text-sm text-muted-foreground tabular-nums">
               {overpaid ? (
                 <>
@@ -255,17 +294,45 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
           <Alert variant="warning" role="alert">
             No tender type yet, so no payment can be taken. Ask a manager to add one.
           </Alert>
+        ) : held !== undefined ? (
+          <>
+            <Alert variant="warning" role="alert" className="font-medium">
+              {held}
+            </Alert>
+            <Button className="w-full" disabled>
+              <Banknote aria-hidden className="size-5" />
+              Pay
+            </Button>
+          </>
         ) : (
           <TerminalPay
             key={`${order.id} ${order.version}`}
             tenders={copy.tenderTypes}
-            orderId={order.id}
-            due={due}
+            orderIds={paying.map((each) => each.id)}
+            due={joinedDue}
             queue={queue}
-            onPaid={onPaid}
+            onPaid={(change) => {
+              onPaid(
+                change,
+                paying.map((each) => each.number),
+              );
+            }}
           />
         )}
       </div>
+      {!picking ? null : (
+        <TerminalPayOrders
+          order={order}
+          others={others}
+          picked={picked}
+          titleOf={titleOf}
+          onPick={(orderIds) => {
+            queue.clearProblem();
+            setPicked(orderIds);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
       {voiding === null ? null : (
         <TouchDialog
           title={

@@ -42,7 +42,10 @@ type PosAction =
     }
   | {
       readonly type: "order.pay";
-      readonly orderId: string;
+      // -----
+      // One payment takes what is due on each of them.
+      // -----
+      readonly orderIds: readonly string[];
       readonly tenderTypeId: string;
       // -----
       // Null for a tender that gives no change: it takes what is due.
@@ -147,17 +150,23 @@ type Drafting = { readonly copy: TerminalCopy; readonly view: TillView; readonly
 
 const payOrder = (
   { copy, view, modules }: Drafting,
-  order: TillOrder,
-  { tenderTypeId, tendered, reference }: Extract<PosAction, { type: "order.pay" }>,
+  { orderIds, tenderTypeId, tendered, reference }: Extract<PosAction, { type: "order.pay" }>,
 ) => {
   const tender = copy.tenderTypes.find((each) => each.id === tenderTypeId);
   if (tender === undefined) throw new TillRefusal("That tender type is not in the terminal copy");
-  const refusal = paymentRefusalOf(modules, copy, order);
-  if (refusal !== null) throw new TillRefusal(refusal.message);
-  const amount = dueOf(order);
-  const allocation = { orderId: order.id, kind: "charge" as const, amount, version: order.version };
+  const orders = orderIds.map((orderId) => orderIn(view, orderId));
+  const numbers = orders.map((order) => order.number).join(", ");
+  const allocations = orders.map((order) => {
+    const named = orders.length === 1 ? "" : `${order.number}: `;
+    const refusal = paymentRefusalOf(modules, copy, order);
+    if (refusal !== null) throw new TillRefusal(`${named}${refusal.message}`);
+    const due = dueOf(order);
+    if (order.voided || due <= 0) throw new TillRefusal(`${named}Nothing is due on this order`);
+    return { orderId: order.id, kind: "charge" as const, amount: due, version: order.version };
+  });
+  const amount = allocations.reduce((sum, allocation) => sum + allocation.amount, 0);
   const typed = reference.trim() === "" ? null : reference.trim();
-  const check = checkSale({ tender, amount, tendered, reference: typed, allocations: [allocation] });
+  const check = checkSale({ tender, amount, tendered, reference: typed, allocations });
   if (check.refusal === "reference_required") throw new TillRefusal("Enter the reference number");
   if (check.refusal === "tendered_short") throw new TillRefusal("The amount received is less than the amount due");
   if (check.refusal === "no_change_given") throw new TillRefusal("This tender gives no change: take the exact amount");
@@ -165,7 +174,7 @@ const payOrder = (
   const handed = tendered === null ? {} : { tendered };
   const referred = typed === null ? {} : { reference: typed };
   return {
-    label: `${tender.name} payment ${formatAmount(amount)} for ${order.number}`,
+    label: `${tender.name} payment ${formatAmount(amount)} for ${numbers}`,
     type: "payment.record" as const,
     shiftId: openShiftOf(view),
     body: {
@@ -175,7 +184,7 @@ const payOrder = (
       amount,
       ...handed,
       ...referred,
-      allocations: [allocation],
+      allocations,
     },
   };
 };
@@ -251,7 +260,7 @@ const draftPos = (drafting: Drafting, action: PosAction, number: string, at: num
     case "item.add":
       return addItem(copy, orderIn(view, action.orderId), action, at);
     case "order.pay":
-      return payOrder(drafting, orderIn(view, action.orderId), action);
+      return payOrder(drafting, action);
     case "line.void":
       return voidLine(copy, view, action);
     case "order.void":

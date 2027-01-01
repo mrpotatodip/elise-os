@@ -67,7 +67,7 @@ const till = async (parts: { readonly fake?: object | null; readonly other?: obj
 
 const addBall = { type: "item.add", orderId: ORDER, skuId: IDS.ball, choiceIds: [], note: "" } as const;
 const cash = { tenderTypeId: IDS.cash, tendered: 25050, reference: "" };
-const pay = { type: "order.pay", orderId: ORDER, ...cash } as const;
+const pay = { type: "order.pay", orderIds: [ORDER], ...cash } as const;
 
 describe("a module's own action on the register", () => {
   it("shows on the order offline, and is sent later once", async () => {
@@ -100,6 +100,17 @@ describe("a module's payment check on the register", () => {
     await expect(act(pay)).rejects.toThrow("Stamp the order first");
     await act({ type: "fake.stamp", orderId: ORDER });
     await expect(act(pay)).rejects.toThrow("The other module says no");
+  });
+
+  it("blocks one payment for several orders, naming the order refused", async () => {
+    const second = "01900000-0000-7000-8000-0000000000f4";
+    const { act } = await till({ fake: { stamped: [] }, other: null });
+    await act(addBall);
+    await act({ type: "fake.stamp", orderId: ORDER });
+    await act({ type: "order.open", orderId: second, customerId: null, externalId: "" });
+    await act({ ...addBall, orderId: second });
+    const both = { ...pay, orderIds: [ORDER, second], tendered: 50100 };
+    await expect(act(both)).rejects.toThrow("FD1-00002: Stamp the order first");
   });
 
   it("is not asked while the module is off", async () => {

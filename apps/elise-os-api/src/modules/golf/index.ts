@@ -14,6 +14,7 @@ import {
   readDailyReportAPI,
   setBagTagAPI,
   setCaddieAPI,
+  setCartAPI,
   setRatingAPI,
   setRoundAPI,
   setSkuChargeTypeAPI,
@@ -30,6 +31,7 @@ app.route("/", openPassportAPI);
 app.route("/", detailPassportAPI);
 app.route("/", setBagTagAPI);
 app.route("/", setCaddieAPI);
+app.route("/", setCartAPI);
 app.route("/", setRoundAPI);
 app.route("/", setRatingAPI);
 app.route("/", extendRoundAPI);

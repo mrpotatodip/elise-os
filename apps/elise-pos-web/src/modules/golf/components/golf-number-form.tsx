@@ -1,25 +1,32 @@
 import { useForm } from "@tanstack/react-form";
 import { type ReactNode, useId } from "react";
+import type { z } from "zod";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 
-import { BagTagFormSchema } from "../schemas/golf-passport-form.ts";
-
-export type GolfBagTagFormProps = {
-  readonly bagTag: string;
-  readonly pending: boolean;
+export type GolfNumberFormProps = {
+  readonly label: string;
+  readonly saveLabel: string;
+  readonly value: string;
+  readonly maxLength: number;
+  readonly schema: z.ZodType<{ value: string }, { value: string }>;
+  readonly disabled: boolean;
   readonly problem: ReactNode;
   readonly onEdit: () => void;
-  readonly onSave: (bagTag: string) => void;
+  readonly onSave: (value: string) => void;
 };
 
-export function GolfBagTagForm({ bagTag, pending, problem, onEdit, onSave }: GolfBagTagFormProps) {
+// -----
+// One short number of a passport, typed and saved on its own.
+// -----
+export function GolfNumberForm(props: GolfNumberFormProps) {
+  const { label, saveLabel, value, maxLength, schema, disabled, problem, onEdit, onSave } = props;
   const id = useId();
   const form = useForm({
-    defaultValues: { bagTag },
-    validators: { onSubmit: BagTagFormSchema },
-    onSubmit: ({ value }) => onSave(value.bagTag.trim()),
+    defaultValues: { value },
+    validators: { onSubmit: schema },
+    onSubmit: ({ value: typed }) => onSave(typed.value.trim()),
   });
 
   return (
@@ -31,18 +38,18 @@ export function GolfBagTagForm({ bagTag, pending, problem, onEdit, onSave }: Gol
         void form.handleSubmit();
       }}
     >
-      <form.Field name="bagTag">
+      <form.Field name="value">
         {(field) => {
           const message = field.state.meta.errors[0]?.message;
           return (
             <>
               <label htmlFor={id} className="block text-sm font-medium">
-                Bag tag
+                {label}
               </label>
               <span className="flex gap-2">
                 <Input
                   id={id}
-                  maxLength={64}
+                  maxLength={maxLength}
                   autoComplete="off"
                   value={field.state.value}
                   onChange={(event) => {
@@ -55,9 +62,9 @@ export function GolfBagTagForm({ bagTag, pending, problem, onEdit, onSave }: Gol
                 <Button
                   type="submit"
                   variant="outline"
-                  aria-label="Save bag tag"
+                  aria-label={saveLabel}
                   className="w-28 shrink-0 whitespace-nowrap"
-                  disabled={pending}
+                  disabled={disabled}
                 >
                   Save
                 </Button>

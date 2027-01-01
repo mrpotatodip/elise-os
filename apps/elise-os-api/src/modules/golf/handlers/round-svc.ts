@@ -1,8 +1,8 @@
 import { Effect } from "effect";
-import { lockRound, setRoundHoles, setRoundRating, setRoundState } from "@repo/db";
+import { lockRound, setRoundCart, setRoundHoles, setRoundRating, setRoundState } from "@repo/db";
 import { isRoundOver, mayMoveRound, mayRateCaddie } from "@repo/golf";
 
-import type { ExtendRoundBody, Passport, SetRatingBody, SetRoundBody } from "@repo/contracts";
+import type { ExtendRoundBody, Passport, SetCartBody, SetRatingBody, SetRoundBody } from "@repo/contracts";
 import type { StaffContext, TerminalRef, Tx } from "@repo/db";
 
 import type { AppDeps } from "#/lib/app-deps";
@@ -87,6 +87,23 @@ export const extendRoundSvc = (
     }
     yield* writeQuery(() => setRoundHoles(tx, terminal.tenantId, orderId, holes));
     return { ...passport, round: { ...passport.round, holes } };
+  });
+
+export const setCartSvc = (
+  tx: Tx,
+  terminal: TerminalRef,
+  staff: StaffContext,
+  orderId: string,
+  { cartNumber }: SetCartBody,
+): Effect.Effect<Passport, WriteError> =>
+  Effect.gen(function* () {
+    yield* requireRoundMark(staff);
+    const passport = yield* lockedPassport(tx, terminal, orderId);
+    if (isRoundOver(passport.round.state)) {
+      return yield* new Refused({ status: 409, code: "ROUND_ENDED", message: "This round has ended" });
+    }
+    yield* writeQuery(() => setRoundCart(tx, terminal.tenantId, orderId, cartNumber));
+    return { ...passport, round: { ...passport.round, cartNumber } };
   });
 
 export const setRatingSvc = (

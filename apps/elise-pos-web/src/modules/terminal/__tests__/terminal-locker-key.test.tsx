@@ -90,6 +90,23 @@ const paidWithKeyOut = async () => {
 const sentTypes = (api: ReturnType<typeof fakeApi>) => api.received.map((command) => command.type);
 
 describe("a locker key at the register", () => {
+  it("sits beside the cart number, which is changed and cleared offline", async () => {
+    const api = fakeApi();
+    api.ana.permissions.push("round.mark");
+    await fillingIn(api, null);
+    await type("Paper serial", "A-0001");
+    await press("Open passport");
+    await screen.findByRole("button", { name: "Save cart number" });
+    await type("Cart number", "7");
+    await press("Save cart number");
+    await type("Cart number", "");
+    await press("Save cart number");
+    connection(api.network, false);
+    await screen.findByText("Synced");
+    const carts = api.received.filter((command) => command.type === "golf.set_cart");
+    expect(carts).toMatchObject([{ body: { cartNumber: "7" } }, { body: { cartNumber: null } }]);
+  });
+
   it("stops payment with a message until it is returned, offline", async () => {
     const api = await checkedIn();
     expect((await screen.findByRole("alert")).textContent).toBe(KEY_OUT);

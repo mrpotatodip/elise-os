@@ -225,6 +225,13 @@
       "when": 1798779441816,
       "tag": "0031_tenant_cash_tender",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798794253437,
+      "tag": "0032_golf_cart_change",
+      "breakpoints": true
     }
   ]
 }

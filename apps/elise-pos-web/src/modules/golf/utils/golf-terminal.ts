@@ -1,5 +1,5 @@
 import { type GolfSyncCommand, type LockerKey, MODULE_CONTRACTS, type QueuedCommand } from "@repo/contracts";
-import { lockerKeyCheck } from "@repo/golf";
+import { isRoundOver, lockerKeyCheck } from "@repo/golf";
 import { lineNet } from "@repo/pos";
 import { z } from "zod";
 
@@ -60,6 +60,7 @@ const PassportCountSchema = z.object({ date: z.string(), count: z.int().nonnegat
 const ACTIONS = {
   "passport.open": true,
   "passport.set_caddie": true,
+  "passport.set_cart": true,
   "passport.tag": true,
   "passport.set_round": true,
   "passport.set_rating": true,
@@ -134,11 +135,24 @@ const setCaddie = (context: DraftContext, orderId: string, caddieId: string) => 
   return { label: `Set the caddie of ${whoOf(context, order, passport)}`, command };
 };
 
+const requireRoundMark = ({ copy, staffId }: DraftContext) => {
+  if (!mayMarkRounds(copy, staffId)) throw new TillRefusal("Your permission role does not allow this");
+};
+
+const setCart = (context: DraftContext, orderId: string, cartNumber: string | null) => {
+  requireRoundMark(context);
+  const order = context.orderIn(orderId);
+  const passport = onPassportOf(order, "That order is not a passport");
+  if (isRoundOver(passport.state)) throw new TillRefusal("This round has ended");
+  const command = { type: "golf.set_cart" as const, orderId: order.id, body: { cartNumber } };
+  const who = whoOf(context, order, passport);
+  const label = cartNumber === null ? `Clear the cart of ${who}` : `Cart ${cartNumber} for ${who}`;
+  return { label, command };
+};
+
 const markRound = (context: DraftContext, action: RoundAction) => {
   const marking = action.type === "passport.set_round" || action.type === "passport.set_rating";
-  if (marking && !mayMarkRounds(context.copy, context.staffId)) {
-    throw new TillRefusal("Your permission role does not allow this");
-  }
+  if (marking) requireRoundMark(context);
   const order = context.orderIn(action.orderId);
   const passport = onPassportOf(order, "That order is not a passport");
   const refusal = roundRefusal(passport, action);
@@ -153,6 +167,8 @@ const draft = (context: DraftContext, action: ModuleAction): Drafted | null => {
       return openPassport(context, action);
     case "passport.set_caddie":
       return setCaddie(context, action.orderId, action.caddieId);
+    case "passport.set_cart":
+      return setCart(context, action.orderId, action.cartNumber);
     case "passport.tag":
       return setBagTag(context, action);
     case "passport.set_round":
@@ -232,6 +248,8 @@ const apply = ({ copy, sell }: ApplyContext, view: TillView, command: QueuedComm
       return onPart(view, command.orderId, () => ({ rating: command.body.rating }));
     case "golf.set_caddie":
       return onPart(view, command.orderId, () => ({ caddieId: command.body.caddieId }));
+    case "golf.set_cart":
+      return onPart(view, command.orderId, () => ({ cartNumber: command.body.cartNumber }));
     case "golf.set_bag_tag":
       return onOrder(view, command.orderId, (order) => ({ ...order, externalId: command.body.bagTag }));
   }

@@ -121,6 +121,13 @@ export async function setRoundCaddie(tx: Tx, tenantId: Id<"Tenant">, orderId: st
     .where(and(eq(golfRounds.tenantId, tenantId), eq(golfRounds.orderId, orderId)));
 }
 
+export async function setRoundCart(tx: Tx, tenantId: Id<"Tenant">, orderId: string, cartNumber: string | null) {
+  await tx
+    .update(golfRounds)
+    .set({ cartNumber })
+    .where(and(eq(golfRounds.tenantId, tenantId), eq(golfRounds.orderId, orderId)));
+}
+
 // -----
 // The closed orders of those passports, with their lines.
 // -----

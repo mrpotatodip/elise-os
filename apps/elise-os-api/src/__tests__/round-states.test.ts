@@ -52,6 +52,8 @@ const desk = async (business: Business) => {
   type Body = Record<string, z.core.util.JSONType>;
   const mark = (orderId: string, body: Body) => till.command("golf.set_round", { orderId, body });
   const rate = (orderId: string, rating: string) => till.command("golf.set_rating", { orderId, body: { rating } });
+  const cartOf = (orderId: string, cartNumber: string | null) =>
+    till.command("golf.set_cart", { orderId, body: { cartNumber } });
   const call = async (method: string, path: string, body?: Body) =>
     send(test, method, `/terminal/golf/passports/${path}`, body, await till.signedInHeaders());
   const round = async (orderId: string) => PassportAnswerSchema.parse((await call("GET", orderId)).body).data.round;
@@ -59,7 +61,7 @@ const desk = async (business: Business) => {
     const answer = await send(test, "GET", "/terminal/copy", undefined, till.headers);
     return z.object({ data: TerminalCopySchema }).parse(answer.body).data;
   };
-  return { till, caddieId, passport, mark, rate, call, round, copy };
+  return { till, caddieId, passport, mark, rate, cartOf, call, round, copy };
 };
 
 const conflict = (code: string) => ({ status: 409, body: { error: { code } } });
@@ -176,6 +178,39 @@ describe("the state of a round", () => {
     const theirs = await desk(globex);
     expect(await theirs.call("PUT", `${id}/round`, { state: "started" })).toEqual(NOT_FOUND);
     expect(await theirs.call("PUT", `${id}/rating`, { rating: "good" })).toEqual(NOT_FOUND);
+  });
+});
+
+describe("the cart of a round", () => {
+  it("is set, changed and cleared while the round is on, each in the audit log", async () => {
+    const { till, passport, cartOf, call, round } = await desk(acme);
+    const id = await passport();
+    const first = cartOf(id, "7");
+    expect(await till.sync(first)).toEqual([sent(first)]);
+    expect(await call("PUT", `${id}/cart`, { cartNumber: "12" })).toMatchObject({ status: 200 });
+    expect(await round(id)).toMatchObject({ cartNumber: "12" });
+    const cleared = cartOf(id, null);
+    expect(await till.sync(cleared)).toEqual([sent(cleared)]);
+    expect(await round(id)).toMatchObject({ cartNumber: null });
+    const audited = await test.query(sql`select after->>'cart_number' as cart from audit_log
+      where table_name = 'golf_rounds' and action = 'update' and after->>'order_id' = ${id} order by id`);
+    expect(audited).toMatchObject([{ cart: "7" }, { cart: "12" }, { cart: null }]);
+  });
+
+  it("is refused once the round is over, and needs the round permission", async () => {
+    const other = await newBusiness(test, "Umbrella", ["pos", "golf"]);
+    const { till, passport, mark, cartOf, call } = await desk(other);
+    const [over, open] = [await passport(), await passport()];
+    const cancel = mark(over, { state: "cancelled" });
+    expect(await till.sync(cancel)).toEqual([sent(cancel)]);
+    const late = cartOf(over, "7");
+    expect(await till.sync(late)).toEqual([refused(late, "ROUND_ENDED")]);
+    expect(await call("PUT", `${over}/cart`, { cartNumber: "7" })).toMatchObject(conflict("ROUND_ENDED"));
+    await test.query(sql`
+      update access_roles set permissions = array_remove(permissions, 'round.mark')
+      where tenant_id = ${other.tenant.tenantId}`);
+    const denied = cartOf(open, "7");
+    expect(await till.sync(denied)).toEqual([refused(denied, "FORBIDDEN")]);
   });
 });
 

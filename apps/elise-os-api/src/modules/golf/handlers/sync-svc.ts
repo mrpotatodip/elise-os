@@ -11,7 +11,7 @@ import type { WriteError } from "#/lib/write-query";
 import { setBagTagSvc } from "./bag-tag-svc";
 import { lendLockerKeySvc, loseLockerKeySvc, returnLockerKeySvc } from "./locker-key-svc";
 import { openPassportSvc, setCaddieSvc } from "./passport-svc";
-import { extendRoundSvc, setRatingSvc, setRoundSvc } from "./round-svc";
+import { extendRoundSvc, setCartSvc, setRatingSvc, setRoundSvc } from "./round-svc";
 
 // -----
 // The server takes the SKU the device sold, and flags one that is no longer the
@@ -47,6 +47,9 @@ const applyGolfCommandSvc = (
       }
       case "golf.set_caddie":
         yield* setCaddieSvc(tx, terminal, command.orderId, command.body.caddieId);
+        return [];
+      case "golf.set_cart":
+        yield* setCartSvc(tx, terminal, staff, command.orderId, command.body);
         return [];
       case "golf.set_bag_tag":
         yield* setBagTagSvc(tx, terminal, command.orderId, command.body);

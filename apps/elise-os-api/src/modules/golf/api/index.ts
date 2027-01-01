@@ -1,7 +1,10 @@
 export { default as closeLockerKeyAPI } from "./close-locker-key";
 export { default as createCaddieAPI } from "./create-caddie";
+export { default as createMembershipAPI } from "./create-membership";
 export { default as createOutletAPI } from "./create-outlet";
 export { default as detailPassportAPI } from "./detail-passport";
+export { default as endMembershipAPI } from "./end-membership";
+export { default as listMembershipsAPI } from "./list-memberships";
 export { default as extendRoundAPI } from "./extend-round";
 export { default as lendLockerKeyAPI } from "./lend-locker-key";
 export { default as listCaddiesAPI } from "./list-caddies";

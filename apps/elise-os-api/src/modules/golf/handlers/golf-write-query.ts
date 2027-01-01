@@ -10,6 +10,8 @@ const GOLF_REFUSALS = new Map([
   ["golf_outlets_name", { code: "OUTLET_NAME_TAKEN", message: "An outlet of this store has this name" }],
   ["golf_passports_number", { code: "PASSPORT_NUMBER_TAKEN", message: "A passport has this number" }],
   ["golf_caddies_active_number", { code: "CADDIE_NUMBER_TAKEN", message: "An active caddie has this number" }],
+  ["golf_memberships_number", { code: "MEMBER_NUMBER_TAKEN", message: "A membership has this number" }],
+  ["golf_memberships_active_holder", { code: "MEMBERSHIP_ACTIVE", message: "This person is a member already" }],
   ["golf_locker_keys_out", { code: "LOCKER_KEY_ALREADY_OUT", message: "This passport has a locker key out" }],
 ]);
 

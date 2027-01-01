@@ -344,5 +344,9 @@ The number on the paper slip a tee house or lounge fills in for an order, typed 
 The golf party role of a person who carries for players and is paid a fee per round. A caddie does not sign in.
 
 **Membership**:
-A club membership: a holder party, a number, a category such as individual, family or corporate, a status and dates, and the people it covers.
+A club membership: a holder party, a member number and a status. A category such as individual, family or corporate, dates and the people it covers come later (ADR 0045).
 _Avoid_: member account, customer group (for a membership)
+
+**Member number**:
+The number of a membership, typed by a manager. It is never used again, even after the membership ends.
+_Avoid_: membership ID, card number

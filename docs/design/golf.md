@@ -45,7 +45,7 @@ The paper passport stays. Staff type its pre-printed serial into the system, and
 
 ## Dashboard
 
-Caddie list, outlet setup, SKU charge types, and a daily report: passports, rounds not ended, caddie fees by caddie and sales by outlet. These screens build on the dashboard's sign-in and layout (`docs/design/dashboard.md`).
+Caddie list, member list (ADR 0045), outlet setup, SKU charge types, and a daily report: passports, rounds not ended, caddie fees by caddie and sales by outlet. These screens build on the dashboard's sign-in and layout (`docs/design/dashboard.md`).
 
 The daily report is for one store and one business date, and takes `report.view`.
 

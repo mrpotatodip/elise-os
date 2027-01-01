@@ -8,6 +8,7 @@ export const GOLF_MANIFEST = {
   permissions: GOLF_PERMISSIONS,
   labels: {
     "caddie.manage": "Manage caddies",
+    "membership.manage": "Manage members",
     "round.mark": "Mark rounds and rate caddies",
   },
 } as const satisfies ModuleManifest<"golf", GolfPermission>;

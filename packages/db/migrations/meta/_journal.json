@@ -232,6 +232,13 @@
       "when": 1798794253437,
       "tag": "0032_golf_cart_change",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798803980302,
+      "tag": "0033_golf_memberships",
+      "breakpoints": true
     }
   ]
 }

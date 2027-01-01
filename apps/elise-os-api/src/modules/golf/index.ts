@@ -3,11 +3,14 @@ import { Hono } from "hono";
 import {
   closeLockerKeyAPI,
   createCaddieAPI,
+  createMembershipAPI,
   createOutletAPI,
   detailPassportAPI,
+  endMembershipAPI,
   extendRoundAPI,
   lendLockerKeyAPI,
   listCaddiesAPI,
+  listMembershipsAPI,
   listOutletsAPI,
   listSkuChargeTypesAPI,
   openPassportAPI,
@@ -48,5 +51,8 @@ golfDashboard.route("/", setTerminalOutletAPI);
 golfDashboard.route("/", listSkuChargeTypesAPI);
 golfDashboard.route("/", setSkuChargeTypeAPI);
 golfDashboard.route("/", readDailyReportAPI);
+golfDashboard.route("/", listMembershipsAPI);
+golfDashboard.route("/", createMembershipAPI);
+golfDashboard.route("/", endMembershipAPI);
 
 export default app;

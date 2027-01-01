@@ -19,6 +19,7 @@ import { Route as DashboardDailySummaryRouteImport } from './routes/dashboard/da
 import { Route as DashboardGolfReportRouteImport } from './routes/dashboard/golf-report'
 import { Route as DashboardHolidaysRouteImport } from './routes/dashboard/holidays'
 import { Route as DashboardImportRouteImport } from './routes/dashboard/import'
+import { Route as DashboardMembersRouteImport } from './routes/dashboard/members'
 import { Route as DashboardModulesRouteImport } from './routes/dashboard/modules'
 import { Route as DashboardOutletsRouteImport } from './routes/dashboard/outlets'
 import { Route as DashboardRefusedActionsRouteImport } from './routes/dashboard/refused-actions'
@@ -89,6 +90,11 @@ const DashboardHolidaysRoute = DashboardHolidaysRouteImport.update({
 const DashboardImportRoute = DashboardImportRouteImport.update({
   id: '/import',
   path: '/import',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardMembersRoute = DashboardMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardModulesRoute = DashboardModulesRouteImport.update({
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/golf-report': typeof DashboardGolfReportRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
+  '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/modules': typeof DashboardModulesRoute
   '/dashboard/outlets': typeof DashboardOutletsRoute
   '/dashboard/refused-actions': typeof DashboardRefusedActionsRoute
@@ -247,6 +254,7 @@ export interface FileRoutesByTo {
   '/dashboard/golf-report': typeof DashboardGolfReportRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
+  '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/modules': typeof DashboardModulesRoute
   '/dashboard/outlets': typeof DashboardOutletsRoute
   '/dashboard/refused-actions': typeof DashboardRefusedActionsRoute
@@ -281,6 +289,7 @@ export interface FileRoutesById {
   '/dashboard/golf-report': typeof DashboardGolfReportRoute
   '/dashboard/holidays': typeof DashboardHolidaysRoute
   '/dashboard/import': typeof DashboardImportRoute
+  '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/modules': typeof DashboardModulesRoute
   '/dashboard/outlets': typeof DashboardOutletsRoute
   '/dashboard/refused-actions': typeof DashboardRefusedActionsRoute
@@ -316,6 +325,7 @@ export interface FileRouteTypes {
     | '/dashboard/golf-report'
     | '/dashboard/holidays'
     | '/dashboard/import'
+    | '/dashboard/members'
     | '/dashboard/modules'
     | '/dashboard/outlets'
     | '/dashboard/refused-actions'
@@ -348,6 +358,7 @@ export interface FileRouteTypes {
     | '/dashboard/golf-report'
     | '/dashboard/holidays'
     | '/dashboard/import'
+    | '/dashboard/members'
     | '/dashboard/modules'
     | '/dashboard/outlets'
     | '/dashboard/refused-actions'
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/dashboard/golf-report'
     | '/dashboard/holidays'
     | '/dashboard/import'
+    | '/dashboard/members'
     | '/dashboard/modules'
     | '/dashboard/outlets'
     | '/dashboard/refused-actions'
@@ -482,6 +494,13 @@ declare module '@tanstack/react-router' {
       path: '/import'
       fullPath: '/dashboard/import'
       preLoaderRoute: typeof DashboardImportRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/members': {
+      id: '/dashboard/members'
+      path: '/members'
+      fullPath: '/dashboard/members'
+      preLoaderRoute: typeof DashboardMembersRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/modules': {
@@ -641,6 +660,7 @@ interface DashboardRouteChildren {
   DashboardGolfReportRoute: typeof DashboardGolfReportRoute
   DashboardHolidaysRoute: typeof DashboardHolidaysRoute
   DashboardImportRoute: typeof DashboardImportRoute
+  DashboardMembersRoute: typeof DashboardMembersRoute
   DashboardModulesRoute: typeof DashboardModulesRoute
   DashboardOutletsRoute: typeof DashboardOutletsRoute
   DashboardRefusedActionsRoute: typeof DashboardRefusedActionsRoute
@@ -671,6 +691,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardGolfReportRoute: DashboardGolfReportRoute,
   DashboardHolidaysRoute: DashboardHolidaysRoute,
   DashboardImportRoute: DashboardImportRoute,
+  DashboardMembersRoute: DashboardMembersRoute,
   DashboardModulesRoute: DashboardModulesRoute,
   DashboardOutletsRoute: DashboardOutletsRoute,
   DashboardRefusedActionsRoute: DashboardRefusedActionsRoute,

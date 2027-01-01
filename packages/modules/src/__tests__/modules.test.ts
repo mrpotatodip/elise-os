@@ -21,6 +21,7 @@ describe("the list of every module", () => {
       "tender.manage",
       "report.view",
       "caddie.manage",
+      "membership.manage",
       "round.mark",
     ]);
     expect(grantablePermissions([])).toHaveLength(5);

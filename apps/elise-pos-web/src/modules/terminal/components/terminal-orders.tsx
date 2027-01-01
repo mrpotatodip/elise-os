@@ -338,7 +338,12 @@ export function TerminalOrders(props: TerminalOrdersProps) {
         <aside
           className={cn(
             "flex min-h-0 shrink-0 flex-col border-t bg-card lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-t-0 lg:border-l",
-            (order !== undefined || paid !== null) && "max-lg:order-first max-lg:border-b",
+            // -----
+            // On a portrait tablet the panel has one height, so the items keep
+            // their rows, and it stays on screen while they scroll.
+            // -----
+            (order !== undefined || paid !== null) &&
+              "max-lg:order-first max-lg:border-b md:max-lg:portrait:sticky md:max-lg:portrait:top-0 md:max-lg:portrait:z-10 md:max-lg:portrait:h-90",
           )}
         >
           {paid === null ? null : (

@@ -377,6 +377,130 @@ const GUIDES: readonly DashboardGuide[] = [
       },
     ],
   },
+  {
+    slug: "roles-and-staff",
+    title: "Set up permission roles and add staff",
+    audience: "managers",
+    who: "A manager with “Manage staff and permission roles”.",
+    steps: [
+      "Open “Permission roles” and tap “Add role”.",
+      "Type the “Name”, tick only the permissions the job needs, and tap “Add role”.",
+      "Open “Staff” and tap “Add staff”.",
+      "Type the “Name”, pick the “Role” and the “Stores”, type a staff PIN of 4 to 6 digits, and tap “Add staff”.",
+      "To change someone later, choose “Edit role or stores” in their row’s menu.",
+      "When someone leaves, choose “End staff role” in their menu.",
+    ],
+    problems: [
+      {
+        problem: "A role says “Holds more than your role”.",
+        fix: "You cannot change a role that holds a permission you do not hold. Ask someone who holds it.",
+      },
+      {
+        problem: "You ended the wrong staff role.",
+        fix: "An ended role cannot be reopened. Add the person again.",
+      },
+    ],
+  },
+  {
+    slug: "staff-pin",
+    title: "Set a staff PIN and unlock a staff member",
+    audience: "managers",
+    who: "A manager with “Manage staff and permission roles”. You can unlock only someone who holds no permission that you lack.",
+    steps: [
+      "To set a PIN, open “Staff” and choose “Set PIN” in the person’s menu.",
+      "Type the new PIN and tap “Set PIN”.",
+      "To unlock someone at the terminal, tap their name, then “Unlock as” with your own name.",
+      "Type your own staff PIN and tap “Unlock”. The terminal must be online.",
+      "If “Staff” shows an “Unlock” button for them, tap it too, or set a new PIN.",
+    ],
+    problems: [
+      {
+        problem: "The terminal still says they are locked after you used the dashboard.",
+        fix: "A terminal keeps its own lock. Unlock them on that terminal with “Unlock as”.",
+      },
+      { problem: "You are the locked one.", fix: "Another manager must unlock you on the terminal." },
+    ],
+  },
+  {
+    slug: "dashboard-invite",
+    title: "Invite someone to the dashboard",
+    audience: "managers",
+    who: "A manager with “Manage staff and permission roles”.",
+    steps: [
+      "Open “Staff” and choose “Invite to the dashboard” in the person’s menu.",
+      "Type “Their email or phone” and tap “Make link”.",
+      "Tap “Copy link” and send it to them. It works once, for 7 days, and is not shown again.",
+      "They open the link and set a password, or tap “I already have a login”.",
+    ],
+    problems: [
+      {
+        problem: "The link does not work.",
+        fix: "Make a new one. A newer invite replaces the one before.",
+      },
+    ],
+  },
+  {
+    slug: "add-terminal",
+    title: "Add and pair a terminal",
+    audience: "managers",
+    who: "A manager with “Manage terminals”.",
+    steps: [
+      "Pick the store at the top of the dashboard.",
+      "Open “Terminals” and tap “Add terminal”.",
+      "Type a terminal code, such as FD1, and tap “Add terminal”. It starts every order number.",
+      "Keep the “Pairing code” on screen. It is shown only once.",
+      "On the tablet, open the till, type the pairing code and tap “Pair”.",
+    ],
+    problems: [
+      {
+        problem: "The pairing code did not work.",
+        fix: "It may be mistyped, already used or too old. Revoke the terminal and add it again.",
+      },
+    ],
+  },
+  {
+    slug: "revoke-terminal",
+    title: "Revoke a lost terminal",
+    audience: "managers",
+    who: "A manager with “Manage terminals”, and “Manage staff and permission roles” to set the new PINs.",
+    steps: [
+      "Pick the store at the top of the dashboard.",
+      "Open “Terminals” and tap “Revoke” on the lost terminal.",
+      "Tap “Revoke terminal”. It cannot be restored.",
+      "Write down the names listed under “Set a new staff PIN”. Everyone who could sign in there needs one before they can sell again.",
+      "Open “Staff” and choose “Set PIN” for each of them.",
+    ],
+    problems: [
+      {
+        problem: "The tablet turns up and says it is no longer paired.",
+        fix: "Add a terminal and pair it again. If it still holds actions that were never sent, show that list to whoever checks the cash first.",
+      },
+    ],
+  },
+  {
+    slug: "daily-check",
+    title: "Check each day: sales, shifts and refused actions",
+    audience: "managers",
+    module: "pos",
+    who: "“See money and sales figures” for the daily summary and shifts. Any dashboard staff can read and resolve refused actions.",
+    steps: [
+      "Pick the store at the top of the dashboard.",
+      "Open “Daily summary” and pick the date. Check “Money” against the drawer and the bank, and look at “Sold”.",
+      "Open “Shifts”, pick the date, and look at each “Variance”.",
+      "Tap a shift to see how its expected cash was worked out.",
+      "Open “Refused actions”. For each one, tap “Resolve”, write what was done about it, and tap “Resolve action”.",
+    ],
+    problems: [
+      {
+        problem: "A sale is missing.",
+        fix: "The terminal may be offline. It sends its actions by itself when it is back online.",
+      },
+      {
+        problem: "A shift shows no expected cash.",
+        fix: "It is still open. The figures show after the cashier counts.",
+      },
+    ],
+  },
 ];
 
 export const dashboardGuides = (modules: readonly string[]) =>

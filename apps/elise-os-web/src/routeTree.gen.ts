@@ -35,6 +35,8 @@ import { Route as DashboardCatalogueSetupRouteImport } from './routes/dashboard/
 import { Route as DashboardCustomersIndexRouteImport } from './routes/dashboard/customers.index'
 import { Route as DashboardCustomersPartyIdRouteImport } from './routes/dashboard/customers.$partyId'
 import { Route as DashboardCustomersGroupsRouteImport } from './routes/dashboard/customers.groups'
+import { Route as DashboardHelpIndexRouteImport } from './routes/dashboard/help.index'
+import { Route as DashboardHelpGuideRouteImport } from './routes/dashboard/help.$guide'
 import { Route as DashboardPriceListsIndexRouteImport } from './routes/dashboard/price-lists.index'
 import { Route as DashboardPriceListsPriceListIdRouteImport } from './routes/dashboard/price-lists.$priceListId'
 import { Route as DashboardPriceListsChannelsRouteImport } from './routes/dashboard/price-lists.channels'
@@ -176,6 +178,16 @@ const DashboardCustomersGroupsRoute =
     path: '/customers/groups',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardHelpIndexRoute = DashboardHelpIndexRouteImport.update({
+  id: '/help/',
+  path: '/help/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardHelpGuideRoute = DashboardHelpGuideRouteImport.update({
+  id: '/help/$guide',
+  path: '/help/$guide',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardPriceListsIndexRoute =
   DashboardPriceListsIndexRouteImport.update({
     id: '/price-lists/',
@@ -236,12 +248,14 @@ export interface FileRoutesByFullPath {
   '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
   '/dashboard/customers/$partyId': typeof DashboardCustomersPartyIdRoute
   '/dashboard/customers/groups': typeof DashboardCustomersGroupsRoute
+  '/dashboard/help/$guide': typeof DashboardHelpGuideRoute
   '/dashboard/price-lists/$priceListId': typeof DashboardPriceListsPriceListIdRoute
   '/dashboard/price-lists/channels': typeof DashboardPriceListsChannelsRoute
   '/dashboard/price-lists/check': typeof DashboardPriceListsCheckRoute
   '/dashboard/shifts/$shiftId': typeof DashboardShiftsShiftIdRoute
   '/dashboard/catalogue/': typeof DashboardCatalogueIndexRoute
   '/dashboard/customers/': typeof DashboardCustomersIndexRoute
+  '/dashboard/help/': typeof DashboardHelpIndexRoute
   '/dashboard/price-lists/': typeof DashboardPriceListsIndexRoute
   '/dashboard/shifts/': typeof DashboardShiftsIndexRoute
 }
@@ -269,12 +283,14 @@ export interface FileRoutesByTo {
   '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
   '/dashboard/customers/$partyId': typeof DashboardCustomersPartyIdRoute
   '/dashboard/customers/groups': typeof DashboardCustomersGroupsRoute
+  '/dashboard/help/$guide': typeof DashboardHelpGuideRoute
   '/dashboard/price-lists/$priceListId': typeof DashboardPriceListsPriceListIdRoute
   '/dashboard/price-lists/channels': typeof DashboardPriceListsChannelsRoute
   '/dashboard/price-lists/check': typeof DashboardPriceListsCheckRoute
   '/dashboard/shifts/$shiftId': typeof DashboardShiftsShiftIdRoute
   '/dashboard/catalogue': typeof DashboardCatalogueIndexRoute
   '/dashboard/customers': typeof DashboardCustomersIndexRoute
+  '/dashboard/help': typeof DashboardHelpIndexRoute
   '/dashboard/price-lists': typeof DashboardPriceListsIndexRoute
   '/dashboard/shifts': typeof DashboardShiftsIndexRoute
 }
@@ -304,12 +320,14 @@ export interface FileRoutesById {
   '/dashboard/catalogue/setup': typeof DashboardCatalogueSetupRoute
   '/dashboard/customers/$partyId': typeof DashboardCustomersPartyIdRoute
   '/dashboard/customers/groups': typeof DashboardCustomersGroupsRoute
+  '/dashboard/help/$guide': typeof DashboardHelpGuideRoute
   '/dashboard/price-lists/$priceListId': typeof DashboardPriceListsPriceListIdRoute
   '/dashboard/price-lists/channels': typeof DashboardPriceListsChannelsRoute
   '/dashboard/price-lists/check': typeof DashboardPriceListsCheckRoute
   '/dashboard/shifts/$shiftId': typeof DashboardShiftsShiftIdRoute
   '/dashboard/catalogue/': typeof DashboardCatalogueIndexRoute
   '/dashboard/customers/': typeof DashboardCustomersIndexRoute
+  '/dashboard/help/': typeof DashboardHelpIndexRoute
   '/dashboard/price-lists/': typeof DashboardPriceListsIndexRoute
   '/dashboard/shifts/': typeof DashboardShiftsIndexRoute
 }
@@ -340,12 +358,14 @@ export interface FileRouteTypes {
     | '/dashboard/catalogue/setup'
     | '/dashboard/customers/$partyId'
     | '/dashboard/customers/groups'
+    | '/dashboard/help/$guide'
     | '/dashboard/price-lists/$priceListId'
     | '/dashboard/price-lists/channels'
     | '/dashboard/price-lists/check'
     | '/dashboard/shifts/$shiftId'
     | '/dashboard/catalogue/'
     | '/dashboard/customers/'
+    | '/dashboard/help/'
     | '/dashboard/price-lists/'
     | '/dashboard/shifts/'
   fileRoutesByTo: FileRoutesByTo
@@ -373,12 +393,14 @@ export interface FileRouteTypes {
     | '/dashboard/catalogue/setup'
     | '/dashboard/customers/$partyId'
     | '/dashboard/customers/groups'
+    | '/dashboard/help/$guide'
     | '/dashboard/price-lists/$priceListId'
     | '/dashboard/price-lists/channels'
     | '/dashboard/price-lists/check'
     | '/dashboard/shifts/$shiftId'
     | '/dashboard/catalogue'
     | '/dashboard/customers'
+    | '/dashboard/help'
     | '/dashboard/price-lists'
     | '/dashboard/shifts'
   id:
@@ -407,12 +429,14 @@ export interface FileRouteTypes {
     | '/dashboard/catalogue/setup'
     | '/dashboard/customers/$partyId'
     | '/dashboard/customers/groups'
+    | '/dashboard/help/$guide'
     | '/dashboard/price-lists/$priceListId'
     | '/dashboard/price-lists/channels'
     | '/dashboard/price-lists/check'
     | '/dashboard/shifts/$shiftId'
     | '/dashboard/catalogue/'
     | '/dashboard/customers/'
+    | '/dashboard/help/'
     | '/dashboard/price-lists/'
     | '/dashboard/shifts/'
   fileRoutesById: FileRoutesById
@@ -608,6 +632,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCustomersGroupsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/help/': {
+      id: '/dashboard/help/'
+      path: '/help'
+      fullPath: '/dashboard/help/'
+      preLoaderRoute: typeof DashboardHelpIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/help/$guide': {
+      id: '/dashboard/help/$guide'
+      path: '/help/$guide'
+      fullPath: '/dashboard/help/$guide'
+      preLoaderRoute: typeof DashboardHelpGuideRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/price-lists/': {
       id: '/dashboard/price-lists/'
       path: '/price-lists'
@@ -674,12 +712,14 @@ interface DashboardRouteChildren {
   DashboardCatalogueSetupRoute: typeof DashboardCatalogueSetupRoute
   DashboardCustomersPartyIdRoute: typeof DashboardCustomersPartyIdRoute
   DashboardCustomersGroupsRoute: typeof DashboardCustomersGroupsRoute
+  DashboardHelpGuideRoute: typeof DashboardHelpGuideRoute
   DashboardPriceListsPriceListIdRoute: typeof DashboardPriceListsPriceListIdRoute
   DashboardPriceListsChannelsRoute: typeof DashboardPriceListsChannelsRoute
   DashboardPriceListsCheckRoute: typeof DashboardPriceListsCheckRoute
   DashboardShiftsShiftIdRoute: typeof DashboardShiftsShiftIdRoute
   DashboardCatalogueIndexRoute: typeof DashboardCatalogueIndexRoute
   DashboardCustomersIndexRoute: typeof DashboardCustomersIndexRoute
+  DashboardHelpIndexRoute: typeof DashboardHelpIndexRoute
   DashboardPriceListsIndexRoute: typeof DashboardPriceListsIndexRoute
   DashboardShiftsIndexRoute: typeof DashboardShiftsIndexRoute
 }
@@ -705,12 +745,14 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardCatalogueSetupRoute: DashboardCatalogueSetupRoute,
   DashboardCustomersPartyIdRoute: DashboardCustomersPartyIdRoute,
   DashboardCustomersGroupsRoute: DashboardCustomersGroupsRoute,
+  DashboardHelpGuideRoute: DashboardHelpGuideRoute,
   DashboardPriceListsPriceListIdRoute: DashboardPriceListsPriceListIdRoute,
   DashboardPriceListsChannelsRoute: DashboardPriceListsChannelsRoute,
   DashboardPriceListsCheckRoute: DashboardPriceListsCheckRoute,
   DashboardShiftsShiftIdRoute: DashboardShiftsShiftIdRoute,
   DashboardCatalogueIndexRoute: DashboardCatalogueIndexRoute,
   DashboardCustomersIndexRoute: DashboardCustomersIndexRoute,
+  DashboardHelpIndexRoute: DashboardHelpIndexRoute,
   DashboardPriceListsIndexRoute: DashboardPriceListsIndexRoute,
   DashboardShiftsIndexRoute: DashboardShiftsIndexRoute,
 }

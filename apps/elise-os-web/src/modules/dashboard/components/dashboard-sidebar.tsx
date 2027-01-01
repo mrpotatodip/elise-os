@@ -104,7 +104,9 @@ export function DashboardSidebar({
               />
             ) : (
               <>
-                {collapsed ? null : <p className="px-3 pb-1 text-xs text-muted-foreground">{group.title}</p>}
+                {collapsed || group.screens.every((screen) => screen.title === group.title) ? null : (
+                  <p className="px-3 pb-1 text-xs text-muted-foreground">{group.title}</p>
+                )}
                 {group.screens.map((screen) => (
                   <div key={screen.path} className="grid">
                     {item(screen.title, screen.path, screen.icon)}

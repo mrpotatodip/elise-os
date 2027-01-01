@@ -49,7 +49,7 @@ const desk = async (business: Business) => {
     const tail = String(count).padStart(3, "0");
     const number = `${till.terminal.code}-00${tail}`;
     const passportNumber = `270115-${till.terminal.code}-${tail}`;
-    const body = { id, number, playerId, passportNumber, paperSerial: serial };
+    const body = { id, number, playerId, passportNumber, paperSerial: serial, bagDropId: null };
     await sendAll(
       till,
       till.command("customer.add", { body: { partyId: playerId, name: `Player ${serial}` } }, envelope),

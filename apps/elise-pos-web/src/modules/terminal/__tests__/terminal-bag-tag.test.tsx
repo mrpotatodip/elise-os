@@ -55,6 +55,7 @@ const openPassport = async (player: string, paperSerial: string, orderNumber: st
   await press("Add customer");
   await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
   await type("Paper serial", paperSerial);
+  await press("No bag");
   await press("Open passport");
   await screen.findByText(orderNumber, { selector: "dd" });
 };
@@ -102,23 +103,39 @@ describe("the bag tag at the register", () => {
     expect(sent?.body).toEqual({ bagTag: "BT-12" });
   });
 
-  it("is typed on the new passport form and sent after the passport opens", async () => {
+  it("comes from the dropped bag the passport is opened from, offline, and a bag serves one passport", async () => {
     const api = await offline();
+    await press("Front desk");
+    await press("Bag drop");
+    await type("Bag tag", "BT-12");
+    await type("Clubs", "14");
+    await press("Record bag");
+    await screen.findByRole("list", { name: "Dropped bags" });
+    await press("Passports");
     await newPassport();
     await press("New customer");
     await type("Customer name", "Pat Cruz");
     await press("Add customer");
     await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
-    await type("Bag tag", " BT-12 ");
     await type("Paper serial", "A-0001");
+    await press("Open passport");
+    expect((await screen.findByRole("alert")).textContent).toBe("Choose a bag, or No bag");
+    await press("Tag BT-12");
     await press("Open passport");
     await waitFor(() => expect(passports()).toContain("BT-12"));
 
+    await newPassport();
+    expect(screen.getByRole("button", { name: "No bag" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Tag BT-12" })).toBeNull();
+    await press("Bag drop");
+    expect(screen.getByRole("list", { name: "Dropped bags" }).textContent).toContain("With a passport");
+
     connection(api.network, false);
-    await waitFor(() => expect(api.received.map((command) => command.type)).toContain("golf.set_bag_tag"));
-    const types = api.received.map((command) => command.type);
-    expect(types.indexOf("golf.open_passport")).toBeLessThan(types.indexOf("golf.set_bag_tag"));
-    expect(types).not.toContain("golf.lend_locker_key");
+    await waitFor(() => expect(api.received.map((command) => command.type)).toContain("golf.open_passport"));
+    const [dropped] = api.received.filter((command) => command.type === "golf.drop_bag");
+    const [opened] = api.received.filter((command) => command.type === "golf.open_passport");
+    expect(opened?.body).toMatchObject({ bagDropId: dropped?.body.id });
+    expect(api.received.map((command) => command.type)).not.toContain("golf.set_bag_tag");
   });
 
   it("keeps a paid passport found while its round has not ended, offline, and takes more items", async () => {

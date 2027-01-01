@@ -149,10 +149,19 @@ export const golfBagDrops = pgTable(
     takenBy: uuid().notNull(),
     takenAt: timestamp({ withTimezone: true }).notNull(),
     releasedAt: timestamp({ withTimezone: true }),
+    // -----
+    // The passport that took the bag. A passport takes one at most.
+    // -----
+    passportOrderId: uuid(),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.id] }),
     foreignKey({ columns: [table.tenantId, table.storeId], foreignColumns: [tenantStores.tenantId, tenantStores.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.passportOrderId],
+      foreignColumns: [golfPassports.tenantId, golfPassports.orderId],
+    }),
+    unique("golf_bag_drops_passport").on(table.tenantId, table.passportOrderId),
     foreignKey({
       columns: [table.tenantId, table.takenBy],
       foreignColumns: [partyStaff.tenantId, partyStaff.partyId],

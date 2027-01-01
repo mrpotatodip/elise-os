@@ -47,6 +47,12 @@ export const OpenPassportBodySchema = z.strictObject({
   cartNumber: z.string().trim().min(1).max(16).nullable().default(null),
   teeTime: z.int().min(0).max(1439).nullable().default(null),
   caddieId: z.uuidv7().nullable().default(null),
+  // -----
+  // The bag drop the passport takes, or null for a player with no bag. The
+  // server refuses a passport that says neither; it is optional here so that a
+  // terminal can still read one it queued before (ADR 0046).
+  // -----
+  bagDropId: z.uuidv7().nullable().optional(),
 });
 
 // -----

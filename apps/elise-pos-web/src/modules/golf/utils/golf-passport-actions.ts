@@ -11,6 +11,10 @@ export type PassportDetails = {
   readonly cartNumber: string | null;
   readonly teeTime: number | null;
   readonly caddieId: string | null;
+  // -----
+  // The dropped bag the passport is opened from; null says there is no bag.
+  // -----
+  readonly bagDropId: string | null;
 };
 
 export type PassportAction =

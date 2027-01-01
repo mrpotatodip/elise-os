@@ -44,6 +44,7 @@ const desk = async (business: Business) => {
       playerId,
       passportNumber: `270115-${till.terminal.code}-${String(count).padStart(3, "0")}`,
       paperSerial,
+      bagDropId: null,
       ...over,
     };
   };

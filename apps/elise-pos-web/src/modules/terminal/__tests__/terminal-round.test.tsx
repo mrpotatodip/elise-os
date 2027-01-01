@@ -76,6 +76,7 @@ const openPassport = async (caddie = "12 · Cai Santos", holes = "") => {
   await type("Paper serial", "A-0001");
   if (caddie !== "") await choose("Caddie", caddie);
   if (holes !== "") await press(`${holes} holes`);
+  await press("No bag");
   await press("Open passport");
   await screen.findByRole("region", { name: "Passport" });
 };
@@ -259,6 +260,7 @@ describe("the round of a passport at the register", () => {
     await press("Add customer");
     await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
     await type("Paper serial", "A-0001");
+    await press("No bag");
     await press("Open passport");
     expect((await screen.findByRole("alert")).textContent).toContain("already has this paper serial");
 

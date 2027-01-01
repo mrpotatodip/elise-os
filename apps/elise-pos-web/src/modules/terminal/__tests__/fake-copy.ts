@@ -165,7 +165,8 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
     }
     case "golf.open_passport": {
       const { id: orderId, number, playerId, passportNumber, paperSerial, ...chosen } = command.body;
-      const { holes, cartNumber, teeTime, caddieId } = chosen;
+      const { holes, cartNumber, teeTime, caddieId, bagDropId } = chosen;
+      const dropped = copy.golf?.bags ?? [];
       const order = {
         id: orderId,
         number,
@@ -175,7 +176,7 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
         orderGroupId: null,
         channelId: IDS.channel,
         linkedOrderId: null,
-        externalId: null,
+        externalId: dropped.find((bag) => bag.id === bagDropId)?.bagTag ?? null,
         type: "golf.passport",
         openedBy: staffId,
         openedAt: at,
@@ -204,7 +205,7 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
       const golf = {
         caddies: copy.golf?.caddies ?? [],
         members: copy.golf?.members ?? [],
-        bags: copy.golf?.bags ?? [],
+        bags: dropped.map((bag) => (bag.id === bagDropId ? { ...bag, passportOrderId: orderId } : bag)),
         passports: [...(copy.golf?.passports ?? []), passport],
         closedOrders: [],
         lostKeySkuId: copy.golf?.lostKeySkuId ?? null,
@@ -215,7 +216,7 @@ export const accepted = (copy: TerminalCopy, command: SyncCommand): TerminalCopy
     }
     case "golf.drop_bag": {
       if (copy.golf === null) return copy;
-      const drop = { ...command.body, takenBy: staffId, takenAt: at };
+      const drop = { ...command.body, takenBy: staffId, takenAt: at, passportOrderId: null };
       return { ...copy, golf: { ...copy.golf, bags: [...copy.golf.bags, drop] } };
     }
     case "golf.set_caddie": {

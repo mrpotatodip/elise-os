@@ -216,7 +216,14 @@ describe("golf actions queued before an update", () => {
 
     const store = deviceStore(databases);
     const open = { type: "passport.open", orderId: "01900000-0000-7000-8000-0000000000f3", playerId: STAFF } as const;
-    const details = { paperSerial: "A-2", holes: null, cartNumber: null, teeTime: null, caddieId: null };
+    const details = {
+      paperSerial: "A-2",
+      holes: null,
+      cartNumber: null,
+      teeTime: null,
+      caddieId: null,
+      bagDropId: null,
+    };
     await store.updateTill(
       queueAction(WEB_MODULES)({ ...open, ...details }, { staffId: STAFF, terminalCode: "FD1" }, AT),
     );

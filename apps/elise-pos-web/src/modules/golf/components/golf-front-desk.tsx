@@ -39,7 +39,7 @@ const passportOrderId = (orders: readonly TillOrder[], orderId: string | null): 
 // them looked after, or a new one opened.
 // -----
 export function GolfFrontDesk(props: ScreenProps) {
-  const { copy, orders, queue, newId, newCustomer, charge, orderId, onOpenOrder } = props;
+  const { copy, orders, parts, queue, newId, newCustomer, charge, orderId, onOpenOrder } = props;
   const [chosen, setChosen] = useState(() => passportOrderId(orders, orderId));
   const [opening, setOpening] = useState(false);
   const [search, setSearch] = useState("");
@@ -130,7 +130,7 @@ export function GolfFrontDesk(props: ScreenProps) {
           <h2 className="text-2xl font-semibold tracking-tight">New passport</h2>
           <GolfNewPassport
             copy={copy}
-            orders={orders}
+            parts={parts}
             queue={queue}
             newId={newId}
             newCustomer={newCustomer}

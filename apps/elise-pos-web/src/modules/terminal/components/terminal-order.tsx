@@ -112,7 +112,7 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
     );
   };
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col md:max-lg:portrait:grid md:max-lg:portrait:grid-cols-2 md:max-lg:portrait:grid-rows-[auto_minmax(0,1fr)]">
       <div className="space-y-3 border-b px-4 py-4 lg:px-6">
         <div className="flex min-h-12 items-center gap-2">
           <h2 className="min-w-0 flex-1 text-lg font-semibold">Order {order.number}</h2>
@@ -210,7 +210,7 @@ export function TerminalOrder({ copy, order, queue, onOpenScreen, onPaid, onVoid
           );
         })}
       </ul>
-      <div className="space-y-5 border-t px-4 py-5 lg:px-6">
+      <div className="space-y-5 border-t px-4 py-5 lg:px-6 md:max-lg:portrait:col-start-2 md:max-lg:portrait:row-span-2 md:max-lg:portrait:row-start-1 md:max-lg:portrait:overflow-y-auto md:max-lg:portrait:space-y-3 md:max-lg:portrait:py-3 md:max-lg:portrait:border-t-0 md:max-lg:portrait:border-l">
         <div className="space-y-1">
           <p>
             <span className="sr-only">Total {formatAmount(totalOf(order))}</span>

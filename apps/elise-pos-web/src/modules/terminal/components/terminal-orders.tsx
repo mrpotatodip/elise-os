@@ -30,7 +30,6 @@ export type TerminalOrdersProps = {
   readonly queue: TerminalQueue;
   readonly moduleQueue: ModuleQueue;
   readonly account: ReactNode;
-  readonly problem: ReactNode;
   readonly onEndShift: () => void;
 };
 
@@ -59,7 +58,7 @@ const TOOL = "shrink-0 whitespace-nowrap px-3 text-[15px]";
 const TAB = `${TOOL} relative aria-[current=page]:text-foreground aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:bottom-1 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-primary`;
 
 export function TerminalOrders(props: TerminalOrdersProps) {
-  const { copy, orders, queue, moduleQueue, account, problem, onEndShift } = props;
+  const { copy, orders, queue, moduleQueue, account, onEndShift } = props;
   const { modules } = useTerminalDevice();
   const on = modulesOn(modules, copy);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -154,7 +153,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
 
   if (full !== undefined) {
     return (
-      <TerminalScreen account={account} problem={problem} toolbar={tabs}>
+      <TerminalScreen account={account} toolbar={tabs}>
         <div className="min-h-0 flex-1 overflow-y-auto p-4 lg:overflow-hidden">
           <full.Screen
             key={`${full.name} ${shown?.orderId}`}
@@ -179,7 +178,6 @@ export function TerminalOrders(props: TerminalOrdersProps) {
   return (
     <TerminalScreen
       account={account}
-      problem={problem}
       panel
       toolbar={
         <>
@@ -202,7 +200,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
       }
     >
       <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto lg:contents">
-        <div className="contents min-h-0 lg:row-start-3 lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-x-12 lg:pr-12">
+        <div className="contents min-h-0 lg:row-start-2 lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-x-12 lg:pr-12">
           <section
             aria-label="Orders"
             className={cn(
@@ -331,7 +329,7 @@ export function TerminalOrders(props: TerminalOrdersProps) {
         </div>
         <aside
           className={cn(
-            "flex min-h-0 shrink-0 flex-col border-t bg-card lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:border-t-0 lg:border-l",
+            "flex min-h-0 shrink-0 flex-col border-t bg-card lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-t-0 lg:border-l",
             (order !== undefined || paid !== null) && "max-lg:order-first max-lg:border-b",
           )}
         >

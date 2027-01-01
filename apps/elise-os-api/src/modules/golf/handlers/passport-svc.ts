@@ -44,11 +44,19 @@ const toPassport = (row: PassportRow, keys: readonly LockerKeyRow[], lines: read
   return { orderId, number, paperSerial, playerId, round, lockerKey, roundLines };
 };
 
-const withRecords = (tx: Tx, tenantId: TerminalRef["tenantId"], rows: readonly PassportRow[]) =>
+const everyLine = (_line: RoundLineRow) => true;
+
+// -----
+// A terminal counts a line it does not hold as a paid fee, so its copy leaves
+// out the void ones (ADR 0044).
+// -----
+const notVoid = (line: RoundLineRow) => line.status !== "void" && line.orderStatus !== "void";
+
+const withRecords = (tx: Tx, tenantId: TerminalRef["tenantId"], rows: readonly PassportRow[], listed = everyLine) =>
   Effect.gen(function* () {
     const orderIds = rows.map((row) => row.orderId);
     const keys = yield* dbQuery(() => listLockerKeys(tx, tenantId, orderIds));
-    const lines = yield* dbQuery(() => listRoundLines(tx, tenantId, orderIds));
+    const lines = (yield* dbQuery(() => listRoundLines(tx, tenantId, orderIds))).filter(listed);
     return rows.map((row) => toPassport(row, keys, lines));
   });
 
@@ -142,6 +150,6 @@ export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCo
       return fee.success ? [{ skuId, chargeType: fee.data }] : [];
     });
     const feeSkuIds = feeSkus.map((each) => each.skuId);
-    const passports = yield* withRecords(tx, tenantId, rows);
+    const passports = yield* withRecords(tx, tenantId, rows, notVoid);
     return { passports, caddies, closedOrders, lostKeySkuId, feeSkuIds, feeSkus };
   });

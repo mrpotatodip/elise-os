@@ -87,12 +87,15 @@ export function listRoundLines(tx: Tx, tenantId: Id<"Tenant">, roundOrderIds: re
       orderId: golfRoundLines.orderId,
       lineId: golfRoundLines.lineId,
       chargeType: golfRoundLines.chargeType,
+      status: posOrderLines.status,
+      orderStatus: posOrders.status,
     })
     .from(golfRoundLines)
     .innerJoin(
       posOrderLines,
       and(eq(posOrderLines.tenantId, golfRoundLines.tenantId), eq(posOrderLines.id, golfRoundLines.lineId)),
     )
+    .innerJoin(posOrders, and(eq(posOrders.tenantId, posOrderLines.tenantId), eq(posOrders.id, posOrderLines.orderId)))
     .where(and(eq(golfRoundLines.tenantId, tenantId), inArray(golfRoundLines.orderId, [...roundOrderIds])))
     .orderBy(asc(posOrderLines.postedAt), asc(posOrderLines.id));
 }

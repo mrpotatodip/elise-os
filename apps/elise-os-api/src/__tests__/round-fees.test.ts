@@ -138,6 +138,22 @@ describe("the fee lines of a round", () => {
     expect((await read(theirs)).roundLines).toEqual([]);
   });
 
+  it("leave the terminal copy once void", async () => {
+    const { till, passport, feeLine, copy } = await desk(acme);
+    const green = await feeSku(acme, "G6", "green");
+    const id = await passport();
+    const [kept, wrong] = [till.id(), till.id()];
+    const added = [feeLine(id, green, kept), feeLine(id, green, wrong)];
+    const voided = till.command("order.void_line", {
+      orderId: id,
+      lineId: wrong,
+      body: { version: 3, reason: "Wrong" },
+    });
+    expect(await till.sync(...added, voided)).toEqual([...added, voided].map((command) => sent(command)));
+    const { golf } = await copy();
+    expect(golf?.passports.find((each) => each.orderId === id)?.roundLines).toEqual([roundLine(kept, "green")]);
+  });
+
   it("include the fees of a bundle", async () => {
     const { till, passport, read } = await desk(acme);
     const green = await feeSku(acme, "G2", "green");

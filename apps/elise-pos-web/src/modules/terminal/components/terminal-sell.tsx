@@ -7,7 +7,7 @@ import type { ModuleQueue } from "#/modules/shared";
 import { useTerminalActions, type TerminalQueue } from "../hooks/use-terminal-actions.ts";
 import { useTerminalDevice } from "../hooks/use-terminal-device.ts";
 import type { QueueEntry } from "../schemas/terminal-queue.ts";
-import { tillView } from "../utils/terminal-view.ts";
+import { addQuestion, tillView } from "../utils/terminal-view.ts";
 import { TerminalAmountForm } from "./terminal-amount-form.tsx";
 import { TerminalLastShift } from "./terminal-last-shift.tsx";
 import { TerminalOpenShift, type TerminalOpenShiftProps } from "./terminal-open-shift.tsx";
@@ -57,6 +57,7 @@ export function TerminalSell({ pairing, staffId, copy, queued, account, frame }:
         orders={view.orders}
         queue={queue}
         moduleQueue={moduleQueue}
+        questionBefore={(orderId, skuId) => addQuestion({ copy, queue: queued, modules }, orderId, skuId)}
         account={account}
         onEndShift={() => {
           queue.clearProblem();

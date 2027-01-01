@@ -183,13 +183,31 @@ const settled = (modules: Modules, view: TillView): TillView => {
 // The terminal copy with the actions it does not hold yet replayed on it. A
 // refused action changed nothing on the server, so it changes nothing here.
 // -----
-export const tillView = (copy: TerminalCopy, queue: readonly QueueEntry[], modules: WebModules): TillView => {
-  const found = terminalModules(modules);
+const replayed = (copy: TerminalCopy, queue: readonly QueueEntry[], modules: WebModules): TillView => {
   const replay = { copy, modules };
-  return settled(
-    found,
-    queue
-      .filter((entry) => !entry.inCopy && entry.status !== "refused")
-      .reduce((view, entry) => apply(replay, view, entry), fromCopy(found, copy)),
+  return queue
+    .filter((entry) => !entry.inCopy && entry.status !== "refused")
+    .reduce((view, entry) => apply(replay, view, entry), fromCopy(terminalModules(modules), copy));
+};
+
+export const tillView = (copy: TerminalCopy, queue: readonly QueueEntry[], modules: WebModules): TillView =>
+  settled(terminalModules(modules), replayed(copy, queue, modules));
+
+// -----
+// The first question a module has before the item is added: asked of the SKUs of
+// its lines, which for a bundle are its parts.
+// -----
+export const addQuestion = (
+  { copy, queue, modules }: { copy: TerminalCopy; queue: readonly QueueEntry[]; modules: WebModules },
+  orderId: string,
+  skuId: string,
+) => {
+  const bundle = copy.catalogue.bundles.find((each) => each.skuId === skuId);
+  const skuIds = bundle === undefined ? [skuId] : bundle.components.map((part) => part.skuId);
+  const context = { copy, view: replayed(copy, queue, modules) };
+  return (
+    modulesOn(modules, copy)
+      .map(([, module]) => module.addQuestion?.(context, orderId, skuIds) ?? null)
+      .find((question) => question !== null) ?? null
   );
 };

@@ -21,10 +21,9 @@ export type TerminalSellProps = {
   readonly copy: TerminalCopy;
   readonly queued: readonly QueueEntry[];
   readonly account: ReactNode;
-  readonly problem: ReactNode;
 };
 
-export function TerminalSell({ pairing, staffId, copy, queued, account, problem: syncProblem }: TerminalSellProps) {
+export function TerminalSell({ pairing, staffId, copy, queued, account }: TerminalSellProps) {
   const { queue: record } = useTerminalActions();
   const problem =
     record.error === null || record.variables === undefined
@@ -55,7 +54,6 @@ export function TerminalSell({ pairing, staffId, copy, queued, account, problem:
         queue={queue}
         moduleQueue={moduleQueue}
         account={account}
-        problem={syncProblem}
         onEndShift={() => {
           queue.clearProblem();
           setClosing(true);
@@ -72,7 +70,6 @@ export function TerminalSell({ pairing, staffId, copy, queued, account, problem:
   return (
     <TerminalScreen
       account={account}
-      problem={syncProblem}
       toolbar={
         <p className="px-3 text-[15px] font-medium">
           {pairing.store.name} · {pairing.terminal.code}

@@ -1,5 +1,4 @@
 import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
-import type { ReactNode } from "react";
 
 import { Empty } from "#/components/ui/empty";
 
@@ -13,12 +12,11 @@ export type TerminalSignedInProps = {
   readonly pairing: PairedTerminal;
   readonly staff: TerminalStaffListItem;
   readonly offline: boolean;
-  readonly problem: ReactNode;
   readonly onSeen: (commandId: string) => void;
   readonly onSignOut: () => void;
 };
 
-export function TerminalSignedIn({ pairing, staff, offline, problem, onSeen, onSignOut }: TerminalSignedInProps) {
+export function TerminalSignedIn({ pairing, staff, offline, onSeen, onSignOut }: TerminalSignedInProps) {
   const till = useSuspenseTerminalTill();
   const account = (
     <>
@@ -41,13 +39,12 @@ export function TerminalSignedIn({ pairing, staff, offline, problem, onSeen, onS
         copy={till.copy}
         queued={till.queue}
         account={account}
-        problem={problem}
       />
     );
   }
 
   return (
-    <TerminalScreen account={account} problem={problem}>
+    <TerminalScreen account={account}>
       <Empty role="status" className="m-6">
         This terminal has no terminal copy yet. Connect to the network to download it.
       </Empty>

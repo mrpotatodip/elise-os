@@ -74,7 +74,11 @@ export async function openTestApp(
         dayCutoff: parseLocalTime(240),
       },
       modules,
-      pos: { standardPriceListId: newId<"PriceList">(), counterChannelId: newId<"Channel">() },
+      pos: {
+        standardPriceListId: newId<"PriceList">(),
+        counterChannelId: newId<"Channel">(),
+        cashTenderTypeId: newId<"TenderType">(),
+      },
       manager: {
         partyId: managerId,
         name: "Manager",

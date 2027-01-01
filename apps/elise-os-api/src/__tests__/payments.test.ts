@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { openTestApp, type TestApp } from "./harness.ts";
+import { seededCash } from "./sync-harness.ts";
 import {
   addStaff,
   deviceHeaders,
@@ -57,7 +58,7 @@ const newBusiness = async (name: string) => {
   const lists = ListsSchema.parse((await manager.call("GET", "/pos/price-lists")).body).data;
   const listId = z.uuid().parse(lists.find((list) => list.standard)?.id);
   await make(manager, `/pos/price-lists/${listId}/price-rows`, { skuId, price: 1000, effectiveFrom: "2026-01-01" });
-  const cash = await make(manager, "/pos/tender-types", { key: "cash", name: "Cash", ...CASH });
+  const cash = await seededCash(manager);
   const card = await make(manager, "/pos/tender-types", { key: "card", name: "Card", ...CARD });
   return { tenant, manager, cashier, skuId, cash, card };
 };

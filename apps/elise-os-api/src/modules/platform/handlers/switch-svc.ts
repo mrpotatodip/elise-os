@@ -32,6 +32,7 @@ export const setTenantModuleSvc = (
           const pos = {
             standardPriceListId: deps.newId<"PriceList">(),
             counterChannelId: deps.newId<"Channel">(),
+            cashTenderTypeId: deps.newId<"TenderType">(),
           };
           return switchModuleOn(db, { ...target, role, pos });
         }),

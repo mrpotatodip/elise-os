@@ -31,7 +31,11 @@ await onConnection(env.PLATFORM_DATABASE_URL, (db) =>
         tenantId,
         module: args.module,
         role: args.role,
-        pos: { standardPriceListId: newId<"PriceList">(), counterChannelId: newId<"Channel">() },
+        pos: {
+          standardPriceListId: newId<"PriceList">(),
+          counterChannelId: newId<"Channel">(),
+          cashTenderTypeId: newId<"TenderType">(),
+        },
       }),
 );
 

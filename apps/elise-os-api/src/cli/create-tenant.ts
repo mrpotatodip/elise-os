@@ -46,7 +46,11 @@ await onConnection(env.PLATFORM_DATABASE_URL, (db) =>
       dayCutoff: parseLocalTime(args["day-cutoff"]),
     },
     modules: args.module,
-    pos: { standardPriceListId: newId<"PriceList">(), counterChannelId: newId<"Channel">() },
+    pos: {
+      standardPriceListId: newId<"PriceList">(),
+      counterChannelId: newId<"Channel">(),
+      cashTenderTypeId: newId<"TenderType">(),
+    },
     manager: {
       partyId: newId<"Staff">(),
       name: args["manager-name"],

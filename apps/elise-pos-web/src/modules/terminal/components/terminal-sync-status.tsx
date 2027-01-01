@@ -34,14 +34,24 @@ export function TerminalSyncStatus({ queue, offline, onSeen }: TerminalSyncStatu
   }
   const summary = summaryOf(queue, offline);
   const synced = summary === "Synced";
+  // -----
+  // The summary takes focus when tapped: Safari does not give it, and with no
+  // focus a tap outside the popover never blurs it.
+  // -----
   return (
     <details
       className="relative"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
       }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") event.currentTarget.open = false;
+      }}
     >
-      <summary className="flex h-12 min-w-12 cursor-pointer list-none items-center justify-center rounded-lg px-1 active:bg-accent">
+      <summary
+        className="flex h-12 min-w-12 cursor-pointer list-none items-center justify-center rounded-lg px-1 active:bg-accent"
+        onClick={(event) => event.currentTarget.focus()}
+      >
         <Badge variant={synced ? "success" : "warning"}>
           <span aria-hidden className="size-2 rounded-full bg-current" />
           {summary}

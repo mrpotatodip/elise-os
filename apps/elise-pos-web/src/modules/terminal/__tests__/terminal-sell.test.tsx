@@ -252,6 +252,33 @@ describe("a refused action", () => {
   });
 });
 
+describe("the sync status popover", () => {
+  const opened = async () => {
+    const { api } = await atTheTill();
+    connection(api.network, true);
+    await openShift("0");
+    const summary = (await screen.findByText(/not synced/u, { selector: "summary *" })).closest("summary");
+    const popover = summary?.closest("details");
+    if (!summary || !popover) throw new Error("No sync status popover");
+    fireEvent.click(summary);
+    popover.open = true;
+    return { summary, popover };
+  };
+
+  it("closes on Escape", async () => {
+    const { summary, popover } = await opened();
+    fireEvent.keyDown(summary, { key: "Escape" });
+    expect(popover.open).toBe(false);
+  });
+
+  it("takes focus when tapped, so a tap outside closes it", async () => {
+    const { summary, popover } = await opened();
+    expect(document.activeElement).toBe(summary);
+    fireEvent.blur(summary, { relatedTarget: null });
+    expect(popover.open).toBe(false);
+  });
+});
+
 describe("an item that needs a person, for an organisation, with no connection", () => {
   const organisation = { id: "01900000-0000-7000-8000-000000000030", name: "Acme", customerGroupId: null };
 

@@ -5,6 +5,7 @@ import {
   findPassport,
   findTerminalCode,
   insertPassport,
+  listActiveMemberNumbers,
   listActivePassports,
   listCaddies,
   listClosedPassportOrders,
@@ -130,6 +131,7 @@ export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCo
   Effect.gen(function* () {
     const { tenantId, storeId } = terminal;
     const caddies = yield* dbQuery(() => listCaddies(tx, tenantId));
+    const members = yield* dbQuery(() => listActiveMemberNumbers(tx, tenantId));
     const rows = yield* dbQuery(() => listActivePassports(tx, tenantId, storeId));
     const closed = yield* dbQuery(() => listClosedPassportOrders(tx, tenantId, storeId));
     const paid = yield* dbQuery(() =>
@@ -151,5 +153,5 @@ export const golfCopySvc = (tx: Tx, terminal: TerminalRef): Effect.Effect<GolfCo
     });
     const feeSkuIds = feeSkus.map((each) => each.skuId);
     const passports = yield* withRecords(tx, tenantId, rows, notVoid);
-    return { passports, caddies, closedOrders, lostKeySkuId, feeSkuIds, feeSkus };
+    return { passports, caddies, members, closedOrders, lostKeySkuId, feeSkuIds, feeSkus };
   });

@@ -37,6 +37,7 @@ export function GolfNewPassport(props: GolfNewPassportProps) {
     <GolfPassportForm
       customers={copy.customers}
       caddies={copy.golf?.caddies ?? []}
+      members={copy.golf?.members ?? []}
       pending={queue.isPending}
       problem={<Problem problem={queue.problem} actions={["passport.open"]} />}
       tagHeld={tagHeld}

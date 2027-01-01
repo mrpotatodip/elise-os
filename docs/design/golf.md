@@ -17,6 +17,7 @@ The paper passport stays. Staff type its pre-printed serial into the system, and
 - **Passport number:** `yymmdd-<terminal code>-NNN`, the store's business date and a counter per terminal that starts at 001 each day. It needs no connection.
 - **Paper serial:** required, unique in the tenant. An offline duplicate is refused at sync.
 - **Opening** needs a player (a name is enough) and the paper serial. Cart number, locker key, caddie and tee time are optional.
+- **Finding the player** is by name or member number, offline. The terminal copy holds each active membership as a party and a number only.
 - **Bag tag:** the order's external ID, typed when the master caddie gives it, on the new passport form or later on the order. It stays taken while the order is open or the round has not ended. A refusal names the passport that holds it, so staff can end a forgotten round.
 
 ## Round

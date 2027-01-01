@@ -88,10 +88,12 @@ export const PassportSchema = z.object({
 // `closedOrders` are the paid and void orders of passports whose round has not
 // ended.
 // Ended caddies are there too, to name the one a round already has.
+// `members` are the active memberships, for a player to be found by number.
 // -----
 export const GolfCopySchema = z.object({
   passports: z.array(PassportSchema),
   caddies: CaddieListSchema.default([]),
+  members: z.array(z.object({ partyId: z.uuid(), number: z.string() })).default([]),
   closedOrders: z.array(OrderSchema.extend({ paid: z.int() })).default([]),
   lostKeySkuId: z.uuid().nullable().default(null),
   // -----

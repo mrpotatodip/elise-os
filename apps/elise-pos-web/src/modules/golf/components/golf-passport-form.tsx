@@ -16,6 +16,7 @@ export type HandedOver = { readonly bagTag: string; readonly keyNumber: string }
 export type GolfPassportFormProps = {
   readonly customers: TerminalCopy["customers"];
   readonly caddies: GolfCaddieSelectProps["caddies"];
+  readonly members: NonNullable<TerminalCopy["golf"]>["members"];
   readonly pending: boolean;
   readonly problem: ReactNode;
   // -----
@@ -68,7 +69,7 @@ const detailsOf = ({ playerId, paperSerial, holes, cartNumber, teeTime, caddieId
 });
 
 export function GolfPassportForm(props: GolfPassportFormProps) {
-  const { customers, caddies, pending, problem, tagHeld, newPlayer, onEdit, onOpen, onClose } = props;
+  const { customers, caddies, members, pending, problem, tagHeld, newPlayer, onEdit, onOpen, onClose } = props;
   const [search, setSearch] = useState("");
   const form = useForm({
     defaultValues: EMPTY,
@@ -78,7 +79,25 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
   });
   const wanted = search.trim().toLowerCase();
   const people = customers.filter((customer) => customer.kind === "person");
-  const found = people.filter(({ name }) => name.toLowerCase().includes(wanted));
+  const numbers = new Map(members.map(({ partyId, number }) => [partyId, number]));
+  const numberOf = (partyId: string) => numbers.get(partyId)?.toLowerCase() ?? "";
+  // -----
+  // A whole member number comes first, so longer ones that hold it cannot push
+  // it off the list.
+  // -----
+  const found = people
+    .filter(({ id, name }) => name.toLowerCase().includes(wanted) || numberOf(id).includes(wanted))
+    .toSorted((a, b) => Number(numberOf(b.id) === wanted) - Number(numberOf(a.id) === wanted));
+  const nameAndNumber = ({ id, name }: (typeof people)[number]) => {
+    const number = numbers.get(id);
+    return number === undefined ? (
+      name
+    ) : (
+      <span>
+        {name} <span className="font-normal text-muted-foreground">{number}</span>
+      </span>
+    );
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -96,7 +115,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
                 if (player !== undefined) {
                   return (
                     <div className="flex items-center gap-2 rounded-xl bg-muted p-2 pl-4">
-                      <span className="min-w-0 flex-1 text-lg font-semibold break-words">{player.name}</span>
+                      <span className="min-w-0 flex-1 text-lg font-semibold break-words">{nameAndNumber(player)}</span>
                       <Button variant="ghost" aria-label="Change player" onClick={() => field.handleChange("")}>
                         Change
                       </Button>
@@ -107,7 +126,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
                   <div className="flex min-h-0 flex-col gap-2">
                     <SearchInput
                       aria-label="Find player"
-                      placeholder="Find player"
+                      placeholder="Name or member number"
                       value={search}
                       onValueChange={setSearch}
                     />
@@ -130,7 +149,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
                               field.handleChange(customer.id);
                             }}
                           >
-                            {customer.name}
+                            {nameAndNumber(customer)}
                           </Button>
                         </li>
                       ))}
@@ -140,7 +159,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
                     ) : null}
                     {found.length > OFFERED ? (
                       <p className="text-sm text-muted-foreground">
-                        {found.length - OFFERED} more. Type a name to narrow the list.
+                        {found.length - OFFERED} more. Type a name or number to narrow the list.
                       </p>
                     ) : null}
                   </div>

@@ -135,7 +135,15 @@ describe("opening a passport", () => {
   it("puts the passports of open orders in the terminal copy", async () => {
     const { till, passport, open, copy } = await desk(globex);
     const body = passport("E-0001");
-    const empty = { passports: [], caddies: [], closedOrders: [], lostKeySkuId: null, feeSkuIds: [], feeSkus: [] };
+    const empty = {
+      passports: [],
+      caddies: [],
+      members: [],
+      closedOrders: [],
+      lostKeySkuId: null,
+      feeSkuIds: [],
+      feeSkus: [],
+    };
     expect((await copy()).golf).toEqual(empty);
     await till.sync(open(body));
     expect((await copy()).golf?.passports).toEqual([

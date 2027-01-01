@@ -39,7 +39,7 @@ import {
   type TillPassport,
 } from "./golf-passport-actions.ts";
 import { mayMarkRounds, type RoundAction, roundCommand, roundRefusal } from "./golf-round-actions.ts";
-import { feeLineIds } from "./golf-round-fees.ts";
+import { feeLines } from "./golf-round-fees.ts";
 
 export type GolfAction = PassportAction | BagTagAction | LockerKeyAction | RoundAction;
 
@@ -189,7 +189,8 @@ const passportOrderOf = (orders: readonly TillOrder[], orderId: string | null): 
 // -----
 const voidRoundLines = (view: TillView, orderId: string): TillView => {
   const cancelled = view.orders.find((order) => order.id === orderId);
-  const fees = new Set(cancelled === undefined ? [] : passportOf(cancelled)?.roundLineIds);
+  const roundLines = cancelled === undefined ? [] : (passportOf(cancelled)?.roundLines ?? []);
+  const fees = new Set(roundLines.map((line) => line.lineId));
   const orders = view.orders.map((order) => {
     const unpaid = !order.closed && order.paid === 0;
     const voids = (line: TillLine) =>
@@ -244,7 +245,7 @@ const joinRoundLines: NonNullable<TerminalModule["lines"]>["added"] = (copy, vie
   const passport = round === null ? null : passportOf(round);
   if (round === null || passport === null) return view;
   const joined = onPart(view, round.id, () => ({
-    roundLineIds: [...passport.roundLineIds, ...feeLineIds(copy, lines)],
+    roundLines: [...passport.roundLines, ...feeLines(copy, lines)],
   }));
   return passport.state === "cancelled" ? voidRoundLines(joined, round.id) : joined;
 };

@@ -102,6 +102,13 @@ describe("the fee lines of a round", () => {
     expect(golf?.passports.find((each) => each.orderId === id)?.roundLines).toEqual(expected);
     expect(golf?.feeSkuIds).toContain(green.skuId);
     expect(golf?.feeSkuIds).not.toContain(lostKey.skuId);
+    expect(golf?.feeSkus).toEqual(
+      expect.arrayContaining([
+        { skuId: green.skuId, chargeType: "green" },
+        { skuId: caddie.skuId, chargeType: "caddie" },
+      ]),
+    );
+    expect(golf?.feeSkus.map((fee) => fee.skuId)).not.toContain(lostKey.skuId);
     // -----
     // A SKU marked again later does not change what an earlier line was sold as.
     // -----

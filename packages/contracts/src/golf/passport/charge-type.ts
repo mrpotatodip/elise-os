@@ -16,3 +16,6 @@ export type SkuChargeType = z.infer<typeof SkuChargeTypeSchema>;
 
 export const RoundLineSchema = z.object({ lineId: z.uuid(), chargeType: RoundFeeTypeSchema });
 export type RoundLine = z.infer<typeof RoundLineSchema>;
+
+export const FeeSkuSchema = z.object({ skuId: z.uuid(), chargeType: RoundFeeTypeSchema });
+export type FeeSku = z.infer<typeof FeeSkuSchema>;

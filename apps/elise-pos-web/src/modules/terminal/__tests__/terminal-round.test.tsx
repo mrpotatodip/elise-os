@@ -43,7 +43,7 @@ const offline = async (permissions = ["round.mark"], feeSkuIds: string[] = []) =
   const api = fakeApi();
   api.ana.permissions.push(...permissions);
   const caddies = [{ id: CADDIE, name: "Cai Santos", number: "12", status: "active" as const }];
-  const golf = { passports: [], caddies, closedOrders: [], lostKeySkuId: null, feeSkuIds };
+  const golf = { passports: [], caddies, closedOrders: [], lostKeySkuId: null, feeSkuIds, feeSkus: [] };
   api.data.copy = { ...api.data.copy, golf };
   render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
   await type("Pairing code", PAIRING_CODE);

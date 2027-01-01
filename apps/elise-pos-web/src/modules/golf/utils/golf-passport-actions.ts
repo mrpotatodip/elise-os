@@ -2,6 +2,8 @@ import type { Holes, LockerKey, RoundRating, RoundState, SyncCommand, TerminalCo
 import { businessDateOf, parseInstant, parseLocalTime, parseTimeZone } from "@repo/core";
 import { isRoundOver, nextPassportCount, passportNumber, type PassportCount } from "@repo/golf";
 
+import type { TillRoundLine } from "./golf-round-fees.ts";
+
 export type PassportDetails = {
   readonly playerId: string;
   readonly paperSerial: string;
@@ -29,7 +31,7 @@ export type TillPassport = {
   readonly holesPlayed: number | null;
   readonly rating: RoundRating | null;
   readonly lockerKey: LockerKey | null;
-  readonly roundLineIds: readonly string[];
+  readonly roundLines: readonly TillRoundLine[];
 };
 
 export const NO_PASSPORTS: PassportCount = { date: "", count: 0 };
@@ -39,8 +41,8 @@ export const passportIn = (copy: TerminalCopy, orderId: string): TillPassport | 
   if (passport === undefined) return null;
   const { number, paperSerial, round, lockerKey } = passport;
   const { caddieId, state, holes, holesPlayed, rating } = round;
-  const roundLineIds = passport.roundLines.map((line) => line.lineId);
-  return { number, paperSerial, caddieId, state, holes, holesPlayed, rating, lockerKey, roundLineIds };
+  const { roundLines } = passport;
+  return { number, paperSerial, caddieId, state, holes, holesPlayed, rating, lockerKey, roundLines };
 };
 
 // -----
@@ -64,7 +66,7 @@ export const queuedPassport = ({ body }: Extract<SyncCommand, { type: "golf.open
   holesPlayed: null,
   rating: null,
   lockerKey: null,
-  roundLineIds: [],
+  roundLines: [],
 });
 
 export const bagTagCommand = (who: string, { orderId, bagTag }: BagTagAction) => ({

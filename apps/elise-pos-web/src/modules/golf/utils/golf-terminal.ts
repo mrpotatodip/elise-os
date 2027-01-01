@@ -18,7 +18,7 @@ import {
   type TillView,
 } from "#/modules/shared";
 
-import { type BagDropAction, bagDropCommand, type GolfRegisterPart, heldBags } from "./golf-bag-actions.ts";
+import { type BagDropAction, bagDropCommand, heldBags, registerBags } from "./golf-bag-actions.ts";
 import {
   type LockerKeyAction,
   type LockerKeyCommand,
@@ -92,6 +92,11 @@ const openPassport = (context: DraftContext, action: Extract<PassportAction, { t
   const passports = view.orders.flatMap((order) => passportOf(order) ?? []);
   const holder = serialHolder(passports, action.paperSerial);
   if (holder !== null) throw new TillRefusal(`Passport ${holder.number} already has this paper serial`);
+  if (action.bagDropId !== null) {
+    const drop = registerBags(view.parts).find((bag) => bag.id === action.bagDropId);
+    if (drop?.passportOrderId !== null) throw new TillRefusal("That bag is not waiting for a passport");
+    context.externalId(drop.bagTag, action.orderId);
+  }
   const next = nextPassport(copy, PassportCountSchema.parse(kept), terminalCode, at);
   const { type: _type, orderId, ...details } = action;
   const body = { ...details, id: orderId, number: orderNumber, passportNumber: next.number };
@@ -162,17 +167,13 @@ const markRound = (context: DraftContext, action: RoundAction) => {
   return drafted(roundCommand(whoOf(context, order, passport), action));
 };
 
-const bagsOf = ({ parts }: TillView) =>
-  // SAFETY: only golf writes the register's part under its name, always a `GolfRegisterPart`.
-  (parts["golf"] as GolfRegisterPart | undefined)?.bags ?? [];
-
 // -----
 // A tag is taken while another bag has it, or an open order or a passport whose
 // round has not ended.
 // -----
 const dropBag = (context: DraftContext, action: BagDropAction) => {
   const wanted = action.bagTag.toLowerCase();
-  if (bagsOf(context.view).some((bag) => bag.bagTag.toLowerCase() === wanted)) {
+  if (registerBags(context.view.parts).some((bag) => bag.bagTag.toLowerCase() === wanted)) {
     throw new TillRefusal("Another bag has this tag");
   }
   const holder = context.view.orders.find((order) => {
@@ -255,14 +256,18 @@ const apply = ({ copy, sell }: ApplyContext, view: TillView, command: QueuedComm
   if (!isGolfCommand(command)) return view;
   switch (command.type) {
     case "golf.drop_bag": {
-      const golf = { bags: [...bagsOf(view), { ...command.body, takenBy: command.staffId, takenAt: command.at }] };
+      const drop = { ...command.body, takenBy: command.staffId, takenAt: command.at, passportOrderId: null };
+      const golf = { bags: [...registerBags(view.parts), drop] };
       return { ...view, parts: { ...view.parts, golf } };
     }
     case "golf.open_passport": {
-      const { id, number, playerId: customerId } = command.body;
+      const { id, number, playerId: customerId, bagDropId } = command.body;
+      const bags = registerBags(view.parts);
+      const externalId = bags.find((bag) => bag.id === bagDropId)?.bagTag ?? null;
       const parts = { golf: { passport: queuedPassport(command), heldKey: null } };
-      const opened = { ...newOrder(id, number, counterChannel(copy)), customerId, externalId: null, parts };
-      return { ...view, orders: [...view.orders, opened] };
+      const opened = { ...newOrder(id, number, counterChannel(copy)), customerId, externalId, parts };
+      const golf = { bags: bags.map((bag) => (bag.id === bagDropId ? { ...bag, passportOrderId: id } : bag)) };
+      return { ...view, orders: [...view.orders, opened], parts: { ...view.parts, golf } };
     }
     case "golf.lend_locker_key":
     case "golf.return_locker_key":

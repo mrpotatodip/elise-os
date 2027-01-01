@@ -246,6 +246,13 @@
       "when": 1798807135709,
       "tag": "0034_golf_bag_drops",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798808958946,
+      "tag": "0035_golf_bag_drop_passport",
+      "breakpoints": true
     }
   ]
 }

@@ -80,6 +80,7 @@ describe("opening a passport at the register", () => {
     await press("18 holes");
     await type("Cart number", "7");
     await type("Tee time", "06:30");
+    await press("No bag");
     await press("Open passport");
     expect(await passportShown("FD1-00001")).toContain("Passport270115-FD1-001Paper serialA-0001");
     await toOrder();
@@ -99,11 +100,13 @@ describe("opening a passport at the register", () => {
     await press("New passport");
     await addPlayer("Sam Reyes");
     await type("Paper serial", "a-0001");
+    await press("No bag");
     await press("Open passport");
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Passport 270115-FD1-001 already has this paper serial",
     );
     await type("Paper serial", "A-0002");
+    await press("No bag");
     await press("Open passport");
     expect(await passportShown("FD1-00002")).toContain("Passport270115-FD1-002");
 
@@ -129,6 +132,7 @@ describe("opening a passport at the register", () => {
     fireEvent.keyDown(offered[0] ?? document.body, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
     await choose("Caddie", "12 · Cai Santos");
+    await press("No bag");
     await press("Open passport");
     expect(await passportShown("FD1-00001")).toContain("Passport270115-FD1-001");
     await waitFor(() => expect(chosenIn("Caddie")).toBe("12 · Cai Santos"));
@@ -170,6 +174,7 @@ describe("opening a passport at the register", () => {
       "Juan Cruz M-10",
     );
     await type("Paper serial", "A-0001");
+    await press("No bag");
     await press("Open passport");
     expect(await passportShown("FD1-00001")).toContain("270115-FD1-001");
     connection(api.network, false);

@@ -59,7 +59,7 @@ const desk = async (business: Business) => {
     const playerId = till.id();
     const number = `${till.terminal.code}-${String(count).padStart(5, "0")}`;
     const passportNumber = `270115-${till.terminal.code}-${String(count).padStart(3, "0")}`;
-    const body = { id, number, playerId, passportNumber, paperSerial: `S-${serials}`, ...over };
+    const body = { id, number, playerId, passportNumber, paperSerial: `S-${serials}`, bagDropId: null, ...over };
     const commands = [
       till.command("customer.add", { body: { partyId: playerId, name: "Pat Player" } }),
       till.command("golf.open_passport", { body }),

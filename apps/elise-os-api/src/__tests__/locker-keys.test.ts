@@ -54,6 +54,7 @@ const checkedIn = async (business: Business, paperSerial: string) => {
     playerId,
     passportNumber: `270115-${till.terminal.code}-001`,
     paperSerial,
+    bagDropId: null,
   };
   const setUp = [
     till.openShift(shiftId),

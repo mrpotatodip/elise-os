@@ -59,6 +59,7 @@ const desk = async (business: Business) => {
       passportNumber: `270115-${till.terminal.code}-${tail}`,
       paperSerial: `${till.terminal.code}-${tail}`,
       caddieId,
+      bagDropId: null,
     };
   };
   const open = (body: ReturnType<typeof passport>) => till.command("golf.open_passport", { body });

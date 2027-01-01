@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 
 import type { Id } from "@repo/core";
 
@@ -29,6 +29,26 @@ export async function findBagDrop(tx: Tx, tenantId: Id<"Tenant">, id: string) {
 }
 
 // -----
+// Gives a waiting bag to a passport, or answers false when another passport has
+// it. The same passport may take it again, as a resent request does.
+// -----
+export async function takeBagDrop(tx: Tx, tenantId: Id<"Tenant">, id: string, orderId: string): Promise<boolean> {
+  const taken = await tx
+    .update(golfBagDrops)
+    .set({ passportOrderId: orderId })
+    .where(
+      and(
+        eq(golfBagDrops.tenantId, tenantId),
+        eq(golfBagDrops.id, id),
+        isNull(golfBagDrops.releasedAt),
+        or(isNull(golfBagDrops.passportOrderId), eq(golfBagDrops.passportOrderId, orderId)),
+      ),
+    )
+    .returning({ id: golfBagDrops.id });
+  return taken.length > 0;
+}
+
+// -----
 // The bags of a store that are not released, the longest waiting first.
 // -----
 export function listHeldBagDrops(tx: Tx, tenantId: Id<"Tenant">, storeId: string) {
@@ -39,6 +59,7 @@ export function listHeldBagDrops(tx: Tx, tenantId: Id<"Tenant">, storeId: string
       clubs: golfBagDrops.clubs,
       takenBy: golfBagDrops.takenBy,
       takenAt: golfBagDrops.takenAt,
+      passportOrderId: golfBagDrops.passportOrderId,
     })
     .from(golfBagDrops)
     .where(and(eq(golfBagDrops.tenantId, tenantId), eq(golfBagDrops.storeId, storeId), isNull(golfBagDrops.releasedAt)))

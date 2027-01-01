@@ -53,6 +53,7 @@ describe("a fee added twice at the register", () => {
     await press("Add customer");
     await waitFor(() => expect(screen.queryByLabelText("Customer name")).toBeNull());
     await type("Paper serial", "A-0001");
+    await press("No bag");
     await press("Open passport");
     await toOrder();
     await press(/^Ball /u);

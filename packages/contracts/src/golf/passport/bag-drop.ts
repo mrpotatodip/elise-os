@@ -16,6 +16,10 @@ export const BagDropSchema = z.object({
   clubs: z.int(),
   takenBy: z.uuid(),
   takenAt: z.iso.datetime({ offset: true }),
+  // -----
+  // The order of the passport that took the bag, or null while it waits.
+  // -----
+  passportOrderId: z.uuid().nullable().default(null),
 });
 
 export type DropBagBody = z.infer<typeof DropBagBodySchema>;

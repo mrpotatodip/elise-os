@@ -63,6 +63,7 @@ const checkedIn = async () => {
   const api = fakeApi();
   await fillingIn(api, IDS.ball);
   await type("Paper serial", "A-0001");
+  await press("No bag");
   await press("Open passport");
   await toOrder();
   await press(/^Ball/u);
@@ -84,6 +85,7 @@ const paidWithKeyOut = async () => {
   api.ana.permissions.push("round.mark");
   await fillingIn(api, null);
   await type("Paper serial", "A-0001");
+  await press("No bag");
   await press("Open passport");
   await toOrder();
   await press(/^Ball/u);
@@ -105,6 +107,7 @@ describe("a locker key at the register", () => {
     api.ana.permissions.push("round.mark");
     await fillingIn(api, null);
     await type("Paper serial", "A-0001");
+    await press("No bag");
     await press("Open passport");
     await screen.findByRole("button", { name: "Save cart number" });
     await type("Cart number", "7");
@@ -176,12 +179,12 @@ describe("a locker key at the register", () => {
     await waitFor(() => expect(screen.getByText(/^Total /u).textContent).toBe("Total 501.00"));
   });
 
-  it("is typed on the new passport form with a bag tag, and both are sent after the passport opens, offline", async () => {
+  it("is typed on the new passport form and lent after the passport opens, offline", async () => {
     const api = fakeApi();
     await fillingIn(api, null);
-    await type("Bag tag", "BT-12");
     await type("Locker key", " 12 ");
     await type("Paper serial", "A-0001");
+    await press("No bag");
     await press("Open passport");
     await screen.findByText("Key 12 is out");
     await screen.findByRole("button", { name: "Key returned" });
@@ -190,7 +193,6 @@ describe("a locker key at the register", () => {
     await waitFor(() => expect(sentTypes(api)).toContain("golf.lend_locker_key"));
     const types = sentTypes(api);
     expect(types.indexOf("golf.open_passport")).toBeLessThan(types.indexOf("golf.lend_locker_key"));
-    expect(types).toContain("golf.set_bag_tag");
     const [lent] = api.received.filter((command) => command.type === "golf.lend_locker_key");
     expect(lent?.body).toMatchObject({ keyNumber: "12" });
   });

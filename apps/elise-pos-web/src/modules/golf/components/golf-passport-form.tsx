@@ -6,12 +6,14 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { SearchInput } from "#/components/ui/search-input";
 
-import { passportFormSchema, type PassportForm } from "../schemas/golf-passport-form.ts";
+import { PassportFormSchema, type PassportForm } from "../schemas/golf-passport-form.ts";
 import type { PassportDetails } from "../utils/golf-passport-actions.ts";
 import { GolfCaddieSelect, type GolfCaddieSelectProps } from "./golf-caddie-select.tsx";
 import { GolfGroup } from "./golf-group.tsx";
 
-export type HandedOver = { readonly bagTag: string; readonly keyNumber: string };
+export type HandedOver = { readonly keyNumber: string };
+
+const NO_BAG = "none";
 
 export type GolfPassportFormProps = {
   readonly customers: TerminalCopy["customers"];
@@ -20,9 +22,9 @@ export type GolfPassportFormProps = {
   readonly pending: boolean;
   readonly problem: ReactNode;
   // -----
-  // Who already has a bag tag, or null when it is free.
+  // The dropped bags no passport has yet.
   // -----
-  readonly tagHeld: (bagTag: string) => string | null;
+  readonly bags: NonNullable<TerminalCopy["golf"]>["bags"];
   readonly newPlayer: (onAdded: (partyId: string) => void) => ReactNode;
   readonly onEdit: () => void;
   readonly onOpen: (details: PassportDetails, handed: HandedOver) => void;
@@ -31,7 +33,7 @@ export type GolfPassportFormProps = {
 
 const EMPTY: PassportForm = {
   playerId: "",
-  bagTag: "",
+  bag: "",
   keyNumber: "",
   paperSerial: "",
   holes: "",
@@ -41,7 +43,6 @@ const EMPTY: PassportForm = {
 };
 
 const TEXT_FIELDS = [
-  { name: "bagTag", label: "Bag tag", type: "text" },
   { name: "keyNumber", label: "Locker key", type: "text" },
   { name: "paperSerial", label: "Paper serial", type: "text" },
   { name: "cartNumber", label: "Cart number", type: "text" },
@@ -59,23 +60,26 @@ const minutesOf = (time: string) => {
   return time === "" ? null : (hours ?? 0) * 60 + (minutes ?? 0);
 };
 
-const detailsOf = ({ playerId, paperSerial, holes, cartNumber, teeTime, caddieId }: PassportForm): PassportDetails => ({
-  playerId,
-  caddieId: caddieId || null,
-  paperSerial: paperSerial.trim(),
-  holes: holes === "" ? null : HolesSchema.parse(Number(holes)),
-  cartNumber: cartNumber.trim() || null,
-  teeTime: minutesOf(teeTime),
-});
+const detailsOf = (form: PassportForm): PassportDetails => {
+  const { playerId, bag, paperSerial, holes, cartNumber, teeTime, caddieId } = form;
+  return {
+    playerId,
+    bagDropId: bag === NO_BAG ? null : bag,
+    caddieId: caddieId || null,
+    paperSerial: paperSerial.trim(),
+    holes: holes === "" ? null : HolesSchema.parse(Number(holes)),
+    cartNumber: cartNumber.trim() || null,
+    teeTime: minutesOf(teeTime),
+  };
+};
 
 export function GolfPassportForm(props: GolfPassportFormProps) {
-  const { customers, caddies, members, pending, problem, tagHeld, newPlayer, onEdit, onOpen, onClose } = props;
+  const { customers, caddies, members, bags, pending, problem, newPlayer, onEdit, onOpen, onClose } = props;
   const [search, setSearch] = useState("");
   const form = useForm({
     defaultValues: EMPTY,
-    validators: { onSubmit: passportFormSchema(tagHeld) },
-    onSubmit: ({ value }) =>
-      onOpen(detailsOf(value), { bagTag: value.bagTag.trim(), keyNumber: value.keyNumber.trim() }),
+    validators: { onSubmit: PassportFormSchema },
+    onSubmit: ({ value }) => onOpen(detailsOf(value), { keyNumber: value.keyNumber.trim() }),
   });
   const wanted = search.trim().toLowerCase();
   const people = customers.filter((customer) => customer.kind === "person");
@@ -176,7 +180,7 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
         </div>
         <GolfGroup
           title="Details"
-          description="Enter the paper serial, the number printed on their paper passport. The rest can be left empty."
+          description="Choose their dropped bag, or No bag. Enter the paper serial, the number printed on their paper passport. The rest can be left empty."
         >
           <form
             noValidate
@@ -186,6 +190,44 @@ export function GolfPassportForm(props: GolfPassportFormProps) {
               void form.handleSubmit();
             }}
           >
+            <form.Field name="bag">
+              {(field) => {
+                const message = field.state.meta.errors[0]?.message;
+                const choices = [
+                  { value: NO_BAG, label: "No bag" },
+                  ...bags.map(({ id, bagTag }) => ({ value: id, label: `Tag ${bagTag}` })),
+                ];
+                return (
+                  <fieldset className="space-y-1">
+                    <legend className="text-sm font-medium">Bag</legend>
+                    <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto p-1">
+                      {choices.map(({ value, label }) => {
+                        const chosen = field.state.value === value;
+                        return (
+                          <Button
+                            key={value}
+                            variant={chosen ? "default" : "outline"}
+                            className="break-all whitespace-normal"
+                            aria-pressed={chosen}
+                            onClick={() => {
+                              onEdit();
+                              field.handleChange(value);
+                            }}
+                          >
+                            {label}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                    {message === undefined ? null : (
+                      <p role="alert" className="text-sm text-status-danger">
+                        {message}
+                      </p>
+                    )}
+                  </fieldset>
+                );
+              }}
+            </form.Field>
             <div className="grid grid-cols-2 gap-4">
               {TEXT_FIELDS.map(({ name, label, type }) => (
                 <form.Field key={name} name={name}>

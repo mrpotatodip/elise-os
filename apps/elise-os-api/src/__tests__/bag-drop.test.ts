@@ -55,7 +55,14 @@ describe("a bag drop", () => {
     const playerId = till.id();
     const orderId = till.id();
     const passportNumber = `270115-${till.terminal.code}-001`;
-    const body = { id: orderId, number: `${till.terminal.code}-00001`, playerId, passportNumber, paperSerial: "A-1" };
+    const body = {
+      id: orderId,
+      number: `${till.terminal.code}-00001`,
+      playerId,
+      passportNumber,
+      paperSerial: "A-1",
+      bagDropId: null,
+    };
     const player = till.command("customer.add", { body: { partyId: playerId, name: "Pat" } });
     const open = till.command("golf.open_passport", { body });
     const tagged = till.command("golf.set_bag_tag", { orderId, body: { bagTag: "C-9" } });

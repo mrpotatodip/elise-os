@@ -1,5 +1,7 @@
 import { Effect } from "effect";
 import {
+  findBagDrop,
+  findBagTagHolder,
   findLostKeySku,
   findOrderCustomer,
   findPassport,
@@ -12,8 +14,10 @@ import {
   listLockerKeys,
   listRoundLines,
   listSkuChargeTypes,
+  setExternalId,
   setRoundCaddie,
   sumChargesByOrder,
+  takeBagDrop,
 } from "@repo/db";
 import { isPassportNumberOf, mayChooseCaddie, PASSPORT_ORDER_TYPE } from "@repo/golf";
 import { HolesSchema, RoundFeeTypeSchema } from "@repo/contracts";
@@ -76,6 +80,36 @@ export const getPassportSvc = (
 
 const idTaken = () => new Refused({ status: 409, code: "ORDER_ID_TAKEN", message: "An order has this ID" });
 
+const bagRefused = (code: string, message: string) => new Refused({ status: 409, code, message });
+
+// -----
+// A passport says which bag drop it takes, or that the player has no bag.
+// -----
+const requireBag = (tx: Tx, terminal: TerminalRef, bagDropId: string | null | undefined) =>
+  Effect.gen(function* () {
+    if (bagDropId === undefined) return yield* bagRefused("BAG_REQUIRED", "Choose a bag, or no bag");
+    if (bagDropId === null) return null;
+    const drop = yield* dbQuery(() => findBagDrop(tx, terminal.tenantId, bagDropId));
+    return drop === null || drop.storeId !== terminal.storeId ? yield* new NotFound() : drop;
+  });
+
+// -----
+// The passport takes the drop's tag as its order's external ID, held while the
+// round is not over (ADR 0031, 0046).
+// -----
+const takeBag = (tx: Tx, terminal: TerminalRef, orderId: string, drop: { id: string; bagTag: string }) =>
+  Effect.gen(function* () {
+    const { tenantId } = terminal;
+    const taken = yield* writeQuery(() => takeBagDrop(tx, tenantId, drop.id, orderId));
+    if (!taken) return yield* bagRefused("BAG_DROP_TAKEN", "Another passport has this bag");
+    const holder = yield* dbQuery(() => findBagTagHolder(tx, tenantId, drop.bagTag, orderId));
+    if (holder !== null)
+      return yield* bagRefused("BAG_TAG_TAKEN", `Passport ${holder.number} already has this bag tag`);
+    const { state } = (yield* getPassportSvc(tx, terminal, orderId)).round;
+    const held = state === "checked_in" || state === "started";
+    yield* writeQuery(() => setExternalId(tx, tenantId, orderId, drop.bagTag, held));
+  });
+
 // -----
 // The order and its golf record are written in the caller's one transaction, so
 // neither exists without the other (ADR 0024). An order that is open already is
@@ -99,13 +133,16 @@ export const openPassportSvc = (
     const player = yield* dbQuery(() => findOrderCustomer(tx, tenantId, playerId));
     if (player === null) return yield* new NotFound();
     if (caddieId !== null) yield* requireActiveCaddie(tx, tenantId, caddieId);
+    const bag = yield* requireBag(tx, terminal, body.bagDropId);
     const order = { id, number, customerId: playerId, orderGroupId: null, externalId: null };
     yield* openOrderSvc(deps, tx, terminal, staff, { ...order, orderType: PASSPORT_ORDER_TYPE });
     const passport = { orderId: id, number: passportNumber, paperSerial };
     yield* writeQuery(() => insertPassport(tx, tenantId, passport, { holes, cartNumber, teeTime, caddieId }));
     const opened = yield* getPassportSvc(tx, terminal, id);
     const same = opened.number === passportNumber && opened.paperSerial === paperSerial && opened.playerId === playerId;
-    return same ? opened : yield* idTaken();
+    if (!same) return yield* idTaken();
+    if (bag !== null) yield* takeBag(tx, terminal, id, bag);
+    return opened;
   });
 
 export const setCaddieSvc = (

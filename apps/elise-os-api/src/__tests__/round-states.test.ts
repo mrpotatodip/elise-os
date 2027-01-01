@@ -44,7 +44,7 @@ const desk = async (business: Business) => {
     const number = `${till.terminal.code}-${String(count).padStart(5, "0")}`;
     const passportNumber = `270115-${till.terminal.code}-${String(count).padStart(3, "0")}`;
     const paperSerial = `${till.terminal.code}-${count}`;
-    const body = { id, number, playerId, passportNumber, paperSerial, caddieId: caddie };
+    const body = { id, number, playerId, passportNumber, paperSerial, caddieId: caddie, bagDropId: null };
     const command = till.command("golf.open_passport", { body });
     expect(await till.sync(command)).toEqual([sent(command)]);
     return id;

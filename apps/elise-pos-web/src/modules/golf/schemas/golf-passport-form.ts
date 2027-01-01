@@ -7,7 +7,10 @@ import { KeyNumberSchema } from "./golf-locker-key-form.ts";
 // -----
 export const PassportFormSchema = z.object({
   playerId: z.string().min(1, "Choose a player"),
-  bagTag: z.string().trim().max(64, "At most 64 characters"),
+  // -----
+  // A dropped bag's id, or "none" for no bag.
+  // -----
+  bag: z.string().min(1, "Choose a bag, or No bag"),
   keyNumber: KeyNumberSchema,
   paperSerial: z.string().trim().min(1, "Type the paper's serial").max(32, "At most 32 characters"),
   holes: z.string(),
@@ -17,16 +20,6 @@ export const PassportFormSchema = z.object({
 });
 
 export type PassportForm = z.infer<typeof PassportFormSchema>;
-
-// -----
-// A bag tag another order holds is refused before the passport is opened:
-// `tagHeld` says who has it.
-// -----
-export const passportFormSchema = (tagHeld: (bagTag: string) => string | null) =>
-  PassportFormSchema.superRefine(({ bagTag }, context) => {
-    const held = tagHeld(bagTag.trim());
-    if (held !== null) context.addIssue({ code: "custom", path: ["bagTag"], message: held });
-  });
 
 const HOLES_PLAYED = "Type the holes played, 1 to 35";
 

@@ -9,7 +9,7 @@ import { SearchInput } from "#/components/ui/search-input";
 import type { ScreenProps } from "#/modules/shared";
 
 import { BagDropFormSchema } from "../schemas/golf-bag-drop-form.ts";
-import type { BagDropAction, GolfRegisterPart } from "../utils/golf-bag-actions.ts";
+import { type BagDropAction, registerBags } from "../utils/golf-bag-actions.ts";
 
 const FIELDS = [
   { name: "bagTag", label: "Bag tag", inputMode: "text" },
@@ -23,8 +23,7 @@ const FIELDS = [
 export function GolfBagDrop({ copy, parts, queue }: Pick<ScreenProps, "copy" | "parts" | "queue">) {
   const [search, setSearch] = useState("");
   const id = useId();
-  // SAFETY: only golf writes the register's part under its name, always a `GolfRegisterPart`.
-  const bags = (parts["golf"] as GolfRegisterPart | undefined)?.bags ?? [];
+  const bags = registerBags(parts);
   const form = useForm({
     defaultValues: { bagTag: "", clubs: "" },
     validators: { onSubmit: BagDropFormSchema },
@@ -60,6 +59,7 @@ export function GolfBagDrop({ copy, parts, queue }: Pick<ScreenProps, "copy" | "
                     `${bag.clubs} ${bag.clubs === 1 ? "club" : "clubs"}`,
                     takenBy(bag.takenBy),
                     time.format(new Date(bag.takenAt)),
+                    ...(bag.passportOrderId === null ? [] : ["With a passport"]),
                   ].join(" · ")}
                 </span>
               </li>

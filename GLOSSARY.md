@@ -75,6 +75,10 @@ The secret a paired terminal keeps, which names it and so its tenant and store.
 One staff member's signed-in time at one terminal.
 _Avoid_: login
 
+**Idle time**:
+The 5 minutes with no touch or key press after which a signed-in terminal asks for the staff PIN again. A terminal past it is idle.
+_Avoid_: lock, screen lock (a lock is what five wrong staff PIN tries make), timeout
+
 **Terminal copy**:
 What a paired terminal downloads of its store so it can sell with no connection.
 _Avoid_: snapshot, cache

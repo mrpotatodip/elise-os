@@ -1,6 +1,6 @@
 import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
 import { Users } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 
 import { Alert } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
@@ -9,24 +9,25 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { cn } from "#/lib/cn";
 
 import { useTerminalStaff } from "../hooks/use-terminal.ts";
-import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
 import { useSuspenseTerminalTill } from "../hooks/use-terminal-till.ts";
 import { initialsOf } from "../utils/terminal-initials.ts";
-import { codeOf, isUnreachable, signInProblem } from "../utils/terminal-problems.ts";
+import { codeOf, isUnreachable } from "../utils/terminal-problems.ts";
 import { TerminalColumn } from "./terminal-column.tsx";
-import { TerminalLocked } from "./terminal-locked.tsx";
-import { TerminalNewPin } from "./terminal-new-pin.tsx";
-import { TerminalPinPad } from "./terminal-pin-pad.tsx";
+import { TerminalStaffPin } from "./terminal-staff-pin.tsx";
 import { TerminalUnpair } from "./terminal-unpair.tsx";
 import { TerminalUnpaired } from "./terminal-unpaired.tsx";
 
 export type TerminalSignInProps = {
   readonly pairing: PairedTerminal;
   readonly unsent: number;
+  // -----
+  // Who a sync just signed out, by name.
+  // -----
+  readonly removed: string | null;
   readonly onSignedIn: (staff: TerminalStaffListItem) => void;
 };
 
-export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInProps) {
+export function TerminalSignIn({ pairing, unsent, removed, onSignedIn }: TerminalSignInProps) {
   const staff = useTerminalStaff(pairing);
   // -----
   // With no connection, or no API, the names come from the terminal copy.
@@ -35,19 +36,22 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
   const fromCopy = staff.error !== null && isUnreachable(staff.error) && held.length > 0;
   const members: readonly TerminalStaffListItem[] = fromCopy ? held : (staff.data ?? []);
   const [chosen, setChosen] = useState<TerminalStaffListItem | null>(null);
-  const { signIn } = useTerminalActions();
-  const leave = () => {
-    signIn.reset();
-    setChosen(null);
-  };
 
-  const revoked = [staff.error, signIn.error].some((error) => error !== null && codeOf(error) === "UNAUTHORIZED");
-  if (revoked) return <TerminalUnpaired unsent={unsent} />;
+  // -----
+  // A revoke that a PIN try finds out is marked on the device, and the screen
+  // above shows it.
+  // -----
+  if (staff.error !== null && codeOf(staff.error) === "UNAUTHORIZED") return <TerminalUnpaired unsent={unsent} />;
 
   if (chosen === null) {
     return (
       <TerminalColumn className="flex flex-1 flex-col gap-10">
         <div className="flex flex-1 flex-col justify-center gap-6">
+          {removed === null ? null : (
+            <Alert variant="warning" role="status">
+              {removed}, you were signed out because you can no longer sign in on this terminal. Ask a manager why.
+            </Alert>
+          )}
           <h1 className="text-3xl font-medium tracking-tight">Hi there, who’s signing in?</h1>
           {staff.isPending ? (
             <div role="status" className="flex flex-wrap justify-center gap-8">
@@ -112,40 +116,21 @@ export function TerminalSignIn({ pairing, unsent, onSignedIn }: TerminalSignInPr
   // -----
   // The way out sits at the foot of the screen, where unpairing is on the list of staff.
   // -----
-  const staged = (content: ReactNode) => (
+  return (
     <TerminalColumn className="flex flex-1 flex-col gap-10">
-      <div className="my-auto space-y-6">{content}</div>
-      <Button variant="ghost" size="compact" onClick={leave}>
+      <div className="my-auto space-y-6">
+        <TerminalStaffPin
+          key={chosen.id}
+          pairing={pairing}
+          staff={chosen}
+          title={`Hi, ${chosen.name}`}
+          question="What’s your staff PIN?"
+          onSignedIn={onSignedIn}
+        />
+      </div>
+      <Button variant="ghost" size="compact" onClick={() => setChosen(null)}>
         I’m someone else
       </Button>
     </TerminalColumn>
-  );
-
-  if (signIn.error !== null && codeOf(signIn.error) === "PIN_NOT_SET") {
-    return staged(<TerminalNewPin name={chosen.name} message={signIn.error.message} onDone={signIn.reset} />);
-  }
-
-  if (signIn.error !== null && codeOf(signIn.error) === "PIN_LOCKED") {
-    return staged(<TerminalLocked pairing={pairing} staff={chosen} onUnlocked={signIn.reset} />);
-  }
-
-  return staged(
-    <>
-      <div className="space-y-2">
-        <h1 className="text-3xl font-medium tracking-tight">Hi, {chosen.name}</h1>
-        <p className="text-muted-foreground">What’s your staff PIN?</p>
-      </div>
-      {signIn.error === null ? null : <Alert variant="destructive">{signInProblem(signIn.error, chosen.name)}</Alert>}
-      {signIn.error !== null && codeOf(signIn.error) === "WRONG_PIN" ? (
-        <p className="text-sm">Give it another try, or ask a manager to reset your PIN.</p>
-      ) : null}
-      <TerminalPinPad
-        pending={signIn.isPending}
-        onEdit={() => {
-          if (signIn.error !== null) signIn.reset();
-        }}
-        onSubmit={(pin) => signIn.mutate({ pairing, staffId: chosen.id, pin }, { onSuccess: onSignedIn })}
-      />
-    </>,
   );
 }

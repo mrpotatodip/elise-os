@@ -97,9 +97,6 @@ describe("an order changed in another tab", () => {
     const second = open(api, on);
     connection(api.network, false);
     const other = within(second.container);
-    fireEvent.click(await other.findByRole("button", { name: /Ana Reyes/u }));
-    for (const digit of "4821") fireEvent.click(other.getByRole("button", { name: digit }));
-    fireEvent.click(other.getByRole("button", { name: "Sign in" }));
     await other.findByRole("heading", { name: "Ana Reyes is signed in" });
     connection(api.network, true);
     fireEvent.click(await other.findByRole("button", { name: /FD1-00001 ·/u }));
@@ -191,7 +188,7 @@ describe("when the network returns", () => {
     const on = device();
     const { api, view } = await atTheTill(fakeApi(), on);
     const second = open(api, on);
-    await within(second.container).findByText("Ana Reyes");
+    await within(second.container).findByRole("heading", { name: "Ana Reyes is signed in" });
     connection(api.network, true);
     const firstTab = within(view.container);
     fireEvent.change(firstTab.getByLabelText("Opening float"), { target: { value: "0" } });
@@ -249,7 +246,6 @@ describe("a refused action", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Seen" })).toBeNull());
     view.unmount();
     open(api, on);
-    await signIn();
     await screen.findByRole("heading", { name: "Ana Reyes is signed in" });
     await waitFor(() => expect(actions()).toEqual(["Open shift · refused: a shift was already open"]));
     expect(screen.queryByRole("button", { name: "Seen" })).toBeNull();
@@ -356,7 +352,7 @@ describe("order numbers", () => {
     view.unmount();
 
     open(api, on);
-    await signIn();
+    await screen.findByRole("heading", { name: "Ana Reyes is signed in" });
     connection(api.network, true);
     await press("New order");
     expect(await screen.findByRole("heading", { name: "Order FD1-00002" })).toBeTruthy();

@@ -1,34 +1,42 @@
-import type { PairedTerminal, TerminalStaffListItem } from "@repo/contracts";
-import { useState } from "react";
+import type { PairedTerminal } from "@repo/contracts";
 
 import { useTerminalActions } from "../hooks/use-terminal-actions.ts";
+import { useTerminalSignedIn } from "../hooks/use-terminal-signed-in.ts";
 import { useSuspenseTerminalTill, useTerminalSync } from "../hooks/use-terminal-till.ts";
 import { TerminalActions } from "./terminal-actions.tsx";
 import { TerminalHeader } from "./terminal-header.tsx";
+import { TerminalSession } from "./terminal-session.tsx";
 import { TerminalSignIn } from "./terminal-sign-in.tsx";
-import { TerminalSignedIn } from "./terminal-signed-in.tsx";
 import { TerminalUnpaired } from "./terminal-unpaired.tsx";
 
 export type TerminalPairedProps = { readonly pairing: PairedTerminal };
 
 export function TerminalPaired({ pairing }: TerminalPairedProps) {
-  const [staff, setStaff] = useState<TerminalStaffListItem | null>(null);
   const sync = useTerminalSync(pairing);
   const { markSeen } = useTerminalActions();
   const till = useSuspenseTerminalTill();
+  const { signedIn, removed, signIn, enteredPin, signOut } = useTerminalSignedIn(
+    pairing,
+    till.copy,
+    sync.dataUpdatedAt,
+  );
   const queue = till.queue;
   const unsent = queue.filter((entry) => entry.status === "waiting").length;
   const revoked = till.revoked === true;
   const offline = sync.error !== null;
 
-  if (staff !== null && !revoked) {
+  if (signedIn !== null && !revoked) {
+    const { staff, activeAt } = signedIn;
     return (
-      <TerminalSignedIn
+      <TerminalSession
+        key={staff.id}
         pairing={pairing}
         staff={staff}
+        activeAt={activeAt}
+        onReturn={() => enteredPin(staff)}
         offline={offline}
         onSeen={markSeen.mutate}
-        onSignOut={() => setStaff(null)}
+        onSignOut={signOut}
       />
     );
   }
@@ -40,7 +48,7 @@ export function TerminalPaired({ pairing }: TerminalPairedProps) {
         {revoked ? (
           <TerminalUnpaired unsent={unsent} />
         ) : (
-          <TerminalSignIn pairing={pairing} unsent={unsent} onSignedIn={setStaff} />
+          <TerminalSignIn pairing={pairing} unsent={unsent} removed={removed} onSignedIn={signIn} />
         )}
       </div>
       {queue.length === 0 ? null : (

@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 
 import { TerminalMain, TerminalUnreadable } from "#/modules/terminal";
 
+import { IDLE_TIME } from "../src/modules/terminal/utils/terminal-idle.ts";
 import { writeDeviceRecord } from "../src/modules/terminal/__tests__/device-records.ts";
 import { fakeApi, PAIRED } from "../src/modules/terminal/__tests__/fake-api.ts";
 import { fakeLocks } from "../src/modules/terminal/__tests__/fake-locks.ts";
@@ -20,6 +21,16 @@ type Screen = {
   readonly title: string;
   readonly prepare: (api: Api, databases: IDBFactory) => Promise<void> | void;
   readonly presses?: readonly string[];
+  readonly after?: () => void;
+};
+
+// -----
+// A tablet that slept past the idle time, as its clock and the wake event tell it.
+// -----
+const sleep = () => {
+  const now = Date.now;
+  Date.now = () => now() + IDLE_TIME;
+  document.dispatchEvent(new Event("visibilitychange"));
 };
 
 const SIGN_IN = ["Ana Reyes", "1", "1", "1", "1", "Sign in"];
@@ -56,6 +67,7 @@ const SCREENS = {
     },
     presses: SIGN_IN,
   },
+  idle: { title: "Idle", prepare: paired, presses: ["Ana Reyes", "4", "8", "2", "1", "Sign in"], after: sleep },
   "new-pin": {
     title: "New staff PIN needed",
     prepare: async (api, databases) => {
@@ -83,12 +95,17 @@ const buttonNamed = (name: string) =>
     return !button.disabled && (name.length === 1 ? text === name : text.endsWith(name));
   });
 
-const press = async (name: string) => {
+const appears = async (name: string) => {
   let button = buttonNamed(name);
   for (let tried = 0; button === undefined && tried < 100; tried += 1) {
     await pause();
     button = buttonNamed(name);
   }
+  return button;
+};
+
+const press = async (name: string) => {
+  const button = await appears(name);
   button?.click();
   await pause();
 };
@@ -118,6 +135,12 @@ const show = async (container: HTMLElement) => {
   await screen.prepare(api, databases);
   root.render(<TerminalMain send={api.send} databases={databases} locks={fakeLocks()} />);
   for (const label of screen.presses ?? []) await press(label);
+  // -----
+  // The signed-in screen has to be up before anything can happen to it.
+  // -----
+  if (screen.after === undefined) return;
+  await appears("Sign out");
+  screen.after();
 };
 
 const container = document.getElementById("root");

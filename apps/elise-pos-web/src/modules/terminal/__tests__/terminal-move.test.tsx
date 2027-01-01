@@ -1,24 +1,32 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { TerminalMain } from "../components/terminal-main.tsx";
 import { fakeApi, PAIRING_CODE } from "./fake-api.ts";
+import { partPaidShare } from "./fake-copy.ts";
 import { fakeLocks } from "./fake-locks.ts";
-import { cleanup, connection, press, signIn, type } from "./till.ts";
+import { actions, cleanup, connection, press, signIn, type } from "./till.ts";
 
 afterEach(cleanup);
+
+// -----
+// A paired terminal with Ana signed in, before a shift is open.
+// -----
+const atTheTill = async (api: ReturnType<typeof fakeApi>) => {
+  render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
+  await type("Pairing code", PAIRING_CODE);
+  await press("Pair");
+  await signIn();
+  await screen.findByRole("button", { name: "Open shift" });
+};
 
 // -----
 // An empty first order, then a second with two balls, with the network off.
 // -----
 const twoOrders = async () => {
   const api = fakeApi();
-  render(<TerminalMain send={api.send} databases={new IDBFactory()} locks={fakeLocks()} />);
-  await type("Pairing code", PAIRING_CODE);
-  await press("Pair");
-  await signIn();
-  await screen.findByRole("button", { name: "Open shift" });
+  await atTheTill(api);
   connection(api.network, true);
   await type("Opening float", "0");
   await press("Open shift");
@@ -79,5 +87,32 @@ describe("splitting and moving lines at the till", () => {
     await type(/^Or a share/u, "250.50");
     expect(await screen.findByText("Enter less than 250.50")).toBeTruthy();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: /^Move to/u }).disabled).toBe(true);
+  });
+
+  it("shows why a move was refused in the actions list", async () => {
+    const api = await twoOrders();
+    await moveRow();
+    await press("1");
+    await press(/^Move to FD1-00001/u);
+    await screen.findByText("Total 250.50");
+    api.refusals.set("order.move_line", "ORDER_CLOSED");
+    connection(api.network, false);
+
+    await waitFor(() =>
+      expect(actions()[0]).toBe("Move Ball from FD1-00002 to FD1-00001 · refused: the order was already paid or void"),
+    );
+    expect(await screen.findByText("Total 501.00")).toBeTruthy();
+  });
+
+  it("offers neither on an order with a payment", async () => {
+    const api = fakeApi();
+    api.data.copy = { ...api.data.copy, openOrders: [partPaidShare()] };
+    await atTheTill(api);
+    await type("Opening float", "0");
+    await press("Open shift");
+    await press("FD2-00004 · 50.00");
+    await screen.findByText("Paid 100.00, due 50.00");
+
+    expect(screen.queryByRole("button", { name: "Split or move" })).toBeNull();
   });
 });

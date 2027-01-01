@@ -12,7 +12,7 @@ import { TerminalTextField } from "./terminal-text-field.tsx";
 
 export type TerminalPayProps = {
   readonly tenders: readonly TenderType[];
-  readonly orderId: string;
+  readonly orderIds: readonly string[];
   readonly due: number;
   readonly queue: TerminalQueue;
   // -----
@@ -27,7 +27,7 @@ export type TerminalPayProps = {
 const cashSuggestions = (due: number) =>
   [...new Set([due, ...[10_000, 50_000, 100_000].map((note) => due + ((note - (due % note)) % note))])].slice(0, 4);
 
-export function TerminalPay({ tenders, orderId, due, queue, onPaid }: TerminalPayProps) {
+export function TerminalPay({ tenders, orderIds, due, queue, onPaid }: TerminalPayProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [reference, setReference] = useState("");
   const tender = tenders.find((each) => each.id === chosen) ?? cashTender(tenders) ?? tenders[0];
@@ -36,7 +36,7 @@ export function TerminalPay({ tenders, orderId, due, queue, onPaid }: TerminalPa
   const ready = !tender.needsReference || reference.trim() !== "";
   const pay = (tendered: number | null) =>
     queue.mutate(
-      { type: "order.pay", orderId, tenderTypeId: tender.id, tendered, reference },
+      { type: "order.pay", orderIds, tenderTypeId: tender.id, tendered, reference },
       { onSuccess: (till) => onPaid(tender.givesChange ? changeOf(till) : null) },
     );
   const problem = <Problem problem={queue.problem} actions={["order.pay"]} />;

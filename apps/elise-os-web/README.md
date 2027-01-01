@@ -1,6 +1,6 @@
 # elise-os-web
 
-The dashboard: TanStack Start on Cloudflare Workers, at `/dashboard`; `/` redirects there. A staff member with a login signs in, picks a tenant and a store, and sees the screens their permission role reaches. It is online only. Its screens cover the catalogue, price lists, CSV import, tender types, the daily summary, shifts, refused actions, customers, staff, permission roles, terminals and holidays (`docs/design/dashboard.md`).
+The dashboard: TanStack Start on Cloudflare Workers, at the root of its address; the routes keep a `/dashboard` prefix that the router hides (`dashboard-address.ts`). A staff member with a login signs in, picks a tenant and a store, and sees the screens their permission role reaches. It is online only. Its screens cover the catalogue, price lists, CSV import, tender types, the daily summary, shifts, refused actions, customers, staff, permission roles, terminals and holidays (`docs/design/dashboard.md`).
 
 The terminal is `apps/elise-pos-web` (ADR 0040).
 

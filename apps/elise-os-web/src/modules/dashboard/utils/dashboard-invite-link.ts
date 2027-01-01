@@ -4,7 +4,7 @@ import { ApiFailure } from "#/lib/api-client";
 // The token sits in the fragment, which a browser never sends to a server, so
 // it stays out of logs.
 // -----
-export const dashboardInviteLink = (origin: string, token: string) => `${origin}/dashboard/invite#${token}`;
+export const dashboardInviteLink = (origin: string, token: string) => `${origin}/invite#${token}`;
 
 // -----
 // Why a link can never be accepted, or `null` for a failure another try may fix.

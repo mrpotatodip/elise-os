@@ -38,7 +38,7 @@ export function DashboardInvite({ token }: DashboardInviteProps) {
         title="Invite accepted"
         description={me.data ? "Your login now has access." : "Sign in with your email and new password."}
       >
-        <a href="/dashboard" className={buttonVariants({ size: "lg" })}>
+        <a href="/" className={buttonVariants({ size: "lg" })}>
           Open the dashboard
         </a>
       </DashboardAuthPage>

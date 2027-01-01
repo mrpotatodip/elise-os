@@ -20,7 +20,7 @@ Not in the first release: sales and discount reports, business days, tender batc
 
 ## 2. The app
 
-- It lives in `apps/elise-os-web` under `/dashboard`, and `/` redirects there. The terminal is its own app, `apps/elise-pos-web` (ADR 0040).
+- It lives in `apps/elise-os-web` at the root of `os.eliselab.com`; its routes keep a `/dashboard` prefix that the router hides. The terminal is its own app, `apps/elise-pos-web` (ADR 0040).
 - It is online only. The service worker caches no dashboard page or answer.
 - It calls the API through the app's own `/api`, with the session cookie (ADR 0010). That proxy forwards only the dashboard's routes.
 - It is made for a laptop. On a phone, the daily summary, shifts and refused actions must be readable.

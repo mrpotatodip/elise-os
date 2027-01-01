@@ -9,7 +9,6 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
@@ -41,11 +40,6 @@ import { Route as DashboardPriceListsCheckRouteImport } from './routes/dashboard
 import { Route as DashboardShiftsIndexRouteImport } from './routes/dashboard/shifts.index'
 import { Route as DashboardShiftsShiftIdRouteImport } from './routes/dashboard/shifts.$shiftId'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -206,7 +200,6 @@ const DashboardShiftsShiftIdRoute = DashboardShiftsShiftIdRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/dashboard/caddies': typeof DashboardCaddiesRoute
@@ -239,7 +232,6 @@ export interface FileRoutesByFullPath {
   '/dashboard/shifts/': typeof DashboardShiftsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/api/$': typeof ApiSplatRoute
   '/dashboard/caddies': typeof DashboardCaddiesRoute
   '/dashboard/charge-types': typeof DashboardChargeTypesRoute
@@ -272,7 +264,6 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/dashboard/caddies': typeof DashboardCaddiesRoute
@@ -307,7 +298,6 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
     | '/dashboard'
     | '/api/$'
     | '/dashboard/caddies'
@@ -340,7 +330,6 @@ export interface FileRouteTypes {
     | '/dashboard/shifts/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/api/$'
     | '/dashboard/caddies'
     | '/dashboard/charge-types'
@@ -372,7 +361,6 @@ export interface FileRouteTypes {
     | '/dashboard/shifts'
   id:
     | '__root__'
-    | '/'
     | '/dashboard'
     | '/api/$'
     | '/dashboard/caddies'
@@ -406,7 +394,6 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRouteWithChildren
   ApiSplatRoute: typeof ApiSplatRoute
   DashboardInviteRoute: typeof DashboardInviteRoute
@@ -414,13 +401,6 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
@@ -699,7 +679,6 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
   DashboardRoute: DashboardRouteWithChildren,
   ApiSplatRoute: ApiSplatRoute,
   DashboardInviteRoute: DashboardInviteRoute,
